@@ -97,7 +97,7 @@ function minute(){const days=sorted(D.intraday),klist=keys(D.names).map(k=>[k,D.
  if(local)table('活跃 ETF 明细',['代码','基金','跟踪指数','日成交（亿）','涨跌（%）','前1日（亿）','前2日（亿）','前20日均（亿）'],D.detail[d],['','','','','sign']);
  signal('篮子分时仅展示当日至少3只入选的方向；各日重新选样，组内基金不一定相同。没有进入当日样本的范围不作跨日比较。');
 }
-function margin(){root.insertAdjacentHTML('beforeend','<p class="signal"><a href="#marginHistory">查看 2010 年起的市场与行业融资，以及近周、近月、近年净买入 →</a></p>');const scopes=keys(D.margin);let ctrl=select('ms','融资范围',scopes,'沪深京')+select('mr','区间',rangeOptions,'20');const dd=sorted(D.industry);ctrl+=select('sd','行业对照日',dd.slice(1).reverse(),last(dd));head('融资余额与净买入','存量与流量分轴显示；各指数使用供应商对应指数的日度汇总。',ctrl);
+function margin(){root.insertAdjacentHTML('beforeend','<p class="signal"><a href="#stockMargin">个股融资净买入：单日、近周、近月、近年 →</a>　<a href="#marginHistory">查看 2010 年起的市场与行业融资，以及近周、近月、近年净买入 →</a></p>');const scopes=keys(D.margin);let ctrl=select('ms','融资范围',scopes,'沪深京')+select('mr','区间',rangeOptions,'20');const dd=sorted(D.industry);ctrl+=select('sd','行业对照日',dd.slice(1).reverse(),last(dd));head('融资余额与净买入','存量与流量分轴显示；各指数使用供应商对应指数的日度汇总。',ctrl);
  const rows=trail(D.margin[state.ms],'mr');plot(state.ms+' · 杠杆资金',last(rows)[0],{xAxis:dateAxis(rows.map(r=>r[0])),yAxis:[axis('净买入 / 亿'),{...axis('余额 / 亿',true),splitLine:{show:false}}],series:[bar('融资净买入',rows.map(r=>r[2])),line('融资余额',rows.map(r=>r[1]),colors[1],{yAxisIndex:1})]},'净买入＝融资买入－融资偿还；余额为期末存量。沪深京汇总与下方沪深行业表范围不同。');
  const s=state.sd,p=dd[dd.indexOf(s)-1],ix=Object.entries(D.industry[s]).map(([k,r])=>[k,r[0],D.industry[p]?.[k]?.[0]??null,r[1],r[2]]).sort((a,b)=>b[1]-a[1]);
  chart1('行业净买入对照',s+' / '+p,ix.slice(0,6).concat(ix.slice(-6)).map(r=>r[0]),[bar(s,ix.slice(0,6).concat(ix.slice(-6)).map(r=>r[1]),colors[0]),bar(p,ix.slice(0,6).concat(ix.slice(-6)).map(r=>r[2]),'#c69c6a')],'亿元','当期前六与后六行业；全31行业见下表。行业分类为采集时申万一级快照。');
@@ -143,14 +143,14 @@ function weekDetail(title,headers,rows,formats){
  const box=document.createElement('details');box.className='week-detail';const label=document.createElement('summary');
  label.textContent=title+'明细（'+rows.length+'项）';box.append(label);root.append(box);box.append(table(title,headers,rows,formats));
 }
-function weekRanks(title,tag,rows,note,color){
+function weekRanks(title,tag,rows,note,color,unit='亿元'){
  if(!rows.length)return;
  const compact=innerWidth<600;
  const cat={type:'category',inverse:true,data:rows.map(r=>r[0]),axisLine:{show:false},axisTick:{show:false}};
- plot(title,tag+' · 亿元',{grid:{left:4,right:6,top:16,bottom:16,containLabel:true},legend:{show:false},
+ plot(title,tag+' · '+unit,{grid:{left:4,right:6,top:16,bottom:16,containLabel:true},legend:{show:false},
  xAxis:{...axis(''),splitNumber:compact?3:6},yAxis:[{...cat,axisLabel:{interval:0,width:compact?72:205,overflow:'truncate'}},
  {...cat,position:'right',axisLabel:{interval:0,color:'#334750',formatter:(_,i)=>fmt(rows[i][1])}}],
- series:[bar('金额（亿元）',rows.map(r=>r[1]),color)]},note,Math.max(172,rows.length*30+65));
+ series:[bar(unit==='亿元'?'金额（亿元）':'成交占比（%）',rows.map(r=>r[1]),color)]},note,Math.max(172,rows.length*30+65));
 }
 function weekCrowding(){
  const c=D.weeklyCrowding;if(!c?.days.length)return;
@@ -173,6 +173,19 @@ function weekCrowding(){
  matrix.classList.add('week-matrix');
  matrix.insertAdjacentHTML('beforeend','<p class="note">橙色 ≥90，浅黄 75 至不足90，浅蓝低于25。最后一列为分位点变化。分位高表示相对自身历史偏高，不代表净流入，也不等于即将下跌。</p>');
 }
+function concentration(){
+ const c=D.tradeConcentration;
+ head('交易集中在哪里','申万一级 · 同期31个行业成交额为分母');
+ if(c){const r=c.rows,chief=r.slice(0,3),top=sum(chief.map(v=>v[1])),p=c.prior;
+ statline([['成交占比前三',fmt(top)+'%',chief.map(x=>x[0]).join('、')],['第一大行业',r[0][0],fmt(r[0][1])+'%'],['统计区间',c.end,c.start+' 起']]);
+ weekRanks('成交占比最高的行业',c.start+' 至 '+c.end,r.slice(0,10),
+ '每100元行业样本成交额中，有多少落在这些行业。成交有买有卖，这里不是净买入排行。',colors[1],'%');
+ weekDetail('全行业成交占比',['行业','本期占比（%）','前周可比窗（%）','变化（百分点）'],
+ r.map(([n,v,b])=>[n,v,b,ok(b)?v-b:null]),['','','','sign']);
+ if(p)signal('比较区间：'+p[0]+' 至 '+p[1]+'。');
+ }else signal('尚无加总通过核验的行业成交占比。');
+ weekCrowding();
+}
 function week(){
  const end=D.asof,monday=new Date(end+'T00:00:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
  const start=monday.toISOString().slice(0,10),days=D.weekDays;
@@ -183,6 +196,7 @@ function week(){
  signal('本周宽基 ETF '+word(netTotal,'净申购','净赎回')+'；沪深京融资'+word(leverTotal,'净买入','净偿还')+'。');
  chart1('ETF 与融资 · 每日净额','亿元',days,[bar('宽基 ETF 净申赎',baskets,colors[1]),bar('沪深京融资净买入',lever,colors[0])],'亿元','ETF 为固定 '+D.n+' 只宽基样本。融资为买入减偿还；两组不相加，缺少交易日观察不计算该组周累计。');
  unlockWeek();
+ root.insertAdjacentHTML('beforeend','<p><a class="unlock-link" href="#concentration">交易集中在哪里：查看行业成交占比、集中程度与历史分位 →</a></p>');
  weekCrowding();
  const ex=D.extra,o=ex.sector_order_flow,a=ex.etf_disclosed_industry_allocation,f=ex.new_fund_established_amount;
  const ranked=e=>e[2].filter(r=>ok(r[1])).sort((x,y)=>y[1]-x[1]),tag=e=>e[0]+' 至 '+e[1];
@@ -226,6 +240,10 @@ Object.assign(tabs,{marginHistory:'融资长历史',capitalActions:'股东减持
 tabs.unlocks='限售股解禁';
 icons.unlocks='calendar-days';
 navSections.splice(2,0,['公司与杠杆资金',['marginHistory','unlocks','capitalActions','ownership']]);
+Object.assign(tabs,{concentration:'交易集中在哪里',stockMargin:'个股融资净买入'});
+navSections.find(g=>g[0]==='市场资金')[1].splice(0,0,'concentration');
+navSections.find(g=>g[0]==='市场资金')[1].splice(navSections.find(g=>g[0]==='市场资金')[1].indexOf('margin')+1,0,'stockMargin');
+Object.assign(icons,{concentration:'chart-column-increasing',stockMargin:'landmark'});
 Object.assign(icons,{capitalActions:'coins',marginHistory:'chart-column-increasing',ownership:'landmark'});
 function statline(fields){const el=document.createElement('dl');el.className='fund-readouts';for(const [k,v,n] of fields){const cell=document.createElement('div');cell.innerHTML='<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd><small>'+esc(n)+'</small>';el.append(cell)}root.append(el)}
 function browse(title,headers,rows,formats,search=true){
@@ -289,6 +307,22 @@ function unlocks(){
  }
  const link=document.createElement('a');link.href='https://data.eastmoney.com/dxf/detail.html';link.textContent='数据来源：东方财富解禁个股明细';link.className='unlock-link';root.append(link);
 }
+function stockMargin(){
+ const f=D.stockFinance,wins=[['1','单日'],['5','近一周 · 5交易日'],['20','近一月 · 20交易日'],['250','近一年 · 250交易日']];
+ if(!f){head('个股融资净买入','尚无已核验的个股统计窗');return}
+ head('个股融资净买入','沪深京普通 A 股 · 东财融资融券披露 · 截至 '+f.end,
+ select('sw','统计窗口',wins,'1')+select('sside','排列',['净买入优先','净偿还优先'],'净买入优先'));
+ const i=wins.findIndex(v=>v[0]===state.sw),col=i+2,dir=state.sside==='净买入优先'?-1:1;
+ const rs=[...f.rows].sort((a,b)=>!ok(a[col])?(!ok(b[col])?a[0].localeCompare(b[0]):1):!ok(b[col])?-1:dir*(a[col]-b[col])||a[0].localeCompare(b[0]));
+ const valid=rs.filter(r=>ok(r[col])),positive=valid.filter(r=>r[col]>0).length,negative=valid.filter(r=>r[col]<0).length;
+ statline([['统计起点',f.start[i],f.end+' 止'],['窗口完整',f.counts[i]+' 只','当日有记录 '+f.total+' 只'],['净买入',positive+' 只','窗口净额为正'],['净偿还',negative+' 只','窗口净额为负']]);
+ const picks=valid.filter(r=>dir<0?r[col]>0:r[col]<0).slice(0,10);
+ weekRanks(dir<0?'融资净买入前十':'融资净偿还前十',wins[i][1],picks.map(r=>[r[1],r[col]]),'按所选窗口累计净额排序；单位亿元，负数为净偿还。',dir<0?'#b65353':'#49778f');
+ signal('单日净买入＝融资买入额－融资偿还额；周、月、年逐交易日求和。任一天缺报或原字段异常，该窗口显示“暂无”，不补零。股票池取截止日有披露的普通 A 股，不含 ETF。');
+ browse('个股融资查询',['代码','公司','单日净额（亿）','近5日（亿）','近20日（亿）','近250日（亿）'],rs,['','','sign','sign','sign','sign']);
+ if(local){const raw=new Map(D.stockFinanceInputs.map(([k,b,r])=>[k,[b,r]]));
+ browse('本机单日买入与偿还',['代码','公司','融资买入（亿）','融资偿还（亿）'],rs.map(r=>[r[0],r[1],...raw.get(r[0]).map(v=>ok(v)?v/1e8:null)]),[]);}
+}
 function capitalActions(){
  const c=select('aw','统计窗口',periods,'20')+select('atype','事项',['股东减持','公司回购'],'股东减持');
  const a=R.events[state.aw];head('股东减持与公司回购','A股公开披露 · '+a.after+'（不含）至 '+R.asof+'（含） · 含非交易日公告',c);
@@ -323,7 +357,7 @@ function ownership(){
  signal('中金指中金公司本体，不等于中证金；汇金投资与汇金资管分列。不含 ETF 穿透、资管计划、托管或其他关联主体；未进入十大、或某期未收录，均不能视作清仓。A/H合并或股份种类不清的计入公司数，不纳入A股股数和市值。股数不是跨公司持股比例，季度存量不能按周月年累加。');
  if(local)browse('本机逐家公司披露',['股东全称','报告期','证券代码','公司','持股（万股）','占总股本（%）','参考市值（亿）','公告日期','披露股份种类'],R.positions.filter(r=>r[1]===state.oq),[]);
 }
-const views={marginHistory,unlocks,capitalActions,ownership,overview,boards:()=>window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:boardId(),onViewChange:id=>history.replaceState(null,'','#boards/'+id)}),etf,cross,minute,margin,rates,basis,band,risk:()=>window.renderDCN(root,local?D.dcnPrivate:D.dcn),riskHistory:risk,week};
+const views={concentration,stockMargin,marginHistory,unlocks,capitalActions,ownership,overview,boards:()=>window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:boardId(),onViewChange:id=>history.replaceState(null,'','#boards/'+id)}),etf,cross,minute,margin,rates,basis,band,risk:()=>window.renderDCN(root,local?D.dcnPrivate:D.dcn),riskHistory:risk,week};
 function boardId(){const id=location.hash.split('/')[1];return window.ETFBoards.views.includes(id)?id:'daily'}
 function render(){root.__boards?.destroy();charts.splice(0).forEach(c=>c.dispose());const hash=location.hash.slice(1).split('/')[0];tab=Object.hasOwn(tabs,hash)?hash:'overview';root.replaceChildren();$('#tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});views[tab]()}
 if(local)$('#close-link').href=$('#home').href='https://telltellfish.github.io/';
