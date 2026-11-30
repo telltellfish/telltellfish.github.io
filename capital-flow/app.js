@@ -182,6 +182,7 @@ function week(){
  const netTotal=total(baskets),leverTotal=total(lever),word=(v,plus,minus)=>ok(v)?(v<0?minus:v>0?plus:'净额为零')+(v===0?'':' '+fmt(Math.abs(v))+' 亿元'):'数据未齐';
  signal('本周宽基 ETF '+word(netTotal,'净申购','净赎回')+'；沪深京融资'+word(leverTotal,'净买入','净偿还')+'。');
  chart1('ETF 与融资 · 每日净额','亿元',days,[bar('宽基 ETF 净申赎',baskets,colors[1]),bar('沪深京融资净买入',lever,colors[0])],'亿元','ETF 为固定 '+D.n+' 只宽基样本。融资为买入减偿还；两组不相加，缺少交易日观察不计算该组周累计。');
+ unlockWeek();
  weekCrowding();
  const ex=D.extra,o=ex.sector_order_flow,a=ex.etf_disclosed_industry_allocation,f=ex.new_fund_established_amount;
  const ranked=e=>e[2].filter(r=>ok(r[1])).sort((x,y)=>y[1]-x[1]),tag=e=>e[0]+' 至 '+e[1];
@@ -222,7 +223,9 @@ const R=window.ETF_BOARDS_DATA.research;
 const periods=[['5','近一周 · 5交易日'],['20','近一月 · 20交易日'],['250','近一年 · 250交易日']];
 const periodName=k=>periods.find(x=>x[0]===String(k))[1].split(' · ')[0];
 Object.assign(tabs,{marginHistory:'融资长历史',capitalActions:'股东减持与公司回购',ownership:'中金与汇金持仓'});
-navSections.splice(2,0,['公司与杠杆资金',['marginHistory','capitalActions','ownership']]);
+tabs.unlocks='限售股解禁';
+icons.unlocks='calendar-days';
+navSections.splice(2,0,['公司与杠杆资金',['marginHistory','unlocks','capitalActions','ownership']]);
 Object.assign(icons,{capitalActions:'coins',marginHistory:'chart-column-increasing',ownership:'landmark'});
 function statline(fields){const el=document.createElement('dl');el.className='fund-readouts';for(const [k,v,n] of fields){const cell=document.createElement('div');cell.innerHTML='<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd><small>'+esc(n)+'</small>';el.append(cell)}root.append(el)}
 function browse(title,headers,rows,formats,search=true){
@@ -253,6 +256,38 @@ function marginHistory(){
  signal(s.name+'：'+s.start+' 至 '+s.end+'，收录 '+s.count+' 个交易日。行业按快照日东财目录回溯，不等于当年申万成分。各行业起点不同，不用今天的成分补造历史，也不强行拼接申万数据。');
  const rows=Object.entries(R.scopes).filter(([k])=>k!=='all').map(([,v])=>[v.name,v.start,v.end,v.period[5][0],v.period[20][0],v.period[250][0],v.period[5][2]]).sort((a,b)=>(b[4]??-Infinity)-(a[4]??-Infinity));
  browse('行业横向对照',['行业','首个记录','末个记录','近周净买入（亿）','近月净买入（亿）','近年净买入（亿）','期末余额（亿）'],rows,['','','','sign','sign','sign']);
+}
+const unlockNote='参考市值＝日历解禁股数 × 来源参考价；仅加总有价记录。解禁是获得流通资格，不代表股东已经减持。';
+const uTime=u=>u.stamp.slice(0,16).replace('T',' ');
+function unlockWeek(){
+ const u=D.unlockCalendar;if(!u)return;
+ const w=u.week,ds=w.days.map(r=>r[0]),[n,b,,value,priced]=w.stats;
+ chart1('供给日历 · 七日限售股解禁',ds[0]+' 至 '+last(ds),ds,[bar('解禁参考市值',w.days.map(r=>r[4]),'#bd8047')],'亿元',
+ '日历快照 '+uTime(u)+'（北京）。含快照当日共7个自然日，已列 '+n+' 家、'+b+' 批，有价 '+priced+' 批，参考市值 '+fmt(value)+' 亿元。未列计划不等于不会新增；与上方资金净流量不相加。');
+ const jump=document.createElement('a');jump.href='#unlocks';jump.className='unlock-link';jump.textContent='查看月度解禁日历与行业分布 →';root.append(jump);
+}
+function unlocks(){
+ const u=D.unlockCalendar;
+ if(!u){head('限售股解禁','尚无已核验日历');signal('未取得来源快照，不能解释为零解禁。');return}
+ const months=sorted(u.months),current=u.stamp.slice(0,7),suggested=last(u.week.days)[0].slice(0,7);
+ head('限售股解禁','沪深京普通 A 股 · 日历观察 '+uTime(u)+'（北京）',select('um','解禁月份',months,months.includes(suggested)?suggested:current));
+ const m=state.um,b=u.months[m],[n,count,qty,amount,priced]=b.stats;
+ statline([['日历解禁股数',fmt(qty)+' 亿股',m],['有价部分参考市值',fmt(amount)+' 亿元',priced+' / '+count+' 批有参考价'],['涉及公司',n+' 家','月内按代码去重'],['解禁批次',count+' 批','按日、证券及来源类型']]);
+ signal(unlockNote+' 历史月份也按日历数量展示，不等同事后实际上市流通数量；各记录参考价不保证为同一估值日。');
+ const monthData=months.map(k=>u.months[k].stats[3]);
+ chart1('月度解禁规模','有价部分 · 亿元',months.map(k=>k.slice(2).replace('-','/')),[bar('解禁参考市值',monthData,p=>months[p.dataIndex]===m?'#b57437':months[p.dataIndex]<current?'#739399':'#b7a17e')],'亿元','深橙为所选月份。未来安排可能修改；未定价部分不估值。');
+ if(!count){signal('该月快照未列出符合口径的计划。');return}
+ chart1('月内解禁日期分布',m,b.days.map(r=>r[0]),[bar('参考市值',b.days.map(r=>r[4]),'#bc8249')],'亿元','按来源列示的解禁日期，仅绘有记录的日期；不顺延或推定上市交易日。');
+ const rank=b.industries.filter(r=>ok(r[4])).sort((a,b)=>b[4]-a[4]);
+ weekRanks('解禁规模较大的行业',m,rank.slice(0,8).map(r=>[r[0],r[4]]),'按有价部分排序。申万一级映射截至 '+(u.industryDate||'未知')+'，未匹配证券归入“未映射”，不按公司名称猜测。','#537d97');
+ const heads=['分组','公司数','批次','股数（亿股）','参考市值（亿元）','有价批次'],styles=['','int','int','','','int'];
+ weekDetail('行业解禁规模',heads,b.industries.slice().sort((a,b)=>(b[4]??-1)-(a[4]??-1)),styles);
+ weekDetail('限售股份类型',heads,b.types,styles);weekDetail('逐日解禁日历',heads,b.days,styles);
+ if(local){
+ const rs=D.unlockEvents.filter(r=>r[0].startsWith(m)).sort((a,b)=>a[0].localeCompare(b[0])||(b[7]??-1)-(a[7]??-1));
+ browse('本机公司解禁明细',['解禁日','代码','公司','限售类型','申万一级','数量（亿股）','参考价（元）','参考市值（亿元）'],rs,[]);
+ }
+ const link=document.createElement('a');link.href='https://data.eastmoney.com/dxf/detail.html';link.textContent='数据来源：东方财富解禁个股明细';link.className='unlock-link';root.append(link);
 }
 function capitalActions(){
  const c=select('aw','统计窗口',periods,'20')+select('atype','事项',['股东减持','公司回购'],'股东减持');
@@ -288,7 +323,7 @@ function ownership(){
  signal('中金指中金公司本体，不等于中证金；汇金投资与汇金资管分列。不含 ETF 穿透、资管计划、托管或其他关联主体；未进入十大、或某期未收录，均不能视作清仓。A/H合并或股份种类不清的计入公司数，不纳入A股股数和市值。股数不是跨公司持股比例，季度存量不能按周月年累加。');
  if(local)browse('本机逐家公司披露',['股东全称','报告期','证券代码','公司','持股（万股）','占总股本（%）','参考市值（亿）','公告日期','披露股份种类'],R.positions.filter(r=>r[1]===state.oq),[]);
 }
-const views={marginHistory,capitalActions,ownership,overview,boards:()=>window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:boardId(),onViewChange:id=>history.replaceState(null,'','#boards/'+id)}),etf,cross,minute,margin,rates,basis,band,risk:()=>window.renderDCN(root,local?D.dcnPrivate:D.dcn),riskHistory:risk,week};
+const views={marginHistory,unlocks,capitalActions,ownership,overview,boards:()=>window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:boardId(),onViewChange:id=>history.replaceState(null,'','#boards/'+id)}),etf,cross,minute,margin,rates,basis,band,risk:()=>window.renderDCN(root,local?D.dcnPrivate:D.dcn),riskHistory:risk,week};
 function boardId(){const id=location.hash.split('/')[1];return window.ETFBoards.views.includes(id)?id:'daily'}
 function render(){root.__boards?.destroy();charts.splice(0).forEach(c=>c.dispose());const hash=location.hash.slice(1).split('/')[0];tab=Object.hasOwn(tabs,hash)?hash:'overview';root.replaceChildren();$('#tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});views[tab]()}
 if(local)$('#close-link').href=$('#home').href='https://telltellfish.github.io/';
