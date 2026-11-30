@@ -236,7 +236,7 @@ function rates(){
 const R=window.ETF_BOARDS_DATA.research;
 const periods=[['5','近一周 · 5交易日'],['20','近一月 · 20交易日'],['250','近一年 · 250交易日']];
 const periodName=k=>periods.find(x=>x[0]===String(k))[1].split(' · ')[0];
-Object.assign(tabs,{marginHistory:'融资长历史',capitalActions:'股东减持与公司回购',ownership:'中金与汇金持仓'});
+Object.assign(tabs,{marginHistory:'融资长历史',capitalActions:'股东减持与公司回购',ownership:'国家队持仓 · 个股'});
 tabs.unlocks='限售股解禁';
 icons.unlocks='calendar-days';
 navSections.splice(2,0,['公司与杠杆资金',['marginHistory','unlocks','capitalActions','ownership']]);
@@ -349,13 +349,33 @@ function capitalActions(){
  table('周、月、年窗口对照',['窗口','首个交易日','减持公司数','减持（万股）','新回购方案数','完成数','有金额完成方案实付（亿）'],summary,['','','int','','int','int']);
 }
 function ownership(){
- const dates=[...new Set(R.holdings.map(r=>r[1]))].sort().reverse();
- head('中金与汇金 · 定期报告持仓','A股前十大股东披露 · 仅精确匹配法人全称 · 非当前实时仓位',select('oq','报告期',dates,dates[0]));
- const rows=R.holdings.filter(r=>r[1]===state.oq);statline(rows.map(r=>[r[0].replace('有限责任公司','').replace('股份有限公司',''),r[2]+' 家','报告期末 '+r[1]]));
- table('披露范围 · 同期横向核对',['披露股东','报告期末','出现公司数','可拆分A股（万股）','有市值部分（亿）','有市值公司数','有A股股数公司数'],rows,['','','int','','','int']);
- table('分季披露规模',['披露股东','报告期末','出现公司数','可拆分A股（万股）','有市值部分（亿）','有市值公司数','有A股股数公司数'],R.holdings.slice().sort((a,b)=>b[1].localeCompare(a[1])),['','','int','','','int']);
- signal('中金指中金公司本体，不等于中证金；汇金投资与汇金资管分列。不含 ETF 穿透、资管计划、托管或其他关联主体；未进入十大、或某期未收录，均不能视作清仓。A/H合并或股份种类不清的计入公司数，不纳入A股股数和市值。股数不是跨公司持股比例，季度存量不能按周月年累加。');
- if(local)browse('本机逐家公司披露',['股东全称','报告期','证券代码','公司','持股（万股）','占总股本（%）','参考市值（亿）','公告日期','披露股份种类'],R.positions.filter(r=>r[1]===state.oq),[]);
+ const b=D.nationalBook;if(!b){head('国家队持仓','尚无已核验的定期报告样本');return}
+ const ds=sorted(b.periods),modes=[['core','狭义 · 维稳主体'],['broad','广义 · 含社保与养老'],['long','仅看社保与养老'],['transfer','对照 · 社保转持及划转户'],['cicc','对照 · 中金公司']];
+ let ctl=select('oq','报告期末',[...ds].reverse(),last(ds))+select('ns','统计口径',modes,'core');
+ const base=b.scopes[state.ns],groups=[['all','全部主体'],...base.map(g=>[g,b.labels[g]])];
+ ctl+=select('ng','主体',groups,'all');
+ const active=state.ng==='all'?base:[state.ng],key=state.ng==='all'?state.ns:'g:'+state.ng;
+ const q=b.periods[state.oq],rs=q.books[key],valued=rs.filter(r=>ok(r[4])),total=valued.length?sum(valued.map(r=>r[4])):null;
+ head('国家队持仓','上市公司前十大股东 · '+state.oq+' 期末 · 公告截止 '+b.asof,ctl);
+ statline([['披露公司',rs.length+' 家','同一证券只计一次'],['已知A股参考市值',fmt(total)+' 亿元',valued.length+' 家有可拆分市值'],['具名持仓记录',sum(rs.map(r=>r[2]))+' 条','一个账户持一家计一条'],['环比基准',q.prior,'按可比账户核对股数']]);
+ signal('狭义：汇金、证金及其专门计划和历史定制基金、梧桐树系。广义另含社保理事会本部、全国社保组合、基本养老组合；本部按具名股东归类，不推断每笔资金用途。转持划转户、中金公司单列，不计入两种合计。');
+ if(valued.length)weekRanks('披露持仓市值前十',state.oq,valued.slice(0,10).map(r=>[r[1],r[4]]),'仅按可拆分的 A 股参考市值排序；不是本季度买入金额。',colors[1]);
+ if(rs.length)browse('个股持仓查询',['代码','公司','披露主体','账户数','已知A股（万股）','已知市值（亿元）','占总股本（%）','可比股数变化（万股）','较上季披露','有市值 / 总记录'],rs.map(r=>[r[0],r[1],r[10].map(g=>b.labels[g]).join('、'),r[2],r[3],r[4],r[5],r[6],r[7],r[8]+' / '+r[2]]),['','','','int','','','','sign']);
+ else signal('该报告期在已核验的前十大股东样本中未见所选主体，不等于实际持仓为零。');
+ if(local){
+   const raw=D.nationalPositions,cur=raw[state.oq].filter(r=>active.includes(r[0])),pr=raw[q.prior].filter(r=>active.includes(r[0]));
+   const id=r=>r[1]+'|'+r[3].normalize('NFKC').replace(/\s/g,'').replace(/[—－]/g,'-'),old=new Map(pr.map(r=>[id(r),r])),seen=new Set(cur.map(id));
+   const details=cur.sort((a,b)=>(b[6]??-1)-(a[6]??-1)).map(r=>{const prev=old.get(id(r));return [r[1],r[2],r[3],b.labels[r[0]],r[8],ok(r[4])?r[4]/1e4:null,r[5],ok(r[6])?r[6]/1e8:null,prev&&ok(prev[4])&&ok(r[4])?(r[4]-prev[4])/1e4:null,prev?'两期可见':'上期未见',r[7],r[9]]});
+   if(details.length)browse('本机逐账户持股',['代码','公司','披露股东全称','主体','股东名次','A股（万股）','占总股本（%）','参考市值（亿元）','同户股数变化（万股）','披露状态','公告日','股份类别','披露原股数（万股，含不可拆部分）','原披露比例（%）'],details.map((row,i)=>[...row,ok(cur[i][10])?cur[i][10]/1e4:null,cur[i][11]]),['','','','','int','','','','sign']);
+   const missing=pr.filter(r=>!seen.has(id(r)));
+   if(missing.length)weekDetail('上期可见、本期未见（不等于卖出）',['代码','公司','上期披露股东','上期A股（万股）'],missing.map(r=>[r[1],r[2],r[3],ok(r[4])?r[4]/1e4:null]),[]);
+ }
+ table('各类主体披露覆盖',['主体','公司数','持仓记录','已知市值（亿元）','有市值记录数'],q.groups.map(([g,n,k,v,j])=>[b.labels[g],n,k,v,j]),['','int','int','','int']);
+ const as=ds.filter(d=>d<=state.oq);
+ chart1('季度披露公司数','家',as,[bar('公司数',as.map(d=>b.periods[d].books[key].length),colors[1])],'家','前十大股东的可见范围随季度变化，数量下降不代表清仓。');
+ signal('东财十大股东定期披露。A/H 合报或股种不明只计覆盖，不估算股数和市值；已知市值为有数部分，比例只在该股所选账户均可拆分时列示。两期账户名单一致才算公司股数变化；股数变化不等于买卖流水。ETF 申赎不计为国家队已买入。');
+ signal('历史定制基金：华夏新经济、嘉实新机遇、南方消费活力、易方达瑞惠、招商丰庆。梧桐树系：梧桐树投资平台、北京凤山、北京坤藤。其他保险、年金、央企产业资本和平准工具不纳入。');
+ root.insertAdjacentHTML('beforeend','<p class="signal">口径参考：<a rel="noreferrer" target="_blank" href="https://docs.static.szse.cn/www/aboutus/research/secuities/daily/W020260209561876001582.pdf">《证券市场导报》研究样本</a> · <a rel="noreferrer" target="_blank" href="https://www.ssf.gov.cn/portal/yljjgl/webinfo/2025/09/1761903919442598.htm">基本养老保险基金受托运营报告</a> · <a rel="noreferrer" target="_blank" href="https://static.cninfo.com.cn/finalpage/2026-10-31/1225649460.PDF">个股核对示例：农业银行 2026 年三季报</a></p>');
 }
 const views={concentration,stockMargin,marginHistory,unlocks,capitalActions,ownership,overview,boards:()=>window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:boardId(),onViewChange:id=>history.replaceState(null,'','#boards/'+id)}),etf,cross,minute,margin,rates,basis,band,risk:()=>window.renderDCN(root,local?D.dcnPrivate:D.dcn),riskHistory:risk,week};
 function boardId(){const id=location.hash.split('/')[1];return window.ETFBoards.views.includes(id)?id:'daily'}
