@@ -1,6 +1,6 @@
-import {cnDate,fresh,tradingWindow,evaluate,prepareExact,applyCostBaseline,applyHoldingCycles,migrateDailyMonitoring,applyAssetMonitoring,normalizeShortVersion,shortVersionLabel,eventShortVersion,eventLongVersion,NEW_LONG_RULE_DAY,usesIndependentLong} from './engine.js?v=e57e7ea01a1d';
-import {directionValue,minuteSamples,reconcileSignals,mergeHistoricalTransitions,isCurrentSample,summarizeShortRules,summarizeClosingSignals,signalStateKey} from './transitions.js?v=e57e7ea01a1d';
-import {eventDay,triggeredToday,sortByTodaySignals,journalRecords,versionEvents,versionJournalDetails,closingJournalSummary,hasLongVersions,hasVersionedLongDetail} from './journal.js?v=e57e7ea01a1d';
+import {cnDate,fresh,tradingWindow,evaluate,prepareExact,applyCostBaseline,applyHoldingCycles,migrateDailyMonitoring,applyAssetMonitoring,normalizeShortVersion,shortVersionLabel,eventShortVersion,eventLongVersion,NEW_LONG_RULE_DAY,usesIndependentLong,minuteReplayCutoff} from './engine.js?v=be11ca878eb1';
+import {directionValue,minuteSamples,reconcileSignals,mergeHistoricalTransitions,isCurrentSample,summarizeShortRules,summarizeClosingSignals,signalStateKey} from './transitions.js?v=be11ca878eb1';
+import {eventDay,triggeredToday,sortByTodaySignals,journalRecords,versionEvents,versionJournalDetails,closingJournalSummary,hasLongVersions,hasVersionedLongDetail} from './journal.js?v=be11ca878eb1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key='position-radar-pages-public-v1',startDate='2026-09-21',initialization='current-cost-20260921';let storageOK=true;function read(){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch{storageOK=false;return {}}}
 let saved=read(),positions=saved.positions||{},events=Array.isArray(saved.events)?saved.events:[],signalStates=saved.signalStates||{},historicalTransitions=[],sampleCache=new Map(),pool=[],costBaseline=null,exactData={},feedMeta={},quotes=new Map(),checks=new Map(),selected=null,view='all',ruleView='long',paused=false,loading=false,connected=false,lastRefresh=null,sound=false,audio=null,historyToken=0;
@@ -30,7 +30,7 @@ const publicShortEnabled=h=>publicMode&&h?.poolType==='held'&&h.publicShortSigna
 function publicShortCheck(h,version=shortVersion,q=quotes.get(h?.code)){
  if(!publicShortEnabled(h)||!q?.time)return null;
  const check=feedMeta.shortSignals?.[h.code]?.[version],quoteTime=Date.parse(q.time),sampleTime=Date.parse(check?.sampleTime);
- if(!check||!Number.isFinite(quoteTime)||Date.parse(check.quoteTime)!==quoteTime||!Number.isFinite(sampleTime)||sampleTime>quoteTime||cnDate(new Date(sampleTime))!==cnDate(new Date(quoteTime)))return null;
+ if(!check||!Number.isFinite(quoteTime)||Date.parse(check.quoteTime)!==quoteTime||!Number.isFinite(sampleTime)||sampleTime>minuteReplayCutoff(q,feedMeta.intraday?.[h.code])||cnDate(new Date(sampleTime))!==cnDate(new Date(quoteTime)))return null;
  return check;
 }
 function publicShortCurrent(h,version=shortVersion,q=quotes.get(h?.code),now=new Date()){

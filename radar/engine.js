@@ -68,14 +68,23 @@ export function applyCostBaseline(positions,baseline,exact){
  return {positions:next,count};
 }
 function aligned(exact,dates,n){const calendar=exact.calendar?.filter(d=>d<=exact.previousTradeDate);return Array.isArray(dates)&&calendar?.length>=n&&dates.length>=n&&dates.slice(-n).every((d,i)=>d===calendar.slice(-n)[i])}
+// Completed iFinD bars have their own timestamps, independent of the last tick.
+export function minuteReplayCutoff(quote,intraday){
+ const tick=Date.parse(quote?.time),end=intraday?.completedThrough;
+ if(!Number.isFinite(tick))return -Infinity;
+ if(intraday?.source!=='iFinD 正式 API'||typeof end!=='string'||end.slice(0,10)!==intraday.date||intraday.date!==quote.time.slice(0,10))return tick;
+ const stamp=Date.parse(end);
+ return Number.isFinite(stamp)?Math.max(tick,stamp):tick;
+}
 export function replayLong(quote,exact,intraday,shortVersion='classic'){
  if(!quote||!intraday||intraday.source!=='iFinD 正式 API'||intraday.date!==exact?.basisDate||intraday.date!==quote.time?.slice(0,10)||!Array.isArray(intraday.bars))return null;
  const expected=[];for(let m=570;m<=900;m++)if(m<=690||m>=781)expected.push(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));
+ const cutoff=minuteReplayCutoff(quote,intraday);
  let high=0,amount=0,previous=null;
  for(let i=0;i<intraday.bars.length;i++){
   const b=intraday.bars[i],minute=b.time?.slice(11,16),yesterdayAmount=intraday.yesterdayAmounts?.[minute];
   // A first-of-day claim requires an unbroken, valid prefix from the opening auction.
-  if(minute!==expected[i]||b.time.slice(0,10)!==intraday.date||!valid(b.high)||!valid(b.close)||b.high<b.close||!Number.isFinite(b.amount)||b.amount<0||!valid(yesterdayAmount)||Date.parse(b.time)>Date.parse(quote.time))return null;
+  if(minute!==expected[i]||b.time.slice(0,10)!==intraday.date||!valid(b.high)||!valid(b.close)||b.high<b.close||!Number.isFinite(b.amount)||b.amount<0||!valid(yesterdayAmount)||!(Date.parse(b.time)<=cutoff))return null;
   high=Math.max(high,b.high);amount+=b.amount;
   const q={...quote,price:b.close,high,amount,time:b.time},e={...exact,date:intraday.date,minute,currentSameMinuteAmount:amount,yesterdaySameMinuteAmount:yesterdayAmount},c=evaluate(q,null,e,new Date(b.time),shortVersion);
   if(c.long.some(r=>r.value===null))return null;

@@ -1,4 +1,4 @@
-import {cnDate,fresh,tradingWindow,evaluate,prepareExact,normalizeShortVersion,eventShortVersion,eventLongVersion,selectedLongVersion,usesIndependentLong} from './engine.js?v=e57e7ea01a1d';
+import {cnDate,fresh,tradingWindow,evaluate,prepareExact,normalizeShortVersion,eventShortVersion,eventLongVersion,selectedLongVersion,usesIndependentLong,minuteReplayCutoff} from './engine.js?v=be11ca878eb1';
 const positive=x=>Number.isFinite(x)&&x>0;
 export function directionValue(check,type){
  if(!check?.isFresh||check.priceOnly)return null;
@@ -56,10 +56,11 @@ export function minuteSamples(quote,raw,intraday,position,shortVersion='classic'
  shortVersion=normalizeShortVersion(shortVersion);
  if(!quote||position?.monitorMode==='price-only'||quote.monitorMode==='price-only'||intraday?.source!=='iFinD 正式 API'||intraday.date!==raw?.basisDate||intraday.date!==quote.time?.slice(0,10)||position?.date>intraday.date||!Array.isArray(intraday.bars))return [];
  const expected=[];for(let m=570;m<=900;m++)if(m<=690||m>=781)expected.push(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));
+ const cutoff=minuteReplayCutoff(quote,intraday);
  const samples=[];let high=0,amount=0;
  for(let i=0;i<intraday.bars.length;i++){
   const b=intraday.bars[i],stamp=Date.parse(b.time),minute=b.time?.slice(11,16);
-  if(!Number.isFinite(stamp)||minute!==expected[i]||b.time.slice(0,10)!==intraday.date||stamp>Date.parse(quote.time)||!positive(b.high)||!positive(b.close)||b.high<b.close||!Number.isFinite(b.amount)||b.amount<0)break;
+  if(!Number.isFinite(stamp)||minute!==expected[i]||b.time.slice(0,10)!==intraday.date||stamp>cutoff||!positive(b.high)||!positive(b.close)||b.high<b.close||!Number.isFinite(b.amount)||b.amount<0)break;
   high=Math.max(high,b.high);amount+=b.amount;
   const q={...quote,price:b.close,high,amount,time:b.time},exact=prepareExact({...raw,date:intraday.date,minute,currentSameMinuteAmount:amount,yesterdaySameMinuteAmount:intraday.yesterdayAmounts?.[minute]},position);
   samples.push({quote:q,exact,check:evaluate(q,position,exact,new Date(stamp),shortVersion)});

@@ -1,7 +1,7 @@
 // GitHub Pages serves public or encrypted snapshots. No write credential or
 // iFinD credential is ever sent to this module or stored in the public config.
-import {eventDay} from './journal.js?v=e57e7ea01a1d';
-import {tradingWindow} from './engine.js?v=e57e7ea01a1d';
+import {eventDay} from './journal.js?v=be11ca878eb1';
+import {tradingWindow} from './engine.js?v=be11ca878eb1';
 
 const clone=value=>structuredClone(value);
 const dayPattern=/^\d{4}-\d{2}-\d{2}$/;

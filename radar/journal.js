@@ -1,4 +1,4 @@
-import {eventLongVersion,usesIndependentLong} from './engine.js?v=e57e7ea01a1d';
+import {eventLongVersion,usesIndependentLong} from './engine.js?v=be11ca878eb1';
 
 export const eventDay=e=>e.tradeDate||e.time?.slice(0,10)||'';
 // Older records without a strategy tag belong to the original short rules.
