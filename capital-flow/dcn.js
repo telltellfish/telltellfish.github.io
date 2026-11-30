@@ -116,7 +116,7 @@
     const pane=node("article",undefined,"dcn-pane");
     host.replaceChildren(pane);
     function draw() {
-      pane.replaceChildren(node("style",css+chartCSS),node("h2","DCN 与雪球观察"),node("p",data.marketStatus));
+      pane.replaceChildren(node("style",css+chartCSS),node("h2","雪球 · 敲入与敲出测算"),node("p",data.marketStatus));
       const guide=node("div",undefined,"dcn-guide");pane.append(guide);
       for(const [k,title,body] of [["ki","敲入：保护条件改变","在条款指定的观察时点触及下方障碍，产品进入已敲入状态。不是当场赎回，也不是立刻损失这笔本金；到期损益仍看后续行情与条款。"],["ko","敲出：触发提前结束","在约定敲出观察日，指数达到当期敲出水平，产品按条款提前结束。下跌本身不等于敲出；是否触发还取决于当日门槛与此前状态。"],["impact","对市场：本金不等于卖盘","触线附近交易商可能动态调整期货或现货对冲。方向和力度取决于产品结构、净头寸及流动性，不能把名义本金当成资金流出。"]]){
         const b=node("div",undefined,k);b.append(node("h3",title),node("p",body));guide.append(b);

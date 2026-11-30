@@ -2,8 +2,8 @@
 (() => {
 const D=window.FLOW,$=q=>document.querySelector(q),root=$('#body'),local=!!D?.detail;
 if(!D||!window.echarts){root.textContent='资金数据或图表组件未加载，请重新打开完整页面。';return}
-const tabs={overview:'资金总览',boards:'ETF 专题看板',etf:'宽基申赎',cross:'资金与盘面',minute:'ETF 成交分时',margin:'融资看盘',rates:'资金价格',basis:'期指基差',band:'指数波动带',risk:'雪球与 DCN',riskHistory:'历史触线回放',week:'周度视角'};
-const navSections=[['研究台',['overview','boards']],['ETF 资金',['etf','minute']],['市场资金',['cross','margin','rates','week']],['衍生品与风险',['risk','riskHistory','basis','band']]];
+const tabs={overview:'资金总览',boards:'ETF 专题看板',etf:'宽基申赎',cross:'资金与盘面',minute:'ETF 成交分时',margin:'融资看盘',rates:'资金价格',basis:'期指基差',band:'指数波动带',risk:'雪球',week:'周度视角'};
+const navSections=[['研究台',['overview','boards']],['ETF 资金',['etf','minute']],['市场资金',['cross','margin','rates','week']],['衍生品与风险',['risk','basis','band']]];
 const icons={boards:'layout-dashboard',etf:'layers',minute:'activity',cross:'chart-column-increasing',margin:'landmark',rates:'coins',week:'calendar-days',basis:'chart-line',band:'chart-candlestick',risk:'gauge'};
 const icon=k=>'<span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-'+(icons[k]||'layout-dashboard')+'"></use></svg></span>';
 const colors=['#227d72','#657fc3','#d77e4b','#996dad','#439cae','#b79949'],red='#c4524f',green='#28866e';
@@ -129,10 +129,33 @@ function band(){const idxMenu=select('ik','指数',keys(D.names).map(k=>[k,D.nam
  if(local&&state.period==='日'){const full=D.candles[k].filter(r=>r[0]>=a[0][0]);plot('指数日K','点',{xAxis:dateAxis(full.map(r=>r[0])),yAxis:axis('点',true),series:[{name:'日K',type:'candlestick',data:full.map(r=>[r[1],r[4],r[3],r[2]]),itemStyle:{color:red,color0:green,borderColor:red,borderColor0:green}}]})}
  table('波动带观测',['日期','收盘偏离（%）','单侧带宽（%）','本周期涨跌（%）'],a.slice().reverse(),['','sign','','sign'])
 }
-function risk(){const opt=[['000852.SH','中证1000'],['000905.SH','中证500']];head('雪球敲入情景','等权假设批次 · 非真实存续规模',select('sk','标的',opt,'000852.SH')+select('sv','观察时点',[['latest','本期'],['jan24','2024年1月底']],'latest')+select('st','敲入线',['85','80','75','70','65','60'].map(x=>[x,x+'%']),'80')+select('shock','再跌幅度',['0','3','5','10','15','20','30'].map(x=>[x,x+'%']),'10'));
- const a=D.risk[state.sk][state.sv],b=+state.st,hit=a.filter(r=>r[2]<=b).length,additional=s=>a.filter(r=>r[2]>b&&r[1]*(1-s/100)<=b).length,dx=Array.from({length:31},(_,i)=>i);signal(a.length+' 组假设批次中，历史收盘已触线 '+hit+' 组；从观察时点再跌 '+state.shock+'%，新增触线 '+additional(+state.shock)+' 组。没有发行量数据，不换算为亿元。');
- chart1('压力幅度与触线批次数',D.names[state.sk],dx.map(x=>'−'+x+'%'),[line('历史及情景合计',dx.map(s=>hit+additional(s)),colors[1],{step:'end'}),line('其中：情景新增',dx.map(additional),colors[2],{step:'end'})],'批次','每个已结束月份用最后交易日收盘作假设期初，等权；仅观察后续收盘。忽略敲出、到期、条款差异及真实发行权重，不是对冲盘或卖盘估算。');
- table('按假设建仓日拆解',['建仓日','观察日 / 期初（%）','期间最低收盘 / 期初（%）','状态'],a.map(r=>[...r,r[2]<=b?'历史触线':r[1]*(1-(+state.shock)/100)<=b?'情景新增':'未触线']))
+function snow(){
+ const historyView=location.hash==='#risk/history';
+ const nav=document.createElement('nav');nav.className='snow-nav';nav.setAttribute('aria-label','雪球专题');
+ for(const [href,label,on] of [['#risk','敲入与敲出测算',!historyView],['#risk/history','历史触线回放',historyView]]){
+   const link=document.createElement('a');link.href=href;link.textContent=label;if(on)link.setAttribute('aria-current','page');nav.append(link);
+ }
+ root.append(nav);
+ if(historyView)risk();else{const panel=document.createElement('div');root.append(panel);window.renderDCN(panel,local?D.dcnPrivate:D.dcn)}
+}
+function risk(){
+ const opt=[['000852.SH','中证1000'],['000905.SH','中证500']],shocks=Array.from({length:31},(_,i)=>[String(i),i?'再跌 '+i+'%':'不再下跌']);
+ head('历史触线回放','假设每个月末各建一批，观察指数收盘是否碰过各自的敲入线。',select('sk','挂钩指数',opt,'000852.SH')+select('sv','观察时点',[['latest','本期'],['jan24','2024年1月底']],'latest')+select('st','敲入线占期初点位',['85','80','75','70','65','60'].map(x=>[x,x+'%']),'80')+select('shock','假设收盘情景',shocks,'10'));
+ const model=D.risk[state.sk][state.sv],b=+state.st,drop=+state.shock,ticks=v=>Math.round(v*10000),base=ticks(model.close),target=base*(100-drop)/1e6;
+ const rows=model.cohorts.map(({start,initial,first})=>{
+   const threshold=ticks(initial)*b,hit=first[b],status=hit?'past':base*(100-drop)<=threshold?'new':'clear';
+   return {start,initial,hit,level:threshold/1e6,status,fall:100-threshold/base};
+ });
+ const statuses={past:'历史已触线',new:'情景新增',clear:'仍未触线'},n=k=>rows.filter(r=>r.status===k).length;
+ const pending=rows.filter(r=>!r.hit).sort((a,b)=>b.level-a.level),next=pending[0],box=document.createElement('section');box.className='snow-replay';
+ const h=document.createElement('h3');h.textContent=D.names[state.sk]+(drop?'再跌 '+fmt(drop)+'%':'维持观察日收盘')+'，新增 '+n('new')+' 批触线';box.append(h);
+ const context=document.createElement('p');context.textContent=model.day+' 收盘 '+fmt(model.close)+' 点 → 假设收盘 '+fmt(target)+' 点。'+rows.length+' 批中，历史已触线 '+n('past')+' 批，本次新增 '+n('new')+' 批，仍未触线 '+n('clear')+' 批。';box.append(context);
+ const strip=document.createElement('ol');strip.className='snow-cohorts';strip.setAttribute('aria-label','按假设建仓月份查看触线状态');box.append(strip);
+ for(const r of rows){const cell=document.createElement('li');cell.className=r.status;const label=document.createElement('span'),value=document.createElement('b');label.textContent=r.start.slice(0,7);value.textContent=statuses[r.status];cell.append(label,value);strip.append(cell)}
+ const note=document.createElement('p');note.className='snow-threshold';
+ note.textContent=next?'从观察日往下，最先会新增的是 '+pending.filter(r=>r.level===next.level).map(r=>r.start).join('、')+' 建仓批次：收盘到约 '+fmt(next.level)+' 点或更低才触线，相当于再跌约 '+fmt(next.fall)+'%。':'截至观察日，所有假设批次都已经触过线，再跌也不会增加批次。';box.append(note);root.append(box);
+ table('逐批核对敲入线',['假设建仓日','期初收盘（点）','敲入线（点）','历史首次触线日','所选情景结果'],rows.map(r=>[r.start,r.initial,r.level,r.hit??'截至观察日未触线',statuses[r.status]]));
+ signal('一批代表一个月末的假设建仓，不是一只真实产品。敲入线按各批自己的期初点位计算，按未取整的点位判断，碰线当天只记一次。回放只看收盘，不模拟敲出或到期，不知道发行金额，不能折算为敲入资金或市场卖盘。');
  if(local){
    const samples=Object.entries(D.verifiedSample).filter(([d,scopes])=>scopes[state.sk]).map(([d,scopes])=>[d,scopes[state.sk]]);
    if(!samples.length){signal('本机暂无该指数已核验的存续条款台账。上方是假设批次数，不代表真实敲入规模。');return}
@@ -423,9 +446,9 @@ function ownership(){
  signal('历史定制基金：华夏新经济、嘉实新机遇、南方消费活力、易方达瑞惠、招商丰庆。梧桐树系：梧桐树投资平台、北京凤山、北京坤藤。其他保险、年金、央企产业资本和平准工具不纳入。');
  root.insertAdjacentHTML('beforeend','<p class="signal">口径参考：<a rel="noreferrer" target="_blank" href="https://docs.static.szse.cn/www/aboutus/research/secuities/daily/W020260209561876001582.pdf">《证券市场导报》研究样本</a> · <a rel="noreferrer" target="_blank" href="https://www.ssf.gov.cn/portal/yljjgl/webinfo/2025/09/1761903919442598.htm">基本养老保险基金受托运营报告</a> · <a rel="noreferrer" target="_blank" href="https://static.cninfo.com.cn/finalpage/2026-10-31/1225649460.PDF">个股核对示例：农业银行 2026 年三季报</a></p>');
 }
-const views={concentration,stockMargin,marginHistory,unlocks,capitalActions,ownership,overview,boards:()=>window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:boardId(),onViewChange:id=>history.replaceState(null,'','#boards/'+id)}),etf,cross,minute,margin,rates,basis,band,risk:()=>window.renderDCN(root,local?D.dcnPrivate:D.dcn),riskHistory:risk,week};
+const views={concentration,stockMargin,marginHistory,unlocks,capitalActions,ownership,overview,boards:()=>window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:boardId(),onViewChange:id=>history.replaceState(null,'','#boards/'+id)}),etf,cross,minute,margin,rates,basis,band,risk:snow,week};
 function boardId(){const id=location.hash.split('/')[1];return window.ETFBoards.views.includes(id)?id:'daily'}
-function render(){root.__boards?.destroy();charts.splice(0).forEach(c=>c.dispose());const hash=location.hash.slice(1).split('/')[0];tab=Object.hasOwn(tabs,hash)?hash:'overview';root.replaceChildren();$('#tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});views[tab]()}
+function render(){root.__boards?.destroy();charts.splice(0).forEach(c=>c.dispose());if(location.hash==='#riskHistory')history.replaceState(null,'','#risk/history');const hash=location.hash.slice(1).split('/')[0];tab=Object.hasOwn(tabs,hash)?hash:'overview';root.replaceChildren();$('#tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});views[tab]()}
 if(local)$('#close-link').href=$('#home').href='https://telltellfish.github.io/';
 const coverage=[
  ['融资长历史',R.scopes.all.start,R.asof,'东财市场合计与行业分别回溯；按周、月、年累计净买入，不累加余额'],
@@ -437,7 +460,7 @@ const coverage=[
  ['沪深京融资',D.margin['沪深京'][0][0],last(D.margin['沪深京'])[0],'买入额减偿还额；指数范围及行业范围分别统计'],
  ['沪深行业融资',sorted(D.industry)[0],last(sorted(D.industry)),'31个申万一级行业；三项加总分别与沪深A股汇总核对'],
  ['股指期货',D.basis['000852.SH'][0][0],last(D.basis['000852.SH'])[0],'2024年1月专题与近一年分段覆盖；期货减现货，同日收盘'],
- ['指数与情景',D.bands['000852.SH'][0][0],last(D.bands['000852.SH'])[0],'指数波动带为自算；雪球仅为历史价格压力测试，不是存续规模'],
+ ['指数与情景',D.bands['000852.SH'][0][0],last(D.bands['000852.SH'])[0],'雪球的月份回放数假设批次；条款测算按所选本金口径。两者都不是市场存续规模。'],
  ['复盘啦温度',sorted(D.market).find(d=>ok(D.market[d][0])),sorted(D.market).filter(d=>ok(D.market[d][0])).at(-1),'沿用当时模型版本；不会用资金指标回改已有分数']
 ];
 $('#coverage-text').innerHTML=coverage.map(([name,a,b,info])=>'<div><b>'+esc(name)+'</b><span>'+esc(a)+' 至 '+esc(b)+'</span><span>'+esc(info)+'</span></div>').join('');
