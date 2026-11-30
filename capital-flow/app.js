@@ -294,6 +294,7 @@ function unlocks(){
  signal(unlockNote+' 历史月份也按日历数量展示，不等同事后实际上市流通数量；各记录参考价不保证为同一估值日。');
  const monthData=months.map(k=>u.months[k].stats[3]);
  chart1('月度解禁规模','有价部分 · 亿元',months.map(k=>k.slice(2).replace('-','/')),[bar('解禁参考市值',monthData,p=>months[p.dataIndex]===m?'#b57437':months[p.dataIndex]<current?'#739399':'#b7a17e')],'亿元','深橙为所选月份。未来安排可能修改；未定价部分不估值。');
+ unlockSameMonth(u,m);
  if(!count){signal('该月快照未列出符合口径的计划。');return}
  chart1('月内解禁日期分布',m,b.days.map(r=>r[0]),[bar('参考市值',b.days.map(r=>r[4]),'#bc8249')],'亿元','按来源列示的解禁日期，仅绘有记录的日期；不顺延或推定上市交易日。');
  const rank=b.industries.filter(r=>ok(r[4])).sort((a,b)=>b[4]-a[4]);
@@ -306,6 +307,20 @@ function unlocks(){
  browse('本机公司解禁明细',['解禁日','代码','公司','限售类型','申万一级','数量（亿股）','参考价（元）','参考市值（亿元）'],rs,[]);
  }
  const link=document.createElement('a');link.href='https://data.eastmoney.com/dxf/detail.html';link.textContent='数据来源：东方财富解禁个股明细';link.className='unlock-link';root.append(link);
+}
+function unlockSameMonth(u,m){
+ const [year,month]=m.split('-'),current=u.months[m].stats;
+ const values=Array.from({length:6},(_,i)=>{const k=(Number(year)-i)+'-'+month;return [k,u.months[k]?.stats??u.historyMonths?.[k]?.[0]??null]});
+ const dif=(x,y)=>ok(x)&&ok(y)?x-y:null,pct=(x,y)=>ok(x)&&ok(y)&&y>0?(x/y-1)*100:null;
+ const rows=values.slice(1).map(([k,v])=>{
+   if(!v)return [k,null,null,null,null,null,null,'未收录'];
+   const complete=current[1]>0&&current[1]===current[4]&&v[1]>0&&v[1]===v[4];
+   return [k,v[3],complete?dif(current[3],v[3]):null,complete?pct(current[3],v[3]):null,v[2],pct(current[2],v[2]),v[0],v[4]+' / '+v[1]];
+ });
+ const series=[...values].reverse();
+ chart1('与前五年同月相比',m+' · 参考市值',series.map(r=>r[0].slice(0,4)),[bar('日历解禁参考市值',series.map(r=>r[1]?.[3]??null),p=>p.dataIndex===5?'#a86426':'#637fad')],'亿元','各年 '+Number(month)+' 月；橙色为所选年份，蓝色为往年。按整月已列计划比较，不代表实际减持。');
+ table('逐年同月对照 · '+m,['对照月份','当年同月（亿元）','本期减当年（亿元）','本期较当年（%）','当年股数（亿股）','股数变化（%）','公司数','有价 / 总批次'],rows,['','','sign','sign','','sign','int']);
+ signal('去年同月是通常意义的同比；其余各行分别以该年同月为基数，不是年化增速。两月估值完整才计算金额差及变化率；基数为零不算百分比。历史日历为事后回查，估值随来源参考价而变；股数对照不受价格变动影响。未来月份为截至快照的计划。');
 }
 function stockMargin(){
  const f=D.stockFinance,wins=[['1','单日'],['5','近一周 · 5交易日'],['20','近一月 · 20交易日'],['250','近一年 · 250交易日']];
@@ -348,20 +363,51 @@ function capitalActions(){
  }
  table('周、月、年窗口对照',['窗口','首个交易日','减持公司数','减持（万股）','新回购方案数','完成数','有金额完成方案实付（亿）'],summary,['','','int','','int','int']);
 }
+function holdingPerformance(leg,groups){
+ const companies=new Map();let base=0,known=0,pnl=0,accountCount=0,priced=0;
+ for(const [g,k,n,count,withValue,w,r] of leg.assets){
+   if(!groups.includes(g))continue;
+   if(!companies.has(k))companies.set(k,{k,n,w:null,r,profit:null,count:0,valued:0});
+   const a=companies.get(k);a.count+=count;a.valued+=withValue;accountCount+=count;priced+=withValue;
+   if(!ok(w)||w<=0)continue;
+   a.w=(a.w??0)+w;known+=w;
+   if(ok(r)){const gain=w*r/100;a.profit=(a.profit??0)+gain;base+=w;pnl+=gain;}
+ }
+ const rows=[...companies.values()].sort((a,b)=>ok(a.profit)===ok(b.profit)?Math.abs(b.profit??0)-Math.abs(a.profit??0):ok(a.profit)?-1:1);
+ const sufficient=known>0&&base/known>=.8;
+ return {base,known,pnl,rows,accountCount,priced,sufficient,ret:sufficient?100*pnl/base:null,covered:rows.filter(r=>ok(r.profit)).length};
+}
+function holdingReturnOverview(b,q,active){
+ const selected=state.oq,post=state.nret==='post',anchor=post?selected:q.prior,leg=b.returns?.[anchor];
+ if(!leg){signal('所选持仓期尚无完整的后续收盘区间。');return null}
+ const x=holdingPerformance(leg,active);
+ head('持仓收益估算',anchor+' 披露组合 · '+leg.start+' 收盘至 '+leg.end+' 收盘 · '+leg.sessions+' 个交易日');
+ statline([['区间估算收益率',ok(x.ret)?sg(x.ret)+'%':'暂无',x.covered+' / '+x.rows.length+' 家公司可计算'],
+ ['区间估算盈亏',x.sufficient?sg(x.pnl)+' 亿元':'暂无','期初可算市值 '+fmt(x.base)+' 亿元'],
+ ['已知市值覆盖',x.known?fmt(100*x.base/x.known)+'%':'暂无',x.priced+' / '+x.accountCount+' 条持仓有可用市值'],
+ ['同期沪深300',ok(leg.indexReturn)?sg(leg.indexReturn)+'%':'暂无','价格指数对照，不同于组合持仓']]);
+ signal('假设期初披露持仓不变，以可拆分 A 股参考市值加权，逐股连乘每日涨跌幅。可计算市值不足已知市值的 80% 时，不报组合收益。季报事后才披露；估算不含未披露仓位、ETF、期间调仓及税费，不另计现金分红，不是机构实际盈亏。');
+ const legs=sorted(b.returns).filter(k=>k<=anchor).map(k=>b.returns[k]);
+ chart1('各期披露组合收益','不跨期累加',legs.map(l=>l.end),[bar('披露组合',legs.map(l=>holdingPerformance(l,active).ret),'#395ba3'),bar('沪深300',legs.map(l=>l.indexReturn),'#aab4c0')],'%','横轴为各段估算终点；最新一段可能不足一季。未入十大、A/H 不可拆或缺行情的部分不作零收益处理。');
+ return x;
+}
 function ownership(){
  const b=D.nationalBook;if(!b){head('国家队持仓','尚无已核验的定期报告样本');return}
  const ds=sorted(b.periods),modes=[['core','狭义 · 维稳主体'],['broad','广义 · 含社保与养老'],['long','仅看社保与养老'],['transfer','对照 · 社保转持及划转户'],['cicc','对照 · 中金公司']];
  let ctl=select('oq','报告期末',[...ds].reverse(),last(ds))+select('ns','统计口径',modes,'core');
  const base=b.scopes[state.ns],groups=[['all','全部主体'],...base.map(g=>[g,b.labels[g]])];
  ctl+=select('ng','主体',groups,'all');
+ ctl+=select('nret','收益区间',[['post','本期持仓 · 季末往后'],['pre','上期持仓 · 至本季末']],'post');
  const active=state.ng==='all'?base:[state.ng],key=state.ng==='all'?state.ns:'g:'+state.ng;
  const q=b.periods[state.oq],rs=q.books[key],valued=rs.filter(r=>ok(r[4])),total=valued.length?sum(valued.map(r=>r[4])):null;
  head('国家队持仓','上市公司前十大股东 · '+state.oq+' 期末 · 公告截止 '+b.asof,ctl);
  statline([['披露公司',rs.length+' 家','同一证券只计一次'],['已知A股参考市值',fmt(total)+' 亿元',valued.length+' 家有可拆分市值'],['具名持仓记录',sum(rs.map(r=>r[2]))+' 条','一个账户持一家计一条'],['环比基准',q.prior,'按可比账户核对股数']]);
+ const perf=holdingReturnOverview(b,q,active);
  signal('狭义：汇金、证金及其专门计划和历史定制基金、梧桐树系。广义另含社保理事会本部、全国社保组合、基本养老组合；本部按具名股东归类，不推断每笔资金用途。转持划转户、中金公司单列，不计入两种合计。');
  if(valued.length)weekRanks('披露持仓市值前十',state.oq,valued.slice(0,10).map(r=>[r[1],r[4]]),'仅按可拆分的 A 股参考市值排序；不是本季度买入金额。',colors[1]);
  if(rs.length)browse('个股持仓查询',['代码','公司','披露主体','账户数','已知A股（万股）','已知市值（亿元）','占总股本（%）','可比股数变化（万股）','较上季披露','有市值 / 总记录'],rs.map(r=>[r[0],r[1],r[10].map(g=>b.labels[g]).join('、'),r[2],r[3],r[4],r[5],r[6],r[7],r[8]+' / '+r[2]]),['','','','int','','','','sign']);
  else signal('该报告期在已核验的前十大股东样本中未见所选主体，不等于实际持仓为零。');
+ if(perf?.rows.length)browse('个股收益贡献',['代码','期初公司','期初已知市值（亿）','区间涨跌（%）','估算盈亏（亿）','组合贡献（百分点）','估算状态'],perf.rows.map(r=>[r.k,r.n,r.w,r.r,r.profit,ok(r.profit)?100*r.profit/perf.base:null,!ok(r.w)?'无可拆市值':!ok(r.r)?'行情不全':r.valued<r.count?'部分账户可算':'可计算']),['','','','sign','sign','sign']);
  if(local){
    const raw=D.nationalPositions,cur=raw[state.oq].filter(r=>active.includes(r[0])),pr=raw[q.prior].filter(r=>active.includes(r[0]));
    const id=r=>r[1]+'|'+r[3].normalize('NFKC').replace(/\s/g,'').replace(/[—－]/g,'-'),old=new Map(pr.map(r=>[id(r),r])),seen=new Set(cur.map(id));
