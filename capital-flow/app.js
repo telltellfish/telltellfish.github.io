@@ -236,7 +236,7 @@ function rates(){
 const R=window.ETF_BOARDS_DATA.research;
 const periods=[['5','近一周 · 5交易日'],['20','近一月 · 20交易日'],['250','近一年 · 250交易日']];
 const periodName=k=>periods.find(x=>x[0]===String(k))[1].split(' · ')[0];
-Object.assign(tabs,{marginHistory:'融资长历史',capitalActions:'股东减持与公司回购',ownership:'国家队持仓 · 个股'});
+Object.assign(tabs,{marginHistory:'融资长历史',capitalActions:'股东减持与公司回购',ownership:'国家队持仓'});
 tabs.unlocks='限售股解禁';
 icons.unlocks='calendar-days';
 navSections.splice(2,0,['公司与杠杆资金',['marginHistory','unlocks','capitalActions','ownership']]);
