@@ -29,7 +29,7 @@ function chart1(title,tag,ds,ss,unit,note,scale=false){return plot(title,tag,{xA
 function table(title,headers,rows,formats=[]){
  const el=section(title,rows.length+' 行');el.className='listing';const key='r'+serial++;const ctrl=el.querySelector('.plothead');ctrl.insertAdjacentHTML('beforeend','<button class="icon" title="导出本表 CSV" aria-label="导出'+esc(title)+' CSV">'+ico+'</button>');let view=rows.slice(),sort=-1,direction=-1;
  const box=document.createElement('div');box.className='scroll';el.append(box);
- const draw=()=>{box.innerHTML='<table><thead><tr>'+headers.map((h,j)=>'<th aria-sort="'+(j===sort?(direction>0?'ascending':'descending'):'none')+'"><button data-col="'+j+'">'+esc(h)+(j===sort?(direction>0?' ↑':' ↓'):' ↕')+'</button></th>').join('')+'</tr></thead><tbody>'+view.map(r=>'<tr>'+r.map((v,j)=>{let style=formats[j],label=v===null||v===undefined?'暂无':ok(v)?(style==='sign'?sg(v):fmt(v,style==='int'?0:style==='fine'?5:2)):v;return '<td class="'+(style==='sign'&&ok(v)?(v<0?'down':'up'):'')+'">'+esc(label)+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>'};
+ const draw=()=>{box.innerHTML='<table><thead><tr>'+headers.map((h,j)=>'<th aria-sort="'+(j===sort?(direction>0?'ascending':'descending'):'none')+'"><button data-col="'+j+'">'+esc(h)+(j===sort?(direction>0?' ↑':' ↓'):' ↕')+'</button></th>').join('')+'</tr></thead><tbody>'+view.map(r=>'<tr>'+r.map((v,j)=>{let style=formats[j],label=v===null||v===undefined?'暂无':ok(v)?(style==='sign'?sg(v):fmt(v,style==='int'?0:style==='fine'?5:2)):v;return '<td class="'+(style==='percentile'&&ok(v)?(v>=90?'pct-hot':v>=75?'pct-warm':v<25?'pct-cool':''):style==='sign'&&ok(v)?(v<0?'down':'up'):'')+'">'+esc(label)+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>'};
  draw();box.addEventListener('click',e=>{const b=e.target.closest('button[data-col]');if(!b)return;const i=+b.dataset.col;direction=i===sort?-direction:-1;sort=i;view.sort((a,b)=>a[i]==null?1:b[i]==null?-1:direction*(ok(a[i])&&ok(b[i])?a[i]-b[i]:String(a[i]).localeCompare(String(b[i]),'zh')));draw()});
  ctrl.querySelector('button').onclick=()=>{const safe=x=>typeof x==='string'&&/^\s*[=+@\-]/.test(x)?"'"+x:String(x??'');const csv=[headers,...view].map(r=>r.map(x=>'"'+safe(x).replaceAll('"','""')+'"').join(',')).join('\r\n');let a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='复盘啦-'+title+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
  return el
@@ -139,9 +139,60 @@ function risk(){const opt=[['000852.SH','中证1000'],['000905.SH','中证500']]
    table('本机已核验样本 · 非全市场',['台账观察日','存续样本数','存续本金（亿）','已敲入本金（亿）','现价再跌'+state.shock+'%新增越线（亿）'],samples.reverse().map(([day,x])=>[day,x.count,x.total,x.hit,x.added[+state.shock]]),['','int']);
  }
 }
-function week(){head('周报资金观察','每张表沿用自身统计区间和分类，不反推为当日资金。');
- const sources=[['sector_order_flow','行业订单分类净额','亿元','供应商订单分类统计，不代表机构身份；最近统计窗可能为尚未结束的交易周。'],['sector_turnover_share5_percentile','行业交易拥挤度','分位（%）','成交占比5日均值相对历史窗口的位置，不等于净流入。'],['etf_disclosed_industry_allocation','ETF 披露配置穿透','亿元','以披露行业占净值比例分配净申购，不是实际买入额。'],['new_fund_established_amount','权益基金新成立募集','亿元','合计与子项不可相加；募集不等于即时入市。']];
- for(const [key,title,unit,note] of sources){let e=D.extra[key];if(!e)continue;const el=table(title,['行业 / 类型',unit],e[2].slice().sort((a,b)=>b[1]-a[1]),['',key==='sector_order_flow'?'sign':'']);const p=document.createElement('p');p.className='note';p.textContent=e[0]+' 至 '+e[1]+' · '+note;el.append(p)}
+function weekDetail(title,headers,rows,formats){
+ const box=document.createElement('details');box.className='week-detail';const label=document.createElement('summary');
+ label.textContent=title+'明细（'+rows.length+'项）';box.append(label);root.append(box);box.append(table(title,headers,rows,formats));
+}
+function weekRanks(title,tag,rows,note,color){
+ if(!rows.length)return;
+ const compact=innerWidth<600;
+ const cat={type:'category',inverse:true,data:rows.map(r=>r[0]),axisLine:{show:false},axisTick:{show:false}};
+ plot(title,tag+' · 亿元',{grid:{left:4,right:6,top:16,bottom:16,containLabel:true},legend:{show:false},
+ xAxis:{...axis(''),splitNumber:compact?3:6},yAxis:[{...cat,axisLabel:{interval:0,width:compact?72:205,overflow:'truncate'}},
+ {...cat,position:'right',axisLabel:{interval:0,color:'#334750',formatter:(_,i)=>fmt(rows[i][1])}}],
+ series:[bar('金额（亿元）',rows.map(r=>r[1]),color)]},note,Math.max(172,rows.length*30+65));
+}
+function weekCrowding(){
+ const c=D.weeklyCrowding;if(!c?.days.length)return;
+ const {days,series}=c,end=last(days),rows=Object.entries(series).map(([name,path])=>{
+ const [share,turn,vol]=last(path),prev=path.at(-6)?.[0];return [name,share,turn,vol,ok(prev)&&ok(share)?share-prev:null];
+ }).sort((a,b)=>(b[1]??-1)-(a[1]??-1));
+ const names=rows.map(r=>r[0]),hot=rows.filter(r=>ok(r[1])&&r[1]>=90),cool=rows.filter(r=>{
+ const prev=series[r[0]].at(-6)?.[0];return ok(prev)&&prev>=90&&ok(r[1])&&r[1]<90});
+ head('行业拥挤度','申万一级 · '+end+' · 相对行业自身历史，不是行业之间的排名',select('wc','走势行业',names,names[0]));
+ const changeBase=days.at(-6),covered=rows.filter(r=>ok(r[4])).length;
+ signal('成交占比达到自身历史90分位：'+(hot.map(r=>r[0]).join('、')||'无')+'。'+(changeBase?'与 '+changeBase+' 相比，从 ≥90 降至 <90：'+(cool.map(r=>r[0]).join('、')||'无')+'（可比 '+covered+' 个行业）。':'尚无足够交易日比较变化。'));
+ const path=series[state.wc],labels=['成交占比','换手率','已实现波动'];
+ const chosen=rows.find(r=>r[0]===state.wc);
+ statline([['成交占比分位',fmt(chosen[1]),state.wc+' · '+end],['换手分位',fmt(chosen[2]),'行业指数日换手率'],['波动分位',fmt(chosen[3]),'近20日已实现波动'],['占比分位变化',sg(chosen[4]),changeBase?'对比 '+changeBase:'不足5个交易日']]);
+ const lines=labels.map((n,i)=>line(n,path.map(v=>v[i]),colors[[0,1,2][i]],{showSymbol:days.length===1}));
+ lines[0].markLine={silent:true,symbol:'none',label:{show:false},lineStyle:{color:'#99724d',type:'dashed'},data:[{yAxis:90}]};
+ plot(state.wc+' · 三项历史分位',days[0]+' 至 '+end,{xAxis:dateAxis(days),yAxis:{...axis('分位'),min:0,max:100},series:lines},
+ '成交占比＝行业近5日成交额／31行业同期总额；换手取当日；波动取近20日收益的年化标准差。各自对照此前126个交易日，至少60个有效值，同值取中秩。虚线为90分位观察线，不是卖点。');
+ const matrix=table('行业拥挤度对照',['行业','成交占比分位','换手分位','波动分位','占比分位较5日前变化'],rows,['','percentile','percentile','percentile','sign']);
+ matrix.classList.add('week-matrix');
+ matrix.insertAdjacentHTML('beforeend','<p class="note">橙色 ≥90，浅黄 75 至不足90，浅蓝低于25。最后一列为分位点变化。分位高表示相对自身历史偏高，不代表净流入，也不等于即将下跌。</p>');
+}
+function week(){
+ const end=D.asof,monday=new Date(end+'T00:00:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+ const start=monday.toISOString().slice(0,10),days=D.weekDays;
+ head('周报资金观察',start+' 至 '+end+' · 本周截至最近收盘');
+ const net=new Map(D.net.map(([d,...v])=>[d,v.length===D.categories.length&&v.every(ok)?sum(v):null])),margin=new Map(D.margin['沪深京'].map(r=>[r[0],r[2]]));
+ const baskets=days.map(d=>net.get(d)??null),lever=days.map(d=>margin.get(d)??null),total=a=>a.length&&a.every(ok)?sum(a):null;
+ const netTotal=total(baskets),leverTotal=total(lever),word=(v,plus,minus)=>ok(v)?(v<0?minus:v>0?plus:'净额为零')+(v===0?'':' '+fmt(Math.abs(v))+' 亿元'):'数据未齐';
+ signal('本周宽基 ETF '+word(netTotal,'净申购','净赎回')+'；沪深京融资'+word(leverTotal,'净买入','净偿还')+'。');
+ chart1('ETF 与融资 · 每日净额','亿元',days,[bar('宽基 ETF 净申赎',baskets,colors[1]),bar('沪深京融资净买入',lever,colors[0])],'亿元','ETF 为固定 '+D.n+' 只宽基样本。融资为买入减偿还；两组不相加，缺少交易日观察不计算该组周累计。');
+ weekCrowding();
+ const ex=D.extra,o=ex.sector_order_flow,a=ex.etf_disclosed_industry_allocation,f=ex.new_fund_established_amount;
+ const ranked=e=>e[2].filter(r=>ok(r[1])).sort((x,y)=>y[1]-x[1]),tag=e=>e[0]+' 至 '+e[1];
+ if(o){const all=ranked(o);weekRanks('行业订单 · 净额两端',tag(o),[...all.filter(x=>x[1]>0).slice(0,5),...all.filter(x=>x[1]<0).slice(-5)],'申万一级，最多各列5个净额最高的正值和最低的负值。订单大小按供应商分类，不代表机构账户。');
+ weekDetail('行业订单分类净额',['行业','净额（亿元）'],all,['','sign'])}
+ if(a){const all=ranked(a),largest=[...all].sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,6);
+ weekRanks('ETF 净申赎 · 行业配置估算',tag(a),largest,'按估算金额绝对值列前6。使用披露行业权重分配申赎，不是实际买股；现金及未映射部分不分摊，行业分类不与申万强行对齐。',colors[1]);
+ weekDetail('ETF 披露配置穿透',['披露行业','估算额（亿元）'],all,['','sign'])}
+ if(f){const all=ranked(f),parts=all.filter(r=>['主动权益','纯被动指数权益','增强指数权益'].includes(r[0])),agg=all.find(r=>r[0]==='权益合计');
+ weekRanks('新成立权益基金 · 募集结构',tag(f),parts,'本统计窗权益合计 '+(agg?fmt(agg[1])+' 亿元':'未披露')+'。图中只列互斥子项，合计不再画成一项；成立募集不等于即时入市。',colors[5]);
+ weekDetail('权益基金新成立募集',['类型','募集（亿元）'],all,['',''])}
 }
 function cross(){
  const days=Array.from(new Set([...D.net.map(r=>r[0]),...sorted(D.turnover),...sorted(D.market),...D.margin['沪深京'].map(r=>r[0])])).sort().filter(d=>d>=D.net[0][0]);
