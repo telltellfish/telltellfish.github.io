@@ -348,7 +348,7 @@ function unlockSameMonth(u,m){
 function stockMargin(){
  const f=D.stockFinance,wins=[['1','单日'],['5','近一周 · 5交易日'],['20','近一月 · 20交易日'],['250','近一年 · 250交易日']];
  if(!f){head('个股融资净买入','尚无已核验的个股统计窗');return}
- head('个股融资净买入','沪深京普通 A 股 · 东财融资融券披露 · 截至 '+f.end,
+ head('个股融资净买入','沪深京普通 A 股 · '+f.source+' · 截至 '+f.end,
  select('sw','统计窗口',wins,'1')+select('sside','排列',['净买入优先','净偿还优先'],'净买入优先'));
  const i=wins.findIndex(v=>v[0]===state.sw),col=i+2,dir=state.sside==='净买入优先'?-1:1;
  const rs=[...f.rows].sort((a,b)=>!ok(a[col])?(!ok(b[col])?a[0].localeCompare(b[0]):1):!ok(b[col])?-1:dir*(a[col]-b[col])||a[0].localeCompare(b[0]));
