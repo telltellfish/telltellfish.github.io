@@ -60,13 +60,15 @@
       if(!data.minutes.length){note('没有通过日成交核对的分钟数据。');return}
       const ds=data.minutes.map(v=>v.day),d=select('d','交易日',ds),m=data.minutes.find(v=>v.day===d);
       const mode=select('mm','成交口径',['分时','累计'],'分时');const others=ds.filter(x=>x<d);
-      const comp=select('base','对照',['无',...others,'常态日均值','放量日均值'],'无');
+      const baseline=window.FLOW?.intraday?.[d]?.baseline20,hasMean=baseline?.days===20&&baseline.mean?.length===m.amount.length;
+      const comp=select('base','对照',[...(hasMean?['近20日同刻均值']:[]),'无',...others,'常态日均值','放量日均值'],hasMean?'近20日同刻均值':'无');
       const pool=data.minutes.filter(v=>v.day<d&&(v.day===comp||v.regime+'日均值'===comp));
       const arr=mode==='累计'?prefix(m.amount):m.amount;
       const s=[['20 只成交额',arr,'bar'],['上证综指较昨收',m.indexReturn,'line',1]];
       if(pool.length){const mean=m.amount.map((_,i)=>pool.reduce((a,v)=>a+v.amount[i],0)/pool.length);s.push([comp,mode==='累计'?prefix(mean):mean]);}
+      if(comp==='近20日同刻均值'&&hasMean)s.push([comp,mode==='累计'?baseline.mean:baseline.mean.map((v,i)=>v-(baseline.mean[i-1]??0))]);
       chart(d+' · 成交与指数',data.clock,s,['亿元','%']);
-      note('本机按此前 20 个交易日日均成交额滚动选出 20 只。'+(comp==='无'?'未叠加对照。':'对照仅使用观察日前分钟样本：'+pool.length+' 天。'));
+      note('本机按此前 20 个交易日日均成交额滚动选出 20 只。'+(comp==='近20日同刻均值'?'同一篮子回看 '+baseline.start+' 至 '+baseline.end+'，共20个完整交易日。':comp==='无'?'未叠加对照。':'对照使用相应历史日入选样本：'+pool.length+' 天。'));
       if(m.ranking)table('单只 ETF · 按成交额排序',['代码','名称','分类','成交额(亿)','涨跌(%)','占比(%)','前一日(亿)','前二日(亿)','前20日均(亿)'],m.ranking);
       else note('公开口径仅汇总；单只 ETF 排名仅在本机完整版显示。');
     }
