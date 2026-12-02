@@ -11,6 +11,9 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ok=x=>typeof x==='number'&&Number.isFinite(x),fmt=(v,k=2)=>ok(v)?v.toLocaleString('zh-CN',{minimumFractionDigits:k===0?0:2,maximumFractionDigits:k===0?0:2}):'暂无',sg=(v,k=2)=>ok(v)?(v>=(k===0?.5:.005)?'+':'')+fmt(Math.abs(v)<(k===0?.5:.005)?0:v,k):'暂无';
 const sum=a=>a.reduce((s,x)=>s+x,0),last=a=>a[a.length-1],keys=Object.keys,sorted=o=>keys(o).sort(),ls=a=>a.map(v=>typeof v==='string'?[v,v]:v);
 const state={},charts=[],refs={};let serial=0,tab='';
+Object.assign(tabs,{seats:'期指持仓',options:'指数期权'});
+Object.assign(icons,{seats:'chart-column-increasing',options:'layers'});
+navSections[3][1].splice(2,0,'seats','options');
 const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>';
 function choose(k,def,options){let v=state[k]??def;if(!ls(options).some(x=>String(x[0])===String(v)))v=def;state[k]=String(v);return String(v)}
 function select(k,title,opts,def){const v=choose(k,def,opts);return '<label>'+esc(title)+'<select data-key="'+esc(k)+'" aria-label="'+esc(title)+'">'+ls(opts).map(([a,b])=>'<option value="'+esc(a)+'" '+(String(a)===v?'selected':'')+'>'+esc(b)+'</option>').join('')+'</select></label>'}
@@ -49,10 +52,12 @@ function overview(){
  const row=common.find(r=>r[0]===state.od),net=sum(row.slice(1)),mg=fin.get(row[0]),ctx=D.market[row[0]];
  const dirs=D.categories.map((g,i)=>[g,row[i+1]]).sort((a,b)=>b[1]-a[1]),incoming=dirs.filter(r=>r[1]>0),outgoing=dirs.filter(r=>r[1]<0);
  const describe=([g,v])=>g+' '+sg(v)+' 亿元';
- const verdict=net===0||mg===0?'至少一项资金净额持平':net>0?(mg>0?'宽基 ETF 与融资均为净买入方向':'宽基 ETF 净申购，融资净偿还'):(mg>0?'宽基 ETF 净赎回，融资净买入':'宽基 ETF 净赎回，融资净偿还');
+ const di=R.calendar.indexOf(row[0]),prior=di>0?R.calendar[di-1]:null,pr=D.net.find(x=>x[0]===prior);
+ const verdict=desk.title(net,mg,fin.get(prior),pr?.slice(1).every(ok)?sum(pr.slice(1)):null,incoming.length,dirs.length);
  const h=document.createElement('div');h.className='briefing';
  h.innerHTML='<div class="brief-main"><div class="brief-label">'+esc(row[0])+' · 同日观察</div><h3>'+esc(verdict)+'</h3><p>十类宽基净申赎 <b>'+sg(net)+'</b> 亿元，沪深京融资净买入 <b>'+sg(mg)+'</b> 亿元。</p><a href="#cross">看同日盘面与温度 →</a></div>'+
  '<dl class="brief-detail"><div><dt>净申购最多</dt><dd>'+esc(incoming.length?describe(incoming[0]):'无净申购篮子')+'</dd></div><div><dt>净赎回最多</dt><dd>'+esc(outgoing.length?describe(last(outgoing)):'无净赎回篮子')+'</dd></div><div><dt>上涨家数占比</dt><dd>'+(ok(ctx?.[2])?fmt(ctx[2],1)+'%':'暂无')+'</dd></div></dl>';root.append(h);
+ desk.overview(row[0],row,fin,ctx);
  const ranks=dirs.slice().reverse();
  plot('资金流向了哪些宽基','固定十类 · 亿元',{grid:{left:8,right:44,top:25,bottom:15,containLabel:true},xAxis:{...axis('亿元'),min:v=>Math.min(0,v.min)-Math.max(v.max-v.min,1)*.19,max:v=>Math.max(0,v.max)+Math.max(v.max-v.min,1)*.18},yAxis:{type:'category',data:ranks.map(r=>r[0]),axisLabel:{interval:0,color:'#364950'}},series:[{name:'净申赎',type:'bar',barMaxWidth:14,data:ranks.map(r=>({value:r[1],itemStyle:{color:r[1]<0?green:red},label:{show:true,position:r[1]<0?'left':'right',color:'#394b51',formatter:()=>sg(r[1],1)}}))}]},'净申赎按可比份额变化乘当日单位净值估算。',330);
  const recent=common.filter(r=>r[0]<=row[0]).slice(-20);
@@ -446,11 +451,14 @@ function ownership(){
  signal('历史定制基金：华夏新经济、嘉实新机遇、南方消费活力、易方达瑞惠、招商丰庆。梧桐树系：梧桐树投资平台、北京凤山、北京坤藤。其他保险、年金、央企产业资本和平准工具不纳入。');
  root.insertAdjacentHTML('beforeend','<p class="signal">口径参考：<a rel="noreferrer" target="_blank" href="https://docs.static.szse.cn/www/aboutus/research/secuities/daily/W020260209561876001582.pdf">《证券市场导报》研究样本</a> · <a rel="noreferrer" target="_blank" href="https://www.ssf.gov.cn/portal/yljjgl/webinfo/2025/09/1761903919442598.htm">基本养老保险基金受托运营报告</a> · <a rel="noreferrer" target="_blank" href="https://static.cninfo.com.cn/finalpage/2026-10-31/1225649460.PDF">个股核对示例：农业银行 2026 年三季报</a></p>');
 }
-const views={concentration,stockMargin,marginHistory,unlocks,capitalActions,ownership,overview,boards:()=>window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:boardId(),onViewChange:id=>history.replaceState(null,'','#boards/'+id)}),etf,cross,minute,margin,rates,basis,band,risk:snow,week};
+const desk=window.makeDerivativeDesk({D,state,root,ok,fmt,sg,sum,esc,select,head,statline,chart1,bar,line,table,signal,calendar:R.calendar});
+const views={seats:desk.seats,options:desk.options,concentration,stockMargin,marginHistory,unlocks,capitalActions,ownership,overview,boards:()=>window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:boardId(),onViewChange:id=>history.replaceState(null,'','#boards/'+id)}),etf,cross,minute,margin,rates,basis,band,risk:snow,week};
 function boardId(){const id=location.hash.split('/')[1];return window.ETFBoards.views.includes(id)?id:'daily'}
 function render(){root.__boards?.destroy();charts.splice(0).forEach(c=>c.dispose());if(location.hash==='#riskHistory')history.replaceState(null,'','#risk/history');const hash=location.hash.slice(1).split('/')[0];tab=Object.hasOwn(tabs,hash)?hash:'overview';root.replaceChildren();$('#tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});views[tab]()}
 if(local)$('#close-link').href=$('#home').href='https://telltellfish.github.io/';
 const coverage=[
+ ['指数期权',sorted(D.derivatives)[0],last(sorted(D.derivatives)),'中金所交易日表；公开为指数与到期月汇总，本机数据库保留逐合约结算与持仓'],
+ ['股指期货席位',sorted(D.derivatives).find(d=>Object.values(D.derivatives[d].f).some(x=>x[3])),sorted(D.derivatives).filter(d=>Object.values(D.derivatives[d].f).some(x=>x[3])).at(-1),'按合约取完整20名；未公布完整榜单的合约不计入席位增减'],
  ['融资长历史',R.scopes.all.start,R.asof,'东财市场合计与行业分别回溯；按周、月、年累计净买入，不累加余额'],
  ['公司资本行为',R.events[250].start,R.asof,'股东披露减持及回购方案，按不同事项日期归集'],
  ['交易所回购',D.rates[0][0],last(D.rates)[0],'GC001与GC007有效成交日配对；公开展示期限利差、变动和历史分位'],
