@@ -145,7 +145,8 @@ const heat=series.slice(-20),cells=[];
 function minute(){const days=sorted(D.intraday),klist=keys(D.names).map(k=>[k,D.names[k]]);let ctrl=select('md','交易日',days.slice().reverse(),last(days))+select('mi','指数参照',klist,'000852.SH');const d=state.md,m=D.intraday[d];
  const groupOpts=Object.entries(m.groups).map(([g,[n]])=>['g:'+g,g+' · '+n+'只']);
  ctrl+=select('single','成交范围',[['all','20只合计'],...groupOpts,...(local?D.detail[d].map(r=>[r[0],r[1]]):[])],'all');
- head('ETF 成交分时','收盘后分钟回放 · 以前20日均成交额选样 · 非实时推送',ctrl);
+ head('ETF 成交分时',local?'交易时段本机每分钟更新；下方保留已核验收盘回放。':'官网按发布批次更新。最新分钟汇总：'+last(days)+' '+D.intraday[last(days)].times.at(-1)+'；当前回看 '+d+'。',ctrl);
+ if(local){const a=document.createElement('a');a.className='evidence-more';a.href='../盘中试用/ETF成交分时.html';a.textContent='打开盘中一分钟看板：成交、指数与同刻对照 →';root.append(a)}
  const extract=(t)=>{const s=D.intraday[t];if(state.single==='all')return s.amount;if(state.single.startsWith('g:'))return s.groups[state.single.slice(2)]?.[1];return D.traces?.[t]?.[state.single]};
  const vs=extract(d);
  plot('分钟成交与指数涨跌',d,{xAxis:dateAxis(m.times),yAxis:[axis('亿元'),{...axis('%'),splitLine:{show:false}}],series:[bar('分钟成交额',vs,colors[1]),line(D.names[state.mi]+'较昨收',m.returns[state.mi],colors[2],{yAxisIndex:1})]},'横轴仅含交易分钟。成交额是双边交易活跃度，不代表净流入；缺少样本的分钟不补零。');

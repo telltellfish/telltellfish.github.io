@@ -21,7 +21,26 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
  function overview(day){
    const book=books[day],r=ranked(book?.f||{}),order=['MO','IO','HO'].filter(p=>ok(book?.research?.[p]?.iv30)).sort((a,b)=>book.research[b].iv30-book.research[a].iv30);
    return {seats:book?seatText(r)+'完整双榜覆盖 '+r.cover+' 个挂牌合约。':'当日无已核验席位榜。',
-     options:order.length?'未来30天的波动定价（年化）：'+order.map(k=>names[k]+' '+pct(book.research[k].iv30)).join('、')+'。反映幅度，不判断涨跌。':'当日没有可比的固定30天定价。'}
+     options:pricingSummary(day,order)}
+ }
+ function pricingSummary(day,order){
+   if(!order.length)return '当日没有可比的固定30天定价。';
+   const all=books[day].research,p=order[0],x=all[p],parts=[order.map(k=>names[k]+' '+pct(all[k].iv30)).join('、')+'（30天平值隐波，年化）。'];
+   if(order.length>1)parts.push('同样名义敞口，'+names[p]+'计入的波动'+(x.iv30===all[order.at(-1)].iv30?'与其他样本相同。':'最大；约为'+names[order.at(-1)]+'的 '+fmt(x.iv30/all[order.at(-1)].iv30)+' 倍。'));
+   if(ok(x.rv30))parts.push(names[p]+(x.iv30<x.rv30?'的定价低于过去30天实波 '+pct(x.rv30)+'，没有按近期震荡强度持续来定价。':x.iv30>x.rv30?'的定价高于过去30天实波 '+pct(x.rv30)+'，期权价格已为波动扩大留出余量。':'的定价与近期实波相当。'));
+   if(ok(x.skew))parts.push(skewText(x.skew));else parts.push('缺少两侧可比报价，不判断哪一侧更贵。');
+   return parts.join('');
+ }
+ function implications(day,p,x){
+   if(!ok(x.iv30))return;
+   const near=x.iv30*Math.sqrt(30/365),delta=ok(x.rv30)?x.iv30-x.rv30:null;
+   const prev=dates[dates.indexOf(day)-1],y=books[prev]?.research?.[p];
+   signal('风险预算｜每 100 万元与'+names[p]+'等幅变动的指数敞口，30 天一个标准差约 '+fmt(near)+' 万元。用于对比相同本金的波动风险，不是最大可能损失；指数对冲也不能消除个股与指数的偏离。');
+   if(ok(delta))signal('定价押注什么｜'+(delta<0?'未来隐波比过去实波低 '+fmt(-delta)+' 个点。若近期震荡延续，实际波动可能超过当前定价；若波动降下来，这个折价有理由存在。':delta>0?'未来隐波比过去实波高 '+fmt(delta)+' 个点。若行情只重复近期的波动，买方为波动扩大的可能性付了溢价；若波动进一步放大，这个溢价可能合理。':'未来定价接近过去实波；新的冲击或显著平静才会拉开差距。')+(ok(x.rank)?' 本指数隐波处在此前 '+x.priorN+' 个有效观察的第 '+fmt(x.rank)+' 百分位。':' 历史有效样本不足，不作贵贱排名。'));
+   const movement=ok(x.skew)&&ok(y?.skew)&&ok(y?.iv30)?' 相较 '+prev+'，平值隐波变化 '+sg(x.iv30-y.iv30)+' 点，保护偏度变化 '+sg(x.skew-y.skew)+' 点。':'';
+   signal('该防哪一侧｜'+skewText(x.skew)+(ok(x.skew)&&Math.abs(x.skew)>=.1?'这是同期限、同绝对敏感度的相对报价，不是买方净流入或涨跌概率。':'')+movement);
+   if(ok(x.iv60))signal('下一步验证｜30天定价'+(x.iv30>=x.iv60?'高于或等于':'低于')+'60天定价（'+pct(x.iv60)+'）。若平值隐波与认沽偏度一起上升，才同时看到整体风险重估和下行保护加价；若只升平值、偏度不升，首先解释为双向波动变贵。');
+   else signal('下一步验证｜60天平值定价缺失，不判断风险是否集中在近端；继续看同口径平值隐波与认沽偏度是否同步上升。');
  }
  function dateControl(){return select('derDay','观察日',dates.slice().reverse(),dates.at(-1))}
  function seats(){
@@ -81,6 +100,7 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
    const x=books[day].research[p],daily=calendar.filter(d=>d>=dates[0]&&d<=day).slice(-Number(state.opWindow||20)),arr=k=>daily.map(d=>books[d]?.research?.[p]?.[k]??null);
    const spread=ok(x.iv30)&&ok(x.rv30)?x.iv30-x.rv30:null,scope=names[p]+' · '+day;
    if(mode==='定价与偏度'){
+     implications(day,p,x);
      signal(names[p]+' · 未来30天平值隐波：'+ivScale(x.iv30)+(ok(spread)?' 相比过去30天实波，年化口径'+(spread>=0?'高 ':'低 ')+fmt(Math.abs(spread))+' 个百分点。':'')+skewText(x.skew));
      guide(mode);
      statline([['30天平值隐波',pct(x.iv30),'年化 · 结算价模型'],['过去30天实际波动',pct(x.rv30),'已发生 · 收盘对数收益'],['下行保护偏度',ok(x.skew)?sg(x.skew)+' 点':'暂无','30天 · 25Δ认沽减认购'],['隐波历史分位',pct(x.rank),'此前40个交易日内 '+x.priorN+' 个有效值']]);
