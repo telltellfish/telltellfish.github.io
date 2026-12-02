@@ -24,8 +24,8 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
    push('融资', (m>0?'融资净买入 ':m<0?'融资净偿还 ':'融资净额 ')+fmt(Math.abs(m))+' 亿元'+(ok(pm)?'，上日为 '+sg(pm)+' 亿元':'')+'。'+(m>0&&pm>m?'回补仍在继续，但力度减弱。':m>0?'杠杆资金在加仓。':m<0?'杠杆资金在收缩。':'买入和偿还相抵。')+(ok(ctx?.[2])?'上涨家数占 '+pct(ctx[2])+'。':''),'margin');
    push('宽基 ETF',(ok(pnet)&&net*pnet<0?'由净'+(pnet<0?'赎回转为净申购':'申购转为净赎回'):'十类合计净申赎')+' '+sg(net)+' 亿元；'+positive+'/'+(row.length-1)+' 类净申购。'+(net>0&&positive<=(row.length-1)/2?'合计为正，但不是普遍加仓。':net<0?'样本份额整体流出，不等于全部 ETF 持有人减仓。':'这是份额变化，不是二级市场买卖方向。'),'etf');
    const r=ranked(book?.f||{});push('股指期货',book?seatText(r)+'榜单覆盖 '+r.cover+' 个挂牌合约。':'当日无席位数据，不沿用其他日期的判断。','seats');
-   const near=['MO','IO','HO'].map(p=>codes(book?.o,p)[0]),same=near.every(x=>x&&x.slice(2)===near[0]?.slice(2)),ordered=same?near.filter(k=>ok(book.o[k].move)).sort((a,b)=>book.o[b].move-book.o[a].move):[];
-   push('指数期权',ordered.length===3?ordered.map(k=>names[k.slice(0,2)]+' '+pct(book.o[k].move)).join('、')+'。同到期月（'+near[0].slice(2)+'）平值跨式成本'+(book.o[ordered[0]].move===book.o[ordered[1]].move?'最高值并列。':'以'+names[ordered[0].slice(0,2)]+'最高，两侧波动定价相对更贵。'):'当日缺少三个指数同到期月的可比结算价，不做强弱排序。','options');
+   const ordered=['MO','IO','HO'].filter(p=>ok(book?.research?.[p]?.iv30)).sort((a,b)=>book.research[b].iv30-book.research[a].iv30);
+   push('指数期权',ordered.length===3?'30天平值年化隐波：'+ordered.map(k=>names[k]+' '+pct(book.research[k].iv30)).join('、')+'。'+(ok(book.research[ordered[0]].skew)?names[ordered[0]]+'：'+skewText(book.research[ordered[0]].skew):'偏度数据不足。'):'当日缺少三指数完整的固定30天定价，不沿用上一交易日。','options');
    root.insertAdjacentHTML('beforeend','<dl class="judgment">'+sections.join('')+'</dl>');
    root.querySelectorAll('.judgment a').forEach(a=>{if(!book&&['#seats','#options'].includes(a.hash)){a.remove();return}a.onclick=()=>{state.derDay=day;state.ed=day}});
  }
@@ -44,12 +44,43 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
    signal('每张期货合约同时有多方和空方。两侧榜单分别排名；跨合约合计按手数而非按名义本金，不代表全市场净持仓或新增资金。');
    root.insertAdjacentHTML('beforeend','<p><a href="#basis">查看逐合约基差与贴水收敛测算 →</a></p>');
  }
+ function skewText(v){return !ok(v)?'缺少包围25Δ的有效档位，不判两侧强弱。':Math.abs(v)<.1?'认沽与认购隐波相差不足0.10个百分点，两侧接近。':(v>0?'认沽保护':'认购上行')+'一侧贵 '+fmt(Math.abs(v))+' 个波动率点。'}
+ function research(day,p,mode){
+   const x=books[day].research[p],daily=dates.filter(d=>d<=day).slice(-Number(state.opWindow||20)),arr=k=>daily.map(d=>books[d].research[p]?.[k]??null);
+   const spread=ok(x.iv30)&&ok(x.rv30)?x.iv30-x.rv30:null,scope=names[p]+' · '+day;
+   if(mode==='定价与偏度'){
+     signal(names[p]+'：未来30天的平值波动定价为 '+pct(x.iv30)+(ok(spread)?'，比过去30天实际波动'+(spread>=0?'高 ':'低 ')+fmt(Math.abs(spread))+' 个百分点':'')+'。'+skewText(x.skew));
+     statline([['30天平值隐波',pct(x.iv30),'年化 · 结算价模型'],['过去30天实际波动',pct(x.rv30),'已发生 · 收盘对数收益'],['下行保护偏度',ok(x.skew)?sg(x.skew)+' 点':'暂无','30天 · 25Δ认沽减认购'],['隐波历史分位',pct(x.rank),'此前40个交易日内 '+x.priorN+' 个有效值']]);
+     table('同日三个指数，统一看未来30天',['指数','平值隐波（%）','过去实波（%）','认沽25Δ IV（%）','认购25Δ IV（%）','保护偏度（点）','60天平值隐波（%）'],['MO','IO','HO'].map(k=>{const v=books[day].research[k];return [names[k],v.iv30,v.rv30,v.p25,v.c25,v.skew,v.iv60]}),['','','','','','sign','']);
+     chart1('短期波动是否比远期贵',scope,daily,[line('30天平值隐波',arr('iv30'),col[0]),line('60天平值隐波',arr('iv60'),col[2]),line('过去30天实际波动',arr('rv30'),col[1])],'年化 %','在包围目标日的相邻期限之间按总方差插值。近期曲线倒挂是近端定价较贵，不等于指数必跌。');
+     chart1('下行保护与上行参与的相对价格',scope,daily,[line('25Δ认沽 IV',arr('p25'),col[2]),line('25Δ认购 IV',arr('c25'),col[0])],'年化 %','两侧取相同绝对远期 Delta、相同30天；与按现货上下5%的绝对权利金是两个问题。');
+     const months=codes(books[day].o,p);
+     table('实际挂牌月的波动率曲线',['月份','交易所到期日','剩余自然日','平值 IV（%）','25Δ认沽 IV（%）','25Δ认购 IV（%）','有效虚值档数'],months.map(m=>{const r=books[day].o[m],s=r.surface;return [m,r.expiry,s.days,s.atm,s.put25,s.call25,s.used]}),['','','int','','','','int']);
+     signal('这是平值模型隐波，不是官方 VIX。用同日结算价，零利率近似、平价反推远期；只用当日有成交的定价档，不外推。缺值表示不可比，不是风险为零。');
+   }else if(mode==='成交与持仓'){
+     signal('全到期月合计：每100手认购成交，对应 '+fmt(ok(x.pcrVol)?100*x.pcrVol:null)+' 手认沽；每100元认购权利金成交，对应 '+fmt(ok(x.pcrCash)?100*x.pcrCash:null)+' 元认沽。两者都不区分主动买方和卖方。');
+     statline([['成交量 PCR',fmt(x.pcrVol),'认沽手数 / 认购手数'],['成交额 PCR',fmt(x.pcrCash),'实际权利金金额之比'],['持仓量 PCR',fmt(x.pcrOI),'未平仓手数之比'],['20日量仓相关',fmt(x.volOiCorr),'总成交与总持仓的日对数变化']]);
+     chart1('资金成交与合约手数是否一致',scope,daily,[line('成交额 PCR',arr('pcrCash'),col[0]),line('成交量 PCR',arr('pcrVol'),col[1]),line('持仓量 PCR',arr('pcrOI'),col[2])],'比值','先加总全部挂牌月份的原始量，再算认沽与认购的比值；实际成交额不以结算价乘手数替代。');
+     table('认沽／认购：按真实到期月拆分',['月份','认购成交（手）','认沽成交（手）','认购权利金（亿元）','认沽权利金（亿元）','认购持仓增减','认沽持仓增减'],codes(books[day].o,p).map(m=>{const v=books[day].o[m];return [m,v.t[0],v.t[3],...(v.amount?v.amount.map(a=>a/1e8):[null,null]),v.t[2],v.t[5]]}),['','int','int','','','sign','sign']);
+     signal('量仓同升和同降都可能使相关系数为正；仅说明活跃度与未平仓量是否同步，不识别资金方向。');
+   }else{
+     const a=x.audit;signal(names[p]+'：已有 '+a.matured+' 个到期可回访的观测日；去掉窗口重叠后，剩 '+a.independent+' 个。检验的是波幅大小，不是涨跌命中率。');
+     statline([['隐波预测误差',ok(a.ivMAE)?fmt(a.ivMAE)+' 点':'暂无','非重叠窗口 · 平均绝对误差'],['沿用过去实波的误差',ok(a.rvMAE)?fmt(a.rvMAE)+' 点':'暂无','同一批起点、同一结果'],['独立窗口数',fmt(a.independent,0),'自 '+a.since+' 开始归档'],['最后已结束窗口',a.lastEnd||'暂无','未结束的不计分']]);
+     const ex=a.examples;
+     if(ex.length)chart1('当时怎么定价，后来实际波动多大','最近最多12个非重叠窗口',ex.map(r=>r[0]),[bar('起点30天隐波',ex.map(r=>r[2]),col[0]),bar('后30天实际波动',ex.map(r=>r[4]),col[1])],'年化 %','横轴为预测起点，只显示在所选观察日已经走完30个自然日的窗口。');
+     table('逐窗核验',['预测起点','观察终点','当时30天隐波（%）','起点过去实波（%）','随后实际波动（%）'],ex.slice().reverse());
+     signal('这是历史回放，不是前瞻样本外交易业绩。误差越小表示这批窗口贴得更近；窗口少、市场阶段有限，不据此判断长期预测优势。');
+   }
+ }
  function options(){
    if(!dates.length){head('指数期权','暂无经过核验的交易所合约链。');return}
    let ctrl=dateControl()+select('opProd','标的指数',['MO','IO','HO'].map(opt),'MO');
    const day=state.derDay,p=state.opProd,book=books[day].o,months=codes(book,p);
-   ctrl+=select('opMonth','到期合约月',months,months[0])+select('opMetric','执行价分布',['成交量','持仓量'],'持仓量');
+   ctrl+=select('opView','研究视角',['定价与偏度','成交与持仓','合约明细','历史验证'],'定价与偏度');
+   if(state.opView==='合约明细')ctrl+=select('opMonth','到期合约月',months,months[0])+select('opMetric','执行价分布',['成交量','持仓量'],'持仓量');
+   else if(state.opView!=='历史验证')ctrl+=select('opWindow','趋势窗口',[['5','近一周'],['20','近一月'],['60','近三月']],'20');
    head('指数期权','中金所现金交割的股指期权 · 沪深300、上证50、中证1000；不混入 ETF 期权。',ctrl);
+   if(state.opView!=='合约明细'){research(day,p,state.opView);return}
    const m=state.opMonth,r=book[m];if(!r){signal('所选日期无已核验的到期合约。');return}
    const [cv,co,dc,pv,po,dp]=r.t,[dw,uw]=r.wings,d=ok(dw)&&ok(uw)?dw-uw:null,metric=state.opMetric==='持仓量'?2:0;
    const wingWord=ok(d)?(Math.abs(d)<.005?'两侧成本相近。':(d>0?'下方保护':'上方参与')+'比另一侧贵 '+fmt(Math.abs(d))+' 元／万元名义本金。'):'执行价覆盖不足，不能比较两侧成本。';
