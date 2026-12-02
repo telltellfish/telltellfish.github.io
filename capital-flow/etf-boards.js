@@ -25,6 +25,16 @@
       s.value=active;s.onchange=()=>{opts[key]=s.value;render();body.querySelector('[data-field="'+key+'"]')?.focus()};s.dataset.field=key;return active;
     }
     function note(text){el('p',text,body,'etfb-note')}
+    function securities(title,heads,rows){
+      el('h3',title,body);const controls=el('div',null,body,'etfb-controls'),input=el('input',null,controls);
+      input.type='search';input.placeholder='证券代码或简称';input.setAttribute('aria-label',title+'筛选');
+      const prev=el('button','上一页',controls),next=el('button','下一页',controls),pos=el('small',null,controls),outer=el('div',null,body,'etfb-table'),t=el('table',null,outer),h=el('tr',null,el('thead',null,t)),tb=el('tbody',null,t);
+      heads.forEach(v=>el('th',v,h).scope='col');let page=0;
+      function draw(){const q=input.value.trim().toLowerCase(),a=rows.filter(r=>!q||(r[0]+' '+r[1]).toLowerCase().includes(q)),n=Math.max(1,Math.ceil(a.length/30));
+        page=Math.min(page,n-1);prev.disabled=page<=0;next.disabled=page>=n-1;pos.textContent=(page+1)+' / '+n+' 页 · '+a.length+' 行';tb.replaceChildren();
+        for(const r of a.slice(30*page,30*page+30)){const tr=el('tr',null,tb);for(const v of r)el('td',typeof v==='number'?format(v):v??'未披露',tr)}}
+      input.oninput=()=>{page=0;draw()};prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};draw()
+    }
     function table(title,heads,rows){
       el('h3',title,body);const outer=el('div',null,body,'etfb-table'),t=el('table',null,outer),h=el('tr',null,el('thead',null,t)),tb=el('tbody',null,t);
       for(const v of heads)el('th',v,h).scope='col';
@@ -80,6 +90,7 @@
       const g=select('fund','固定篮子类别',gs,gs.includes('科创50')?'科创50':gs[0]),rs=data.etfMargin.filter(r=>r[1]===g),i=data.categories.indexOf(g),flows=new Map(data.fixed.map(r=>[r[0],r[i+1]]));
       chart(g+' · ETF 融资与申赎',rs.map(r=>r[0]),[['融资净买入',rs.map(r=>r[6]),'bar'],['同类固定篮子申赎',rs.map(r=>flows.get(r[0])??null)]],['亿元']);
       table('融资披露覆盖',['交易日','当日源标的标签数','余额有效','净额有效','融资余额(亿)','融资净买入(亿)'],rs.map(r=>[r[0],...r.slice(2)]));
+      if(data.fundMarginRows&&rs.length){const d=select('fmDay','基金明细日',rs.map(r=>r[0]));securities('本机 · ETF 融资明细',['代码','名称','篮子','融资余额(亿)','融资净买入(亿)'],(data.fundMarginRows[d]||[]).filter(r=>r[2]===g))}
       note('融资取固定篮子中来源标记为标的基金的产品；申赎取该类固定篮子全体。非指数成分股融资；同类标的字段不齐则整组净额留空。标签为查询快照，不重建历史资格。');
     }
     function theme(){
@@ -105,6 +116,7 @@
       const a=data.pledge;if(a.length){const d=select('pledgeDay','观察日',a.map(x=>x.day)),v=a.find(x=>x.day===d);
       chart('公告记录 · 预计期限核对',v.groups.map(r=>r[0]),[['有剩余股数的记录',v.groups.map(r=>r[1]),'bar']],['条']);
       table('记录覆盖，不代表市场存续合同',['期限状态','记录(条)','涉及公司(不跨组相加)'],v.groups);
+      if(v.issuerRows)securities('本机 · 公司质押公告覆盖',['代码','公司','正剩余记录','其中已过预计到期日','最近公告日'],v.issuerRows);
       note('来源返回 '+format(v.records,0)+' 条，正剩余股数记录涉及 '+format(v.issuers,0)+' 家公司。公告可重复、也可能到期未更新，不能由此推出当前待购回市值。');}
       else note('无已核验的公告观察日。');
       gaps(['中国结算全市场周度质押股数与市值、公司级总质押率分档尚未接入。','质权方分类、行业、质押日未复权价以及合同解除状态未完成逐笔核对。不估平仓金额，不把预计到期等同已解押。']);

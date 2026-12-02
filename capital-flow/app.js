@@ -516,7 +516,7 @@ function boardId(){const id=location.hash.split('/')[1];return window.ETFBoards.
 function render(){root.__boards?.destroy();charts.splice(0).forEach(c=>c.dispose());const redirect={'#riskHistory':'#risk/history','#boards/pledge':'#pledge','#boards/private':'#privateFunds','#boards/margin':'#marginStructure'};if(redirect[location.hash])history.replaceState(null,'',redirect[location.hash]);const hash=location.hash.slice(1).split('/')[0];tab=Object.hasOwn(tabs,hash)?hash:'overview';root.replaceChildren();$('#tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===(tab==='marginStructure'?'margin':tab))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});views[tab]()}
 if(local)$('#close-link').href=$('#home').href='https://telltellfish.github.io/';
 const coverage=[
- ['统计颗粒度','证券代码','指标原生单位','主力、融资、成交可查股票。减持、回购、解禁及持仓对应披露公司；质押仅展示已核验公告汇总。ETF 申赎对应基金，期指和期权对应合约，回购利率对应期限；不折算成未经观测的成分股买卖。'],
+ ['统计颗粒度','证券代码','指标原生单位','主力、融资、成交可查股票。减持、回购、解禁及持仓对应披露公司；质押本机可查每家公司的公告记录数，不等于存续合同数。ETF 申赎与两融对应基金，期指和期权对应合约，回购利率对应期限；不折算成未经观测的成分股买卖。'],
  ['主力资金流向',sorted(D.mainFlow)[0],last(sorted(D.mainFlow)),'iFinD 逐股按成交归类；申万一级和全样本均从同一份股票记录加总。行业标签为采集时点快照，北交所未披露部分不补零。'],
  ['指数期权',sorted(D.derivatives)[0],last(sorted(D.derivatives)),'中金所交易日表；公开为指数与到期月汇总，本机数据库保留逐合约结算与持仓'],
  ['股指期货席位',sorted(D.derivatives).find(d=>Object.values(D.derivatives[d].f).some(x=>x[3])),sorted(D.derivatives).filter(d=>Object.values(D.derivatives[d].f).some(x=>x[3])).at(-1),'按合约取完整20名；未公布完整榜单的合约不计入席位增减'],
