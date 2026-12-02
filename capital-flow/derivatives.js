@@ -93,5 +93,16 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
    signal('跨式成本是同时买入同执行价认购和认沽的权利金比例，不是预测波幅或年化隐含波动率。认沽也可被卖出，不能把 PCR 高直接读成看跌。');
    if(D.optionContracts?.[day])table('所选月份逐合约明细 · 仅本机',['合约','成交量','持仓量','持仓变化','结算价'],D.optionContracts[day].filter(x=>x[0].startsWith(m+'-')),['','int','int','sign','']);
  }
- return {title,overview,seats,options};
+ function overviewCharts(day){
+   const book=books[day];
+   if(!book){signal('股指期货及指数期权：'+day+' 无已核验合约快照。');return}
+   const ps=['IH','IF','IC','IM'],rs=ps.map(p=>ranked(book.f,p));
+   if(rs.some(x=>x.n))chart1('股指期货 · 哪侧在增减仓',day,ps.map((p,i)=>names[p]+'\n'+rs[i].cover),
+     [bar('上榜多头增减',rs.map(r=>r.n?r.l:null),col[0]),bar('上榜空头增减',rs.map(r=>r.n?r.s:null),col[1])],'手','指数名下为有完整双榜的合约数 / 挂牌数。柱为两侧前20名会员的持仓变化，不代表全市场净多空。').setOption({xAxis:{axisLabel:{interval:0,hideOverlap:false}}});
+   else signal('股指期货：'+day+' 无完整双侧席位榜。');
+   const ds=calendar.filter(d=>d<=day).slice(-20),opts=['HO','IO','MO'];
+   if(opts.some(p=>ok(book.research?.[p]?.iv30)))chart1('指数期权 · 未来30天波动定价',day,ds,opts.map((p,i)=>line(names[p],ds.map(d=>books[d]?.research?.[p]?.iv30??null),col[i],{showSymbol:true,symbolSize:3})),'年化 %','固定30天平值隐含波动率，反映波动定价，不是涨跌预测。同日期限不可比或缺链时留空。');
+   else signal('指数期权：'+day+' 缺少可比的固定30天定价。')
+ }
+ return {title,overview,overviewCharts,seats,options};
 };

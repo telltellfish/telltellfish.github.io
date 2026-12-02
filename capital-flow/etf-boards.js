@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const sections = [
-    ['minute','分钟成交','重点 ETF'],['signals','放量案例','重点 ETF'],['daily','日度资金','重点 ETF'],
+    ['minute','分钟情景对照','重点 ETF'],['signals','放量案例','重点 ETF'],['daily','扩展样本申赎','重点 ETF'],
     ['fundMargin','ETF 两融','重点 ETF'],['theme','主题分时','重点 ETF'],['margin','总量与结构','两融'],
     ['pledge','质押公告','股权质押'],['private','备案与业绩','私募基金']
   ];
@@ -68,21 +68,11 @@
       note('本模块的“放量”是同日滚动 20 只净申购严格大于 100 亿元，不是成交额超过 100 亿元。分钟对照在“分钟成交”中选择。');
     }
     function daily(){
-      const fixed='十类固定篮子',scope=select('pan','样本',[fixed,'扩展股票型样本'],fixed);
-      if(scope===fixed){
-        const cat=select('category','指数',['十类合计',...data.categories],'十类合计');
-        const win=select('window','区间',['近一周 · 5交易日','近一月 · 20交易日','近一年 · 250交易日','全部已核验'],'近一月 · 20交易日');
-        const rows=win==='全部已核验'?data.fixed:data.fixed.slice(-Number(win.match(/\d+/)[0])), idx=data.categories.indexOf(cat);
-        const amounts=rows.map(r=>idx<0?r.slice(1).reduce((a,v)=>a+v,0):r[idx+1]);
-        note('所选窗口内实际有 '+rows.length+' 个交易日；未满窗口时，曲线只累计已收录部分。');chart(cat+' · 申赎估算',rows.map(r=>r[0]),[['单日',amounts,'bar'],['选区累计',prefix(amounts),'line',1]],['亿元','亿元']);
-        table('最近一个月 · 十类分布（亿元）',['日期',...data.categories],rows.slice(-20).reverse());
-        note('固定 '+data.fixedN+' 只；不包含未纳入的宽基，不等于全市场。');
-      }else{
+      const fixedLink=el('a','固定十类宽基申赎 →',toolbar);fixedLink.href='#etf';
         const cc=Object.keys(X.classified);chart(X.dates.length+'日固定交集 · 分类申赎',X.dates,cc.map(k=>[k,X.series.map(d=>d.styles[k]),'bar']),['亿元']);
         table('同日不同样本，不相加',['交易日','扩展样本净申购(亿)','其中十类(亿)','发生折算(只)'],X.series.map((r,i)=>[r.day,r.total,r.fixedControl,X.adjusted[i]]));
         table('样本核对',['项目','只数'],[['映射表',X.mapping],['股票型名录',X.master],['代码交集',X.intersection],['全期可算的固定交集',X.eligible],...Object.entries(X.excluded)]);
         note('扩展样本仅覆盖 '+X.dates[0]+' 至 '+X.dates.at(-1)+'。按市场类型标签分类，规模指数标签不等于全部宽基；折算按披露事件日处理。');
-      }
     }
     function fundMargin(){
       const gs=[...new Set(data.etfMargin.map(r=>r[1]))];
@@ -130,7 +120,7 @@
     const views={minute:intraday,signals,daily,fundMargin,theme,margin,pledge,private:privateFunds};
     function render(){if(!alive)return;if(!Object.hasOwn(views,tab))throw Error('未知看板: '+tab);
       for(const c of charts)c.dispose();charts=[];body.replaceChildren();nav.replaceChildren();
-      for(const [id,title,group] of sections){const btn=el('button',title,nav);btn.type='button';btn.title=group+' · '+title;btn.setAttribute('aria-pressed',String(id===tab));btn.onclick=()=>api.show(id);}
+      for(const [id,title,group] of sections.filter(([id])=>!opt.ids||opt.ids.includes(id))){if(opt.ids?.length===1)break;const btn=el('button',title,nav);btn.type='button';btn.title=group+' · '+title;btn.setAttribute('aria-pressed',String(id===tab));btn.onclick=()=>api.show(id);}
       const item=sections.find(s=>s[0]===tab);el('small',item[2],body);el('h2',item[1],body);toolbar=el('div',null,body,'etfb-controls');views[tab]();}
     const api={show(id){if(!Object.hasOwn(views,id))throw Error('未知看板');tab=id;render();opt.onViewChange?.(id);return api;},destroy(){alive=false;obs?.disconnect();for(const c of charts)c.dispose();charts=[];wrap.remove();delete root.__boards;}};
     root.__boards=api;render();if(window.ResizeObserver){obs=new ResizeObserver(()=>charts.forEach(c=>c.resize()));obs.observe(root);}
