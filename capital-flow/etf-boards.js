@@ -4,7 +4,7 @@
   const sections = [
     ['minute','盘中分钟观测','ETF 看板'],['signals','ETF 放量信号','ETF 看板'],['daily','日度资金全景','ETF 看板'],
     ['fundMargin','ETF 两融资金','ETF 看板'],['theme','主题分时','ETF 看板'],['margin','总量与结构','两融'],
-    ['pledge','质押公告','股权质押'],['private','备案与业绩','私募基金'],['cost','宽基成本','ETF 资金'],['rescue','稳市事件复盘','总览与复盘']
+    ['pledge','登记规模、结构与风险情景','股权质押'],['private','证券私募市场与业绩','私募基金'],['cost','宽基成本','ETF 资金'],['rescue','救市复盘','总览与复盘']
   ];
   const format=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}):'未披露';
   const prefix=a=>{let t=0;return a.map(v=>Number.isFinite(v)&&t!==null?(t+=v):(t=null));};
@@ -190,26 +190,59 @@
       chart('沪深京 · 融资净买入',[...bins.keys()],[['买入减偿还',[...bins.values()],'bar']],['亿元']);
       chart('融资余额 · '+smooth,r.map(x=>x[0]),[['余额',ma(r.map(x=>x[1]),smooth==='原值'?1:Number(smooth.slice(2)))]],['亿元']);
       note('周、月柱只合计已覆盖交易日，首末期可能不完整。余额是存量，不按期求和。');
-      const ds=Object.keys(data.industry).sort();if(ds.length){const d=select('industryDay','行业观察日',ds),i=ds.indexOf(d),prev=data.industry[ds[i-1]]||{};
-      table('申万一级 · 分行业融资净买入',['行业',d+'(亿)',(ds[i-1]||'无前期')+'(亿)'],Object.entries(data.industry[d]).sort((a,b)=>b[1]-a[1]).map(([g,x])=>[g,x,prev[g]??null]));}
-      gaps(['暂无同口径的两类投资者活跃占比、融资余额/流通市值、融资买入/成交、现金担保物与平均担保比例。','当前历史不足 480 个交易日，不绘制两年波动带。']);
+      const l=data.supplement?.leverage||[],len=select('leverWindow','结构观察区间',['近一月','近一年','全部'],'近一月');
+      const cutoff=l.at(-1)?.[0];const since=cutoff?new Date(cutoff):new Date();if(len==='近一月')since.setUTCMonth(since.getUTCMonth()-1);else since.setUTCFullYear(since.getUTCFullYear()-1);
+      const rows=len==='全部'?l:l.filter(r=>r[0]>=since.toISOString().slice(0,10));const dates=rows.map(r=>r[0]);
+      const headers=['参与交易账户占比','有负债账户占比','融资余额/流通市值','融资买入/市场成交','现金担保物','平均维持担保比例'];
+      const trend=(j)=>{const base=l.map(r=>r[j]);const w=smooth==='原值'?1:Number(smooth.slice(2));const sm=base.map((x,i)=>{const a=base.slice(Math.max(0,i-w+1),i+1);return a.length===w&&a.every(Number.isFinite)?a.reduce((p,q)=>p+q,0)/w:null});return sm.slice(-rows.length)};
+      if(rows.length){for(const [title,ids,units] of [['账户参与度',[1,2],['%']],['融资杠杆水平',[3,4],['%']],['担保物与保障水平',[5,6],['亿元','%']]])chart(title+' · '+smooth+' · 截至'+cutoff,dates,ids.map((j,i)=>[headers[j-1],trend(j),'line',units.length===2?i:0]),units);
+      table('最近一期可比观测',['指标','统计日','原始值','单位'],headers.map((h,i)=>{const q=l.findLast(r=>Number.isFinite(r[i+1]));return [h,q?.[0],q?.[i+1],i===4?'亿元':'%']}));
+      note('账户分母为个人与机构存量投资者之和；参与交易和有负债不互斥。融资买入占比剔除了融券卖出；东财账户统计与流通市值取自各自的同源分母。缺失不补零。');}
+      else gaps(['两融账户与担保序列尚未取得。']);
     }
     function pledge(){
-      const a=data.pledge;if(a.length){const d=select('pledgeDay','观察日',a.map(x=>x.day)),v=a.find(x=>x.day===d);
+      const s=data.supplement||{},reg=s.register||[],dist=s.dist||{},ind=s.industries||[];
+      if(reg.length){const w=select('pledgeRange','登记历史',['近一月','近一年','全部'],'近一年'),r=w==='全部'?reg:reg.slice(w==='近一月'?-5:-52),dates=r.map(x=>x[0]);
+        chart('全市场登记 · 质押股数与市值',dates,[['质押股数',r.map(x=>x[1])],['登记市值',r.map(x=>x[2]),'line',1]],['亿股','亿元']);
+        table('最新登记周报',['登记日','股数(亿股)','市值(亿元)','占总股本(%)','涉及公司(家)'],[reg.at(-1)]);
+        const bands=['不足10%','10%至不足30%','30%至不足50%','50%以上'];
+        chart('公司总质押率分布 · '+s.pledgeDay,bands,[['公司数',bands.map(k=>dist[k]??0),'bar']],['家']);
+        chart('行业质押市值前十 · '+s.pledgeDay,ind.slice(0,10).map(x=>x[0]),[['质押市值',ind.slice(0,10).map(x=>x[2]),'bar']],['亿元']);
+        if(s.issuers)securities('本机 · 公司总质押率',['证券代码','公司','行业','总质押率(%)','质押市值(亿)'],[...s.issuers].sort((a,b)=>(b[3]??-1)-(a[3]??-1)));}
+      const risk=s.risk||{},orgs=Object.keys(risk);
+      if(orgs.length){const k=select('pledgeOrg','质权方样本',orgs,orgs[0]),bucket=risk[k];
+        table('未解押披露样本 · 阈值情景 · '+s.riskDay,['假设区间','样本记录数','对应股票市值(亿元)'],bucket.rows);
+        note('仅近三年起始、来源标记未解押的公告样本。以同口径复权价比较：现价不高于质押起始价的64%进入预警区，不高于56%进入平仓线情景。金额为样本股数按收盘价估值，不是借款或实际平仓额。缺少同日价格或股数 '+bucket.missing+' 条；三类质权方互有包含，不相加。');}
+      const a=data.pledge;if(a.length){const d=select('pledgeDay','公告快照',a.map(x=>x.day)),v=a.find(x=>x.day===d);
       chart('公告记录 · 预计期限核对',v.groups.map(r=>r[0]),[['有剩余股数的记录',v.groups.map(r=>r[1]),'bar']],['条']);
       table('记录覆盖，不代表市场存续合同',['期限状态','记录(条)','涉及公司(不跨组相加)'],v.groups);
       if(v.issuerRows)securities('本机 · 公司质押公告覆盖',['代码','公司','正剩余记录','其中已过预计到期日','最近公告日'],v.issuerRows);
       note('来源返回 '+format(v.records,0)+' 条，正剩余股数记录涉及 '+format(v.issuers,0)+' 家公司。公告可重复、也可能到期未更新，不能由此推出当前待购回市值。');}
       else note('无已核验的公告观察日。');
-      gaps(['中国结算全市场周度质押股数与市值、公司级总质押率分档尚未接入。','质权方分类、行业、质押日未复权价以及合同解除状态未完成逐笔核对。不估平仓金额，不把预计到期等同已解押。']);
+      if(!reg.length)gaps(['未取得中国结算全市场登记周报。']);
     }
     function privateFunds(){
-      const r=data.filings;
+      const market=data.supplement?.privateMarket||[],scope=select('privateScope','基金口径',['私募证券投资基金','全部私募基金'],'私募证券投资基金');
+      if(scope==='私募证券投资基金'&&market.length){const m=market.map(x=>x[0]);
+        chart('证券私募 · 新备案',m,[['新备案数量',market.map(x=>x[1]),'bar'],['新备案规模',market.map(x=>x[2]),'line',1]],['只','亿元']);
+        chart('证券私募 · 期末存续',m,[['存续数量',market.map(x=>x[3])],['存续规模',market.map(x=>x[4]),'line',1]],['只','万亿元']);
+        table('协会证券类月报',['统计月','新备案(只)','新备案(亿元)','存续(只)','存续(万亿元)','页码','发布日期'],market.slice().reverse().map(x=>x.slice(0,7)));
+        const x=market.at(-1);if(/^https:\/\/www\.amac\.org\.cn\//.test(x[7])){const a=el('a','查看最新原始月报',body);a.href=x[7];a.target='_blank';a.rel='noopener noreferrer';}
+        note('新备案是期内新增，存续是期末存量；备案日不是成立日。只展示可在同一期协会原件核对的月份。');}
+      const r=scope==='全部私募基金'?data.filings:[];
       if(r.length){chart('私募基金新备案 · 月度',r.map(v=>v[0]),[['新备案数量',r.map(v=>v[1]),'bar'],['新备案规模',r.map(v=>v[2]),'line',1]],['只','亿元']);
       table('协会公开月报',['统计月','新备案(只)','新备案(亿元)','发布日期','原件页码'],r.slice().reverse().map(x=>[x[0],x[1],x[2],x[5],x[4]]));
       const a=el('a','查看最新协会月报',body);if(/^https:\/\/www\.amac\.org\.cn\/sjtj\/tjbg\/smjj\//.test(r.at(-1)[3])){a.href=r.at(-1)[3];a.target='_blank';a.rel='noopener noreferrer';}
       note('全部私募基金新备案，不是私募证券基金新成立或产品存续规模；无报告的月份不补数。');}
-      gaps(['百亿私募仓位、经理信心和证券类产品成立数量尚无匹配数据。','未接经授权的产品级可比净值与管理规模分组，不展示策略收益分布、胜率或分规模业绩。']);
+      const evidence=data.supplement?.publications||[];
+      if(evidence.length){table('本机研究 · 已公布的调查和策略样本',['观察期','样本','指标','数值','单位','发布日期'],evidence.map(r=>r.slice(0,6)));
+        for(const url of new Set(evidence.map(r=>r[6]))){const a=el('a','原始披露 · '+evidence.find(r=>r[6]===url)[5]+'　',body);a.href=url;a.target='_blank';a.rel='noopener noreferrer';}
+        note('分别保留调查月份、仓位观察日和发布日期。不将乐观占比当作信心指数，不将超额收益当作绝对收益；历史披露不代表当前值。');}
+      const perf=data.supplement?.performance||[];
+      if(perf.length){const periods=[...new Set(perf.map(r=>r[0]))].sort().reverse(),period=select('navDate','业绩区间',periods,periods[0]);
+        table('同样本区间业绩',['期间','策略','管理人规模分组','有效产品','等权收益(%)','正收益比例(%)'],perf.filter(r=>r[0]===period));}
+      else note('策略收益、正收益比例和规模分组：尚无获授权且起止复权净值齐备的可比样本，不用备案规模推算收益。');
+      gaps(['百亿仓位、经理调查及分策略业绩仅在本机保留可核验的历史披露，不是连续实时序列。按成立日统计的新产品和完整策略周度净值仍缺可比样本。']);
     }
     function cost(){
       const c=data.subscriptionCost;if(!c?.history.length){note('尚无已核验成本样本。');return}
@@ -219,6 +252,7 @@
       chart('十类宽基 · 分阶段净申赎',ixs,[['2026上半年',c.h1,'bar'],['7月起',net,'bar']],['亿元']);
       const traces=rows.map(r=>idx<0?[0,1,2].map(j=>sum(r.slice(1).map(x=>x[j]))):r[idx+1]);
       chart(g+' · 观察期新增份额的留存成本与净值市值',days,[['留存成本',traces.map(r=>r[0])],['净值市值',traces.map(r=>r[1])]],['亿元']);
+      if(idx>=0){const obs=days.filter(d=>Number.isFinite(data.overlay?.[g]?.[d])),xs=overlay(g,obs),model=new Map(days.map((d,i)=>[d,traces[i]]));if(obs.length){chart(g+' · 指数与申赎等效成本',obs,[[g,xs],['等效成本',obs.map((d,i)=>{const [b,v]=model.get(d);return v>0&&b>0?xs[i]*b/v:null})]],[axisName]);note('等效成本＝当日指数 × 留存成本 ÷ 净值市值。它是指数尺度上的折算，不是可成交买价；官网采用同起点归一化。');}}
       chart(g+' · 估算浮盈亏与成本偏离',days,[['浮盈亏',traces.map(r=>r[1]-r[0]),'bar'],['成本偏离',traces.map(r=>r[0]?100*(r[1]/r[0]-1):null),'line',1]],['亿元','%']);
       table('期末对照 · '+c.end,['篮子','上半年净额(亿)','7月起净额(亿)','留存成本(亿)','净值市值(亿)','浮盈亏(亿)','偏离(%)'],ixs.map((g,j)=>{const [b,v]=rows.at(-1)[j+1];return [g,c.h1[j],net[j],b,v,v-b,b?100*(v/b-1):null]}));
       note('这是申赎批次模型，不是国家队或任何投资者的持仓成本。7月起逐只按单位净值计入净增份额；净赎回先冲减观察期仓位，按平均成本结转，折算调整份额。未计分红、费税及二级市场交易；不同基金不直接平均单位净值。');
@@ -226,7 +260,8 @@
     function rescue(){
       const ev=data.stability||[];if(!ev.length){note('暂无已核验事件。');return}
       const selected=select('rescueDate','事件日',ev.map(r=>r.day)),e=ev.find(r=>r.day===selected),label=el('p',e.kind+' · '+e.title+'　',body,'etfb-note'),a=el('a','核对公开来源',label);
-      a.href=e.url;a.target='_blank';a.rel='noreferrer';const offsets=Array.from({length:81},(_,i)=>i-20),ds=offsets.map(x=>'T'+(x>0?'+':'')+x);
+      a.href=e.url;a.target='_blank';a.rel='noreferrer';const n=Math.max(0,...Object.values(e.paths).map(p=>p.length)),offsets=Array.from({length:n},(_,i)=>i-20),ds=offsets.map(x=>'T'+(x>0?'+':'')+x);
+      if(n<81)note('可核验行情截至 '+(e.through||data.asof)+'；尚未发生的后续交易日不估填。');
       chart('公告或措施前后 · 相对T−1收盘',Object.keys(e.paths).length?ds:[],Object.entries(e.paths).map(([k,v])=>[k,v]),['%']);
       table('跨事件对照 · 沪深300相对T−1收盘',['事件日','事实','T日(%)','T+5(%)','T+20(%)','T+60(%)'],ev.map(r=>[r.day,r.title,...[20,25,40,80].map(i=>r.paths['沪深300']?.[i])]));
       note('T为所列事件交易日，0%基准为前一交易日收盘。事件可能盘后公布，T日涨跌不视为公告反应。这是同期行情回看，不估计政策的因果效果，也不从ETF成交推断买方。');
@@ -238,7 +273,7 @@
       nav.classList.toggle('five-boards',!!five);
       for(const [id,title,group] of sections.filter(([id])=>!opt.ids||opt.ids.includes(id))){if(opt.ids?.length===1)break;const btn=el('button',null,nav);if(five)el('b',String(sections.findIndex(s=>s[0]===id)+1).padStart(2,'0'),btn);el('span',title,btn);btn.type='button';btn.title=group+' · '+title;btn.setAttribute('aria-pressed',String(id===tab));btn.onclick=()=>api.show(id);}
       const item=sections.find(s=>s[0]===tab);el('small',five?'ETF 专题看板 · '+(sections.indexOf(item)+1)+' / 5':item[2],body);el('h2',item[1],body);toolbar=el('div',null,body,'etfb-controls');views[tab]();
-      if(five){const links=el('div',null,body,'etfb-controls');for(const [k,t] of [['rescue','稳市事件复盘'],['etfCost','宽基成本'],['margin','两融看板'],['pledge','股权质押'],['privateFunds','私募基金'],['unlocks','限售解禁']])el('a',t,links).href='#'+k;}}
+    }
     const api={show(id){if(!Object.hasOwn(views,id))throw Error('未知看板');tab=id;render();opt.onViewChange?.(id);return api;},destroy(){alive=false;obs?.disconnect();for(const c of charts)c.dispose();charts=[];wrap.remove();delete root.__boards;}};
     root.__boards=api;render();if(window.ResizeObserver){obs=new ResizeObserver(()=>charts.forEach(c=>c.resize()));obs.observe(root);}
     return api;
