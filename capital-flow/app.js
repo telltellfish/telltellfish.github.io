@@ -142,40 +142,52 @@ const heat=series.slice(-20),cells=[];
  hm.on('click',p=>{state.ed=heat[p.value[0]][0];state.eg=D.categories[p.value[1]];render();root.scrollIntoView({block:'start'})});
  if(local){const entries=Object.entries(D.perFund[state.ed]).filter(([k])=>i<0||D.holdings[k][1]===state.eg).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));table('基金申赎明细',['代码','基金','跟踪方向','估算净申赎（亿）','前一交易日','前日份额（亿份）','折算比例','当日份额（亿份）','当日单位净值'],entries.map(([k,v])=>[k,...D.holdings[k],v,...D.inputs[state.ed][k]]),['','','','sign','','fine','fine','fine','fine'])}
 }
-async function refreshMinutes(button,status){
+function minuteRefresh(parent,stamp){
+ if(local||!/^https?:$/.test(location.protocol))return;
+ const row=document.createElement('div');row.className='minute-release';
+ const label=document.createElement('span');label.textContent=stamp?'已发布至 '+stamp:'暂无已发布分钟汇总';
+ const button=document.createElement('button');button.type='button';button.id='minute-refresh';button.textContent='↻ 立即刷新';button.title='读取官网最近发布的汇总，不调用行情接口';
+ const status=document.createElement('small');status.setAttribute('role','status');
+ row.append(label,button,status);parent.append(row);button.onclick=()=>refreshMinutes(button,status,stamp);
+}
+async function refreshMinutes(button,status,stamp){
  const url=new URL('index.html',location.href);url.searchParams.set('check',Date.now());button.disabled=true;status.textContent='正在检查官网版本…';
  try{
    const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error();
    const doc=new DOMParser().parseFromString(await res.text(),'text/html');
    const versions=x=>Array.from(x.querySelectorAll('script[src],link[rel="stylesheet"]'),v=>v.getAttribute('src')||v.getAttribute('href'));
    const latest=versions(doc);if(!['data.js','app.js','etf-board-data.js'].every(n=>latest.some(s=>s.startsWith(n+'?v='))))throw Error();
-   if(latest.join('|')!==versions(document).join('|')){url.hash='minute';location.replace(url);return}
-   const d=last(sorted(D.intraday));status.textContent='已是最新发布：'+d+' '+last(D.intraday[d].times)+'。';
+   if(!button.isConnected)return;
+   if(latest.join('|')!==versions(document).join('|')){url.hash=location.hash;location.replace(url);return}
+   status.textContent=stamp?'已是最新发布：'+stamp+'。':'已核对，暂无已发布分钟汇总。';
  }catch{status.textContent='未能核对官网版本，仍显示原快照，可重试。'}finally{button.disabled=false}
 }
-function minute(){const days=sorted(D.intraday);if(!days.length){head('ETF 成交分时','尚无通过核验的收盘分钟汇总。');return}const klist=keys(D.names).map(k=>[k,D.names[k]]);let ctrl=select('md','交易日',days.slice().reverse(),last(days))+select('mi','指数参照',klist,'000852.SH');const d=state.md,m=D.intraday[d];
+function minute(){const days=sorted(D.intraday);if(!days.length){head('ETF 成交分时','尚无通过核验的收盘分钟汇总。');minuteRefresh(root);return}const klist=keys(D.names).map(k=>[k,D.names[k]]);let ctrl=select('md','交易日',days.slice().reverse(),last(days))+select('mi','指数参照',klist,'000852.SH');const d=state.md,m=D.intraday[d];
  const groupOpts=Object.entries(m.groups).map(([g,[n]])=>['g:'+g,g+' · '+n+'只']);
  ctrl+=select('single','成交范围',[['all','20只合计'],...groupOpts,...(local?D.detail[d].map(r=>[r[0],r[1]]):[])],'all');
- if(!local&&location.protocol!=='file:')ctrl+='<button id="minute-refresh" type="button" title="检查官网最近发布的分钟汇总">↻ 立即刷新</button>';
- head('ETF 成交分时',local?'交易时段本机每分钟更新；下方保留已核验收盘回放。':'官网按发布批次更新。最新分钟汇总：'+last(days)+' '+D.intraday[last(days)].times.at(-1)+'；当前回看 '+d+'。',ctrl);
+ head('ETF 成交分时',local?'交易时段本机每分钟更新；下方保留已核验收盘回放。':'官网显示最近发布的收盘快照。当前回看 '+d+'。',ctrl);
  if(local){const a=document.createElement('a');a.className='evidence-more';a.href='../盘中试用/ETF成交分时.html';a.textContent='打开盘中一分钟看板：成交、指数与同刻对照 →';root.append(a)}
- if($('#minute-refresh')){const status=document.createElement('small');status.setAttribute('role','status');root.querySelector('.sectionhead').after(status);$('#minute-refresh').onclick=e=>refreshMinutes(e.currentTarget,status)}
+ minuteRefresh(root,last(days)+' '+last(D.intraday[last(days)].times));
  const extract=(t)=>{const s=D.intraday[t];if(state.single==='all')return s.amount;if(state.single.startsWith('g:'))return s.groups[state.single.slice(2)]?.[1];return D.traces?.[t]?.[state.single]};
  const vs=extract(d);
+ let checkpoints;
  if(state.single==='all'){
    let acc=0;const ix=m.times.map((t,i)=>t==='13:00'&&(m.amount[i]==null||m.amount[i]===0)?-1:i).filter(i=>i!==-1);
    const current=ix.map(i=>{if(!ok(m.amount[i]))acc=null;else if(acc!=null)acc+=m.amount[i];return acc});
    const ref=m.baseline20,mean=ref?.days===20&&ref.mean?.length===current.length?ref.mean:null;
    const end=last(current),base=mean&&last(mean),series=[line(d===last(days)?'当日累计':'所选日累计',current,'#e07326')];if(mean)series.push(line('近20日同刻均值',mean,'#263f60',{lineStyle:{width:2,type:'dashed',color:'#263f60'}}));
-   const cmp=ok(end)&&base>0?'截至 '+last(m.times)+'，累计 '+fmt(end)+' 亿元，较同期均值 '+sg(end-base)+' 亿元（'+sg((end/base-1)*100)+'%）。':'可比历史覆盖 '+(ref?.days??0)+'/20 个交易日，不以不足20日的样本估算。';
+   const cmp=!ok(end)?'所选日分钟不完整，完整累计留空。':mean?'截至 '+last(m.times)+'，累计 '+fmt(end)+' 亿元，较同刻均值 '+sg(end-base)+' 亿元'+(base>0?'（'+sg((end/base-1)*100)+'%）':'')+'。':'可比历史覆盖 '+(ref?.days??0)+'/20 个交易日，不以不足20日的样本估算。';
+   const clock=ix.map(i=>m.times[i]);
+   checkpoints=['10:00','11:30','14:00','14:30','15:00'].filter(t=>clock.includes(t)).map(t=>{const j=clock.indexOf(t),v=current[j],b=mean?.[j],delta=ok(v)&&ok(b)?v-b:null;return [t,v,b??null,delta,ok(delta)&&b>0?delta/b*100:null]});
    const prior=Object.entries(ref?.previous||{});for(const [i,[day,values]] of prior.entries())series.push(line(day.slice(5)+' 同期',values,i?'#3d908c':'#987fb1'));
-   plot('20只 ETF 当日分钟累计成交额',d,{legend:{type:'scroll',top:0,left:0,selected:Object.fromEntries(prior.map(([day])=>[day.slice(5)+' 同期',false]))},xAxis:dateAxis(ix.map(i=>m.times[i])),yAxis:axis('亿元'),series},cmp+' 同一组20只基金，按此前20个交易日的同一分钟比较；成交额不代表净流入。');
+   plot('20只 ETF 当日分钟累计成交额',d,{legend:{type:'scroll',top:0,left:0,selected:Object.fromEntries(prior.map(([day])=>[day.slice(5)+' 同期',false]))},xAxis:dateAxis(clock),yAxis:axis('亿元'),series},cmp+' 同一组20只基金'+(mean?'，基准期 '+ref.start+' 至 '+ref.end:'')+'；成交额不代表净流入。');
  }
  plot('分钟成交与指数涨跌',d,{xAxis:dateAxis(m.times),yAxis:[axis('亿元'),{...axis('%'),splitLine:{show:false}}],series:[bar('分钟成交额',vs,colors[1]),line(D.names[state.mi]+'较昨收',m.returns[state.mi],colors[2],{yAxisIndex:1})]},'横轴仅含交易分钟。成交额是双边交易活跃度，不代表净流入；缺少样本的分钟不补零。');
  const compare=days.filter(t=>t<=d).slice(-3);const spans=[['09:30','09:59'],['10:00','10:59'],['11:00','11:30'],['13:00','13:59'],['14:00','14:29'],['14:30','15:00']];
  const slices=spans.map(([a,b])=>{let share=null;return [a+'–'+b,...compare.map(t=>{const buf=extract(t);if(!buf)return null;const clock=D.intraday[t].times,valid=buf.filter((v,j)=>clock[j]!=='13:00'||ok(v)),points=buf.filter((v,j)=>clock[j]>=a&&clock[j]<=b&&(clock[j]!=='13:00'||ok(v)));
  const v=points.length&&points.every(ok)?sum(points):null;if(t===d&&ok(v)&&valid.every(ok)&&sum(valid)>0)share=100*v/sum(valid);return v}),share]});
  table('分时成交分布 · 亿元',['时段',...compare,d+' 占比（%）'],slices);
+ if(checkpoints)table('关键时点 · 20只 ETF 累计成交对照',['时点',d+'（亿）','近20日同刻均值（亿）','多／少成交（亿）','偏离均值（%）'],checkpoints,['','','','sign','sign']);
  if(local)table('活跃 ETF 明细',['代码','基金','跟踪指数','日成交（亿）','涨跌（%）','前1日（亿）','前2日（亿）','前20日均（亿）'],D.detail[d],['','','','','sign']);
  signal('篮子分时仅展示当日至少3只入选的方向；各日重新选样，组内基金不一定相同。没有进入当日样本的范围不作跨日比较。');
 }
@@ -534,7 +546,7 @@ function ownership(){
 }
 const desk=window.makeDerivativeDesk({D,state,root,ok,fmt,sg,sum,esc,select,head,statline,chart1,bar,line,table,signal,calendar:R.calendar});
 const views={seats:desk.seats,options:desk.options,concentration,stockMargin,marginHistory,unlocks,capitalActions,ownership,overview,boards:()=>window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:boardId(),onViewChange:id=>history.replaceState(null,'','#boards/'+id)}),etf,cross,minute,margin,rates,basis,band,risk:snow,week};
-function mountBoard(ids,id){return window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:id,ids,onViewChange:k=>history.replaceState(null,'','#boards/'+k)})}
+function mountBoard(ids,id){return window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:id,ids,minuteRefresh,onViewChange:k=>history.replaceState(null,'','#boards/'+k)})}
 views.mainFlow=mainFlow;views.pledge=()=>mountBoard(['pledge'],'pledge');views.privateFunds=()=>mountBoard(['private'],'private');
 tabs.marginStructure='融资期限与结构';views.marginStructure=()=>mountBoard(['margin'],'margin');
 const marginBase=views.margin;views.margin=()=>{marginBase();root.insertAdjacentHTML('beforeend','<a href="#marginStructure">融资余额均线与周月净额 →</a>')};

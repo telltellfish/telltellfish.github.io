@@ -57,6 +57,8 @@
     function gaps(entries){const d=el('details',null,body);el('summary','未接数据与可比边界',d);for(const t of entries)el('p',t,d);}
     const X=data.expanded;
     function intraday(){
+      const newest=data.minutes.map(m=>m.day).sort().at(-1);
+      opt.minuteRefresh?.(body,newest&&newest+' '+data.clock.at(-1));
       if(!data.minutes.length){note('没有通过日成交核对的分钟数据。');return}
       const ds=data.minutes.map(v=>v.day),d=select('d','交易日',ds),m=data.minutes.find(v=>v.day===d);
       const mode=select('mm','成交口径',['分时','累计'],'分时');const others=ds.filter(x=>x<d);
@@ -65,10 +67,10 @@
       const pool=data.minutes.filter(v=>v.day<d&&(v.day===comp||v.regime+'日均值'===comp));
       const arr=mode==='累计'?prefix(m.amount):m.amount;
       const s=[['20 只成交额',arr,'bar'],['上证综指较昨收',m.indexReturn,'line',1]];
-      if(pool.length){const mean=m.amount.map((_,i)=>pool.reduce((a,v)=>a+v.amount[i],0)/pool.length);s.push([comp,mode==='累计'?prefix(mean):mean]);}
+      if(pool.length){const mean=m.amount.map((_,i)=>pool.every(v=>Number.isFinite(v.amount[i]))?pool.reduce((a,v)=>a+v.amount[i],0)/pool.length:null);s.push([comp,mode==='累计'?prefix(mean):mean]);}
       if(comp==='近20日同刻均值'&&hasMean)s.push([comp,mode==='累计'?baseline.mean:baseline.mean.map((v,i)=>v-(baseline.mean[i-1]??0))]);
       chart(d+' · 成交与指数',data.clock,s,['亿元','%']);
-      note('本机按此前 20 个交易日日均成交额滚动选出 20 只。'+(comp==='近20日同刻均值'?'同一篮子回看 '+baseline.start+' 至 '+baseline.end+'，共20个完整交易日。':comp==='无'?'未叠加对照。':'对照使用相应历史日入选样本：'+pool.length+' 天。'));
+      note('按此前 20 个交易日日均成交额滚动选出 20 只。'+(comp==='近20日同刻均值'?'同一篮子回看 '+baseline.start+' 至 '+baseline.end+'，共20个完整交易日。':comp==='无'?'未叠加对照。':pool.length?'对照使用相应历史日入选样本：'+pool.length+' 天。':'当前日期之前没有该类已核验样本，未画对照线。'));
       if(m.ranking)table('单只 ETF · 按成交额排序',['代码','名称','分类','成交额(亿)','涨跌(%)','占比(%)','前一日(亿)','前二日(亿)','前20日均(亿)'],m.ranking);
       else note('公开口径仅汇总；单只 ETF 排名仅在本机完整版显示。');
     }
@@ -96,8 +98,10 @@
       note('融资取固定篮子中来源标记为标的基金的产品；申赎取该类固定篮子全体。非指数成分股融资；同类标的字段不齐则整组净额留空。标签为查询快照，不重建历史资格。');
     }
     function theme(){
-      const names=Object.keys(X.benchmarks);if(!names.length){note('主题基准映射未就绪。');return}
+      const names=Object.keys(X.benchmarks);if(!names.length){opt.minuteRefresh?.(body);note('主题基准映射未就绪。');return}
       const n=select('theme','精确跟踪基准',names,names.includes('机器人')?'机器人':names[0]),m=data.themes[n],q=X.benchmarks[n];
+      opt.minuteRefresh?.(body,m&&m.day+' '+data.clock.at(-1));
+      if(m&&m.day!==X.dates.at(-1))note('当前申赎观察日 '+X.dates.at(-1)+' 的主题分钟尚未齐备；图表回看 '+m.day+' 当时映射的 '+m.n+' 只基金。');
       if(m){const mode=select('tm','口径',['分时成交','累计成交'],'分时成交');chart(n+' · '+m.day,data.clock,[[mode,mode==='分时成交'?m.amount:prefix(m.amount),mode==='分时成交'?'bar':'line']],['亿元']);}
       else note('该基准没有通过逐分钟完整性检查的聚合行情。');
       table('同一跟踪基准 · 份额法估算',['交易日','共同样本(只)','净申购(亿)'],X.dates.map((d,i)=>[d,q.count,q.net[i]]));
