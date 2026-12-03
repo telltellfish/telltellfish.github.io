@@ -158,14 +158,71 @@ async function refreshMinutes(button,status,stamp){
    const versions=x=>Array.from(x.querySelectorAll('script[src],link[rel="stylesheet"]'),v=>v.getAttribute('src')||v.getAttribute('href'));
    const latest=versions(doc);if(!['data.js','app.js','etf-board-data.js'].every(n=>latest.some(s=>s.startsWith(n+'?v='))))throw Error();
    if(!button.isConnected)return;
-   if(latest.join('|')!==versions(document).join('|')){url.hash=location.hash;location.replace(url);return}
+   if(latest.join('|')!==versions(document).join('|')){if(new URLSearchParams(location.search).get('minuteView')==='close')url.searchParams.set('minuteView','close');url.hash=location.hash;location.replace(url);return}
    status.textContent=stamp?'已是最新发布：'+stamp+'。':'已核对，暂无已发布分钟汇总。';
  }catch{status.textContent='未能核对官网版本，仍显示原快照，可重试。'}finally{button.disabled=false}
 }
-function minute(){const days=sorted(D.intraday);if(!days.length){head('ETF 成交分时','尚无通过核验的收盘分钟汇总。');minuteRefresh(root);return}const klist=keys(D.names).map(k=>[k,D.names[k]]);let ctrl=select('md','交易日',days.slice().reverse(),last(days))+select('mi','指数参照',klist,'000852.SH');const d=state.md,m=D.intraday[d];
+let disposeMinuteRelay;
+function relayView(mode){
+ const demo=mode==='demo',title=demo?'模拟测试 · 非行情':'盘中汇总',clock=Array.from({length:241},(_,i)=>{const n=i<121?570+i:781+i-121;return [Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')});
+ head('ETF 成交分时 · '+title,demo?'独立传输测试，数字全部为模拟值。':'20只 ETF 合计成交额与中证1000涨跌幅 · 北京时间',
+   '<button type="button" id="relay-check">立即刷新</button><button type="button" id="relay-pause" aria-pressed="false">暂停自动刷新</button>');
+ const ret=document.createElement('a');ret.className='evidence-more';ret.href='index.html?minuteView=close#minute';ret.textContent='查看已核验收盘回放';root.append(ret);
+ const stamp=document.createElement('p');stamp.className='reader-note';stamp.setAttribute('role','status');root.append(stamp);
+ const first=plot('分钟成交与指数涨跌',title,{xAxis:dateAxis(clock),yAxis:[axis('亿元'),axis('%')],series:[]});
+ const second=plot('20只 ETF 当日分钟累计成交额',title,{xAxis:dateAxis(clock),yAxis:axis('亿元'),series:[]});
+ let lastSeen=null,paused=false,closed=false,controller=null,fallback=false;
+ const check=$('#relay-check'),pause=$('#relay-pause');
+ function draw(x,label){
+   let sum=0;
+   for(const c of [first,second])c.getDom().parentElement.querySelector('.pill').textContent=label;
+   first.setOption({series:[bar('分钟成交额',x.amount,colors[1]),line(demo&&!fallback?'模拟指数':'中证1000较昨收',x.pct,colors[2],{yAxisIndex:1})]},{replaceMerge:['series']});
+   const curves=[line('累计成交额',x.amount.map(v=>sum+=v),'#dc7125')];if(x.mean)curves.push(line('近20日同刻均值',x.mean,'#273e5a'));
+   second.setOption({series:curves},{replaceMerge:['series']});
+ }
+ function validate(x){
+   const n=x?.times?.length;
+   if(Object.keys(x??{}).sort().join()!=='amount,day,mean,mode,pct,times,v'||x.v!==1||x.mode!==mode||!/^\d{4}-\d{2}-\d{2}$/.test(x.day)||!Array.isArray(x.times)||!n||n>241||!x.times.every((t,i)=>t===clock[i]))return false;
+   const nums=(a,pos)=>Array.isArray(a)&&a.length===n&&a.every(v=>ok(v)&&(!pos||v>=0));
+   return nums(x.amount,true)&&nums(x.pct,false)&&(x.mean===null||nums(x.mean,true))&&(demo?x.day==='2000-01-03':Date.parse(x.day+'T'+x.times.at(-1)+':00+08:00')<=Date.now());
+ }
+ function showFallback(){
+   const d=last(sorted(D.intraday));if(!d)return;
+   const m=D.intraday[d],ix=m.times.map((t,i)=>t==='13:00'?-1:i).filter(i=>i>=0);
+   if(ix.length!==241||!ix.every(i=>ok(m.amount[i])))return;
+   fallback=true;draw({amount:ix.map(i=>m.amount[i]),pct:ix.map(i=>m.returns['000852.SH'][i]),mean:m.baseline20?.mean},'收盘回放 '+d);return d;
+ }
+ async function poll(){
+   if(closed||controller||document.hidden)return;
+   controller=new AbortController();const timeout=setTimeout(()=>controller?.abort(),10000);check.disabled=true;
+   try{
+     const name=demo?'demo':'minute',u='https://raw.githubusercontent.com/telltellfish/telltellfish.github.io/refs/heads/codex/etf-minute/'+name+'.json';
+     const r=await fetch(u+'?t='+Date.now(),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+     if(!r.ok)throw Error();const x=await r.json();if(closed)return;if(!validate(x))throw Error();
+     const t=x.day+' '+x.times.at(-1);if(lastSeen&&t<lastSeen)throw Error();
+     if(t!==lastSeen){fallback=false;draw(x,demo?'模拟测试':t);lastSeen=t}
+     const now=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}),hm=now.slice(11,16),end=x.times.at(-1);
+     const state=demo?'模拟数据':x.day<now.slice(0,10)?'历史快照':end==='15:00'?'收盘':hm>='11:30'&&hm<'13:01'&&end==='11:30'?'午休':Date.now()-Date.parse(x.day+'T'+end+':00+08:00')>240000?'数据滞后':'盘中';
+     stamp.textContent=state+' · '+(demo?end:t)+' · '+x.times.length+' 个时点 · 核对于 '+now.slice(11,19);
+   }catch{
+     if(closed)return;const d=!lastSeen&&showFallback();
+     stamp.textContent='未取得新汇总。'+(lastSeen?'保留上次'+(demo?'模拟数据':'数据')+'：'+lastSeen:d?'暂显 '+d+' 收盘回放。':'暂无可用数据。');
+   }finally{clearTimeout(timeout);controller=null;check.disabled=false}
+ }
+ check.onclick=poll;pause.onclick=()=>{paused=!paused;pause.textContent=paused?'恢复自动刷新':'暂停自动刷新';pause.setAttribute('aria-pressed',String(paused));if(!paused)poll()};
+ const refresh=()=>{if(!paused)poll()};const id=setInterval(refresh,60000);document.addEventListener('visibilitychange',refresh);
+ disposeMinuteRelay=()=>{closed=true;clearInterval(id);controller?.abort();document.removeEventListener('visibilitychange',refresh)};
+ stamp.textContent='正在读取'+title+'…';poll();
+}
+function minute(){const q=new URLSearchParams(location.search),trial=q.get('minuteTrial');
+ const iso=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}),hm=iso.slice(11,16),wd=new Date(iso.slice(0,10)+'T12:00:00Z').getUTCDay();
+ if(!local&&['demo','live'].includes(trial))return relayView(trial);
+ if(!local&&q.get('minuteView')!=='close'&&wd>0&&wd<6&&hm>='09:31'&&hm<='15:08')return relayView('live');
+ const days=sorted(D.intraday);if(!days.length){head('ETF 成交分时','尚无通过核验的收盘分钟汇总。');minuteRefresh(root);return}const klist=keys(D.names).map(k=>[k,D.names[k]]);let ctrl=select('md','交易日',days.slice().reverse(),last(days))+select('mi','指数参照',klist,'000852.SH');const d=state.md,m=D.intraday[d];
  const groupOpts=Object.entries(m.groups).map(([g,[n]])=>['g:'+g,g+' · '+n+'只']);
  ctrl+=select('single','成交范围',[['all','20只合计'],...groupOpts,...(local?D.detail[d].map(r=>[r[0],r[1]]):[])],'all');
  head('ETF 成交分时',local?'交易时段本机每分钟更新；下方保留已核验收盘回放。':'官网显示最近发布的收盘快照。当前回看 '+d+'。',ctrl);
+ if(!local&&/^https?:$/.test(location.protocol))root.insertAdjacentHTML('beforeend','<a class="evidence-more" href="index.html?minuteTrial=live#minute">查看盘中一分钟汇总 →</a>');
  if(local){const a=document.createElement('a');a.className='evidence-more';a.href='../盘中试用/ETF成交分时.html';a.textContent='打开盘中一分钟看板：成交、指数与同刻对照 →';root.append(a)}
  minuteRefresh(root,last(days)+' '+last(D.intraday[last(days)].times));
  const extract=(t)=>{const s=D.intraday[t];if(state.single==='all')return s.amount;if(state.single.startsWith('g:'))return s.groups[state.single.slice(2)]?.[1];return D.traces?.[t]?.[state.single]};
@@ -552,7 +609,7 @@ tabs.marginStructure='融资期限与结构';views.marginStructure=()=>mountBoar
 const marginBase=views.margin;views.margin=()=>{marginBase();root.insertAdjacentHTML('beforeend','<a href="#marginStructure">融资余额均线与周月净额 →</a>')};
 views.boards=()=>mountBoard(['daily','signals','fundMargin','theme','minute'],boardId());
 function boardId(){const id=location.hash.split('/')[1];return window.ETFBoards.views.includes(id)?id:'daily'}
-function render(){root.__boards?.destroy();charts.splice(0).forEach(c=>c.dispose());const redirect={'#riskHistory':'#risk/history','#boards/pledge':'#pledge','#boards/private':'#privateFunds','#boards/margin':'#marginStructure'};if(redirect[location.hash])history.replaceState(null,'',redirect[location.hash]);const hash=location.hash.slice(1).split('/')[0];tab=Object.hasOwn(tabs,hash)?hash:'overview';root.replaceChildren();$('#tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===(tab==='marginStructure'?'margin':tab))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('#kpis').hidden=tab!=='overview';views[tab]();if(tab==='overview'&&state.od)kpis(state.od)}
+function render(){disposeMinuteRelay?.();disposeMinuteRelay=null;root.__boards?.destroy();charts.splice(0).forEach(c=>c.dispose());const redirect={'#riskHistory':'#risk/history','#boards/pledge':'#pledge','#boards/private':'#privateFunds','#boards/margin':'#marginStructure'};if(redirect[location.hash])history.replaceState(null,'',redirect[location.hash]);const hash=location.hash.slice(1).split('/')[0];tab=Object.hasOwn(tabs,hash)?hash:'overview';root.replaceChildren();$('#tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===(tab==='marginStructure'?'margin':tab))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('#kpis').hidden=tab!=='overview';views[tab]();if(tab==='overview'&&state.od)kpis(state.od)}
 if(local)$('#close-link').href=$('#home').href='https://telltellfish.github.io/';
 const coverage=[
  ['统计颗粒度','证券代码','指标原生单位','主力、融资、成交可查股票。减持、回购、解禁及持仓对应披露公司；质押本机可查每家公司的公告记录数，不等于存续合同数。ETF 申赎与两融对应基金，期指和期权对应合约，回购利率对应期限；不折算成未经观测的成分股买卖。'],
