@@ -170,6 +170,7 @@ function minute(){const days=sorted(D.intraday);if(!days.length){head('ETF 成�
  minuteRefresh(root,last(days)+' '+last(D.intraday[last(days)].times));
  const extract=(t)=>{const s=D.intraday[t];if(state.single==='all')return s.amount;if(state.single.startsWith('g:'))return s.groups[state.single.slice(2)]?.[1];return D.traces?.[t]?.[state.single]};
  const vs=extract(d);
+ plot('分钟成交与指数涨跌',d,{xAxis:dateAxis(m.times),yAxis:[axis('亿元'),{...axis('%'),splitLine:{show:false}}],series:[bar('分钟成交额',vs,colors[1]),line(D.names[state.mi]+'较昨收',m.returns[state.mi],colors[2],{yAxisIndex:1})]},'横轴仅含交易分钟。成交额是双边交易活跃度，不代表净流入；缺少样本的分钟不补零。');
  let checkpoints;
  if(state.single==='all'){
    let acc=0;const ix=m.times.map((t,i)=>t==='13:00'&&(m.amount[i]==null||m.amount[i]===0)?-1:i).filter(i=>i!==-1);
@@ -182,7 +183,6 @@ function minute(){const days=sorted(D.intraday);if(!days.length){head('ETF 成�
    const prior=Object.entries(ref?.previous||{});for(const [i,[day,values]] of prior.entries())series.push(line(day.slice(5)+' 同期',values,i?'#3d908c':'#987fb1'));
    plot('20只 ETF 当日分钟累计成交额',d,{legend:{type:'scroll',top:0,left:0,selected:Object.fromEntries(prior.map(([day])=>[day.slice(5)+' 同期',false]))},xAxis:dateAxis(clock),yAxis:axis('亿元'),series},cmp+' 同一组20只基金'+(mean?'，基准期 '+ref.start+' 至 '+ref.end:'')+'；成交额不代表净流入。');
  }
- plot('分钟成交与指数涨跌',d,{xAxis:dateAxis(m.times),yAxis:[axis('亿元'),{...axis('%'),splitLine:{show:false}}],series:[bar('分钟成交额',vs,colors[1]),line(D.names[state.mi]+'较昨收',m.returns[state.mi],colors[2],{yAxisIndex:1})]},'横轴仅含交易分钟。成交额是双边交易活跃度，不代表净流入；缺少样本的分钟不补零。');
  const compare=days.filter(t=>t<=d).slice(-3);const spans=[['09:30','09:59'],['10:00','10:59'],['11:00','11:30'],['13:00','13:59'],['14:00','14:29'],['14:30','15:00']];
  const slices=spans.map(([a,b])=>{let share=null;return [a+'–'+b,...compare.map(t=>{const buf=extract(t);if(!buf)return null;const clock=D.intraday[t].times,valid=buf.filter((v,j)=>clock[j]!=='13:00'||ok(v)),points=buf.filter((v,j)=>clock[j]>=a&&clock[j]<=b&&(clock[j]!=='13:00'||ok(v)));
  const v=points.length&&points.every(ok)?sum(points):null;if(t===d&&ok(v)&&valid.every(ok)&&sum(valid)>0)share=100*v/sum(valid);return v}),share]});
