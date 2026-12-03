@@ -15,6 +15,9 @@ Object.assign(tabs,{seats:'期指持仓',options:'指数期权'});
 Object.assign(icons,{seats:'chart-column-increasing',options:'layers'});
 Object.assign(tabs,{mainFlow:'行业与个股主力流向',pledge:'股权质押',privateFunds:'私募基金备案',margin:'指数与行业融资'});
 Object.assign(icons,{mainFlow:'chart-column-increasing',pledge:'landmark',privateFunds:'layers'});
+Object.assign(tabs,{rescue:'稳市事件复盘',etfCost:'宽基成本',boards:'ETF 看板 · 五部分'});
+const etfNav=navSections.find(([k])=>k==='ETF 资金');etfNav[1]=['boards','etf','minute','etfCost'];
+navSections[0][1].push('rescue');
 const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>';
 function choose(k,def,options){let v=state[k]??def;if(!ls(options).some(x=>String(x[0])===String(v)))v=def;state[k]=String(v);return String(v)}
 function select(k,title,opts,def){const v=choose(k,def,opts);return '<label>'+esc(title)+'<select data-key="'+esc(k)+'" aria-label="'+esc(title)+'">'+ls(opts).map(([a,b])=>'<option value="'+esc(a)+'" '+(String(a)===v?'selected':'')+'>'+esc(b)+'</option>').join('')+'</select></label>'}
@@ -117,7 +120,7 @@ function mainFlow(){
  table('全行业对账',['申万一级','净流向(亿)','有效股票','净流入股票'],gs.map(([k,r])=>[k,...r]),['','sign','int','int']);
  signal('净额为 iFinD 订单流分类，不识别实际买方。累计只开放连续覆盖的窗口，个股仅累加有值交易日。公开版只列贡献排名；本机可检索全部有效个股。');
 }
-function etfHeat(rows){
+function etfHeat(rows,target=root){
  const el=section('十类宽基 · 近20日申赎热图','净申赎额 · 亿元'),wrap=document.createElement('div'),grid=document.createElement('table');
  wrap.className='etf-heat-scroll';wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','近20个交易日各指数净申赎额');
  grid.className='etf-heat';grid.style.minWidth=(78+rows.length*58)+'px';
@@ -136,10 +139,10 @@ function etfHeat(rows){
      cell.style.backgroundColor='rgb('+rgb.join(',')+')';cell.style.color=(l+.05)/(ink+.05)>1.05/(l+.05)?'#101923':'#fff';
      const active=day>=D.net[0][0],b=document.createElement(active?'button':'span');if(active)b.type='button';b.textContent=sg(v);
      b.title=day+' · '+group+' · '+sg(v)+' 亿元';b.setAttribute('aria-label',b.title);
-     if(active)b.onclick=()=>{state.ed=day;state.eg=group;render();root.scrollIntoView({block:'start'})};cell.append(b);
+     if(active)b.onclick=()=>{state.ed=day;state.eg=group;if(tab!=='etf')location.hash='etf';else render();root.scrollIntoView({block:'start'})};cell.append(b);
    });
  }
- wrap.append(grid);el.append(wrap);wrap.scrollLeft=wrap.scrollWidth;
+ wrap.append(grid);el.append(wrap);if(target!==root)target.append(el);wrap.scrollLeft=wrap.scrollWidth;
  const note=document.createElement('p');note.className='note';note.textContent='正数为净申购，负数为净赎回；颜色深浅只比较同一指数在图示期间的金额大小。';el.append(note);
 }
 function etf(){
@@ -627,12 +630,14 @@ function ownership(){
 }
 const desk=window.makeDerivativeDesk({D,state,root,ok,fmt,sg,sum,esc,select,head,statline,chart1,bar,line,table,signal,calendar:R.calendar});
 const views={seats:desk.seats,options:desk.options,concentration,stockMargin,marginHistory,unlocks,capitalActions,ownership,overview,boards:()=>window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:boardId(),onViewChange:id=>history.replaceState(null,'','#boards/'+id)}),etf,cross,minute,margin,rates,basis,band,risk:snow,week};
-function mountBoard(ids,id){return window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:id,ids,minuteRefresh,onViewChange:k=>history.replaceState(null,'','#boards/'+k)})}
+function mountBoard(ids,id){return window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:id,ids,minuteRefresh,heat:etfHeat,onViewChange:k=>history.replaceState(null,'','#boards/'+k)})}
 views.mainFlow=mainFlow;views.pledge=()=>mountBoard(['pledge'],'pledge');views.privateFunds=()=>mountBoard(['private'],'private');
+views.etfCost=()=>mountBoard(['cost'],'cost');views.rescue=()=>mountBoard(['rescue'],'rescue');
 tabs.marginStructure='融资期限与结构';views.marginStructure=()=>mountBoard(['margin'],'margin');
 const marginBase=views.margin;views.margin=()=>{marginBase();root.insertAdjacentHTML('beforeend','<a href="#marginStructure">融资余额均线与周月净额 →</a>')};
-views.boards=()=>mountBoard(['daily','signals','fundMargin','theme','minute'],boardId());
-function boardId(){const id=location.hash.split('/')[1];return window.ETFBoards.views.includes(id)?id:'daily'}
+const etfParts=['minute','signals','daily','fundMargin','theme'];
+views.boards=()=>mountBoard(etfParts,boardId());
+function boardId(){const id=location.hash.split('/')[1];return etfParts.includes(id)?id:'minute'}
 function render(){disposeMinuteRelay?.();disposeMinuteRelay=null;root.__boards?.destroy();charts.splice(0).forEach(c=>c.dispose());const redirect={'#riskHistory':'#risk/history','#boards/pledge':'#pledge','#boards/private':'#privateFunds','#boards/margin':'#marginStructure'};if(redirect[location.hash])history.replaceState(null,'',redirect[location.hash]);const hash=location.hash.slice(1).split('/')[0];tab=Object.hasOwn(tabs,hash)?hash:'overview';root.replaceChildren();$('#tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===(tab==='marginStructure'?'margin':tab))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('#kpis').hidden=tab!=='overview';views[tab]();if(tab==='overview'&&state.od)kpis(state.od)}
 if(local)$('#close-link').href=$('#home').href='https://telltellfish.github.io/';
 const coverage=[
