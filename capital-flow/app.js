@@ -117,29 +117,46 @@ function mainFlow(){
  table('全行业对账',['申万一级','净流向(亿)','有效股票','净流入股票'],gs.map(([k,r])=>[k,...r]),['','sign','int','int']);
  signal('净额为 iFinD 订单流分类，不识别实际买方。累计只开放连续覆盖的窗口，个股仅累加有值交易日。公开版只列贡献排名；本机可检索全部有效个股。');
 }
+function etfHeat(rows){
+ const el=section('十类宽基 · 近20日申赎热图','净申赎额 · 亿元'),wrap=document.createElement('div'),grid=document.createElement('table');
+ wrap.className='etf-heat-scroll';wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','近20个交易日各指数净申赎额');
+ grid.className='etf-heat';grid.style.minWidth=(78+rows.length*58)+'px';
+ const header=grid.createTHead().insertRow(),body=grid.createTBody();
+ const heading=(row,txt,scope)=>{const th=document.createElement('th');th.scope=scope;th.textContent=txt;row.append(th)};
+ heading(header,'指数 / 日期','col');rows.forEach(r=>heading(header,r[0].slice(5),'col'));
+ const lin=x=>(x/=255)<=.04045?x/12.92:((x+.055)/1.055)**2.4;
+ const lum=([r,g,b])=>.2126*lin(r)+.7152*lin(g)+.0722*lin(b),ink=lum([16,25,35]);
+ for(const [j,group] of [...D.categories.entries()].reverse()){
+   const tr=body.insertRow();heading(tr,group,'row');
+   const values=rows.map(r=>r[j+1]),peak=Math.max(.000001,...values.filter(ok).map(Math.abs));
+   rows.forEach(([day],k)=>{
+     const cell=tr.insertCell(),v=values[k];if(!ok(v)){cell.textContent='缺数';return}
+     const s=Math.abs(v)/peak,to=v<0?[27,112,87]:[173,53,57];
+     const rgb=[245,245,242].map((x,h)=>Math.round(x+(to[h]-x)*s)),l=lum(rgb);
+     cell.style.backgroundColor='rgb('+rgb.join(',')+')';cell.style.color=(l+.05)/(ink+.05)>1.05/(l+.05)?'#101923':'#fff';
+     const active=day>=D.net[0][0],b=document.createElement(active?'button':'span');if(active)b.type='button';b.textContent=sg(v);
+     b.title=day+' · '+group+' · '+sg(v)+' 亿元';b.setAttribute('aria-label',b.title);
+     if(active)b.onclick=()=>{state.ed=day;state.eg=group;render();root.scrollIntoView({block:'start'})};cell.append(b);
+   });
+ }
+ wrap.append(grid);el.append(wrap);wrap.scrollLeft=wrap.scrollWidth;
+ const note=document.createElement('p');note.className='note';note.textContent='正数为净申购，负数为净赎回；颜色深浅只比较同一指数在图示期间的金额大小。';el.append(note);
+}
 function etf(){
  const days=D.net.map(r=>r[0]),gr=['十类合计',...D.categories];
  const ctrl=select('ed','观察日',days.slice().reverse(),last(days))+select('eg','指数篮子',gr,gr[0])+select('er','区间',rangeOptions,'20');
  head('宽基 ETF 申赎','固定十类样本 · '+D.n+' 只 · 以可比份额差乘当日单位净值估算',ctrl);
- const series=D.net.filter(r=>r[0]<=state.ed),i=D.categories.indexOf(state.eg),val=r=>i<0?sum(r.slice(1)):r[i+1],plotRows=trail(series,'er'),vs=plotRows.map(val);let total=0;
- const cur=last(series);const periodTotal=(n,j)=>{const ds=R.calendar.filter(d=>d<=cur[0]).slice(-n),matched=series.filter(r=>r[0]>=ds[0]);return ds.length===n&&matched.length===n&&matched.every((r,i)=>r[0]===ds[i]&&ok(r[j+1]))?sum(matched.map(r=>r[j+1])):null};const ix=D.categories.map((g,j)=>[g,cur[j+1],periodTotal(5,j),periodTotal(20,j),periodTotal(250,j),sum(series.map(r=>r[j+1]))]).sort((a,b)=>b[1]-a[1]);
- if(series.length<20)ix.forEach(r=>{r[3]=null;if(series.length<5)r[2]=null});
- const base=series.slice(-61,-1).map(val),rank=base.length===60?100*(base.filter(x=>x<val(cur)).length+0.5*base.filter(x=>x===val(cur)).length)/60:null;
+ const series=D.net.filter(r=>r[0]<=state.ed),i=D.categories.indexOf(state.eg),val=r=>i<0?(r.slice(1).every(ok)?sum(r.slice(1)):null):r[i+1];
+ const cal=D.etfHistory.calendar.filter(d=>d<=state.ed),hist=[...D.etfHistory.rows,...series],idx=new Map(hist.map(r=>[r[0],r]));
+ const plotDays=state.er==='all'?cal.filter(d=>d>=hist[0][0]):cal.slice(-Number(state.er)),vs=plotDays.map(d=>idx.has(d)?val(idx.get(d)):null);let total=0;
+ const cur=last(series),periodTotal=(n,j)=>{const dates=cal.slice(-n),values=dates.map(d=>idx.get(d)?.[j+1]);return dates.length===n&&dates.at(-1)===state.ed&&values.every(ok)?sum(values):null};
+ const ix=D.categories.map((g,j)=>[g,cur[j+1],periodTotal(5,j),periodTotal(20,j),periodTotal(250,j),sum(series.map(r=>r[j+1]))]).sort((a,b)=>b[1]-a[1]);
+ const base=cal.slice(-61,-1).map(d=>idx.has(d)?val(idx.get(d)):null),rank=base.length===60&&base.every(ok)?100*(base.filter(x=>x<val(cur)).length+0.5*base.filter(x=>x===val(cur)).length)/60:null;
  signal(state.ed+'，十类净申购估算 '+sg(sum(cur.slice(1)))+' 亿元；'+ix.filter(r=>r[1]>0).length+' 类净申购。最大净流入方向：'+(ix[0][1]>0?ix[0][0]+' '+sg(ix[0][1])+' 亿元':'无')+'。'+(ok(rank)?state.eg+'当日净额处在此前60日的 '+fmt(rank,1)+'% 分位。':'此前不足60日，不给历史分位。'));
- plot(state.eg+' · 资金轨迹','亿元',{xAxis:dateAxis(plotRows.map(r=>r[0])),yAxis:[axis('单日'),{...axis('累计'),splitLine:{show:false}}],series:[bar('单日净申赎',vs),line('区间累计',vs.map(v=>total+=v),colors[1],{yAxisIndex:1})]},'实际覆盖 '+plotRows.length+' 个观测日；不足所选窗口时只画现有数据，整期累计留空。');
- table('十类宽基对照',['跟踪指数','当日（亿）','近一周（亿）','近一月（亿）','近一年（亿）','已收录累计（亿）'],ix,['','sign','sign','sign','sign']);
-const heat=series.slice(-20),cells=[];
- for(let j=0;j<D.categories.length;j++){
-   const mx=Math.max(...heat.map(r=>Math.abs(r[j+1])),0.01);
-   heat.forEach((r,x)=>cells.push([x,j,+(r[j+1]/mx).toFixed(4),r[j+1]]));
- }
- const hm=plot('十类宽基 · 近20日申赎热图','各指数独立色阶',{
-   tooltip:{trigger:'item',confine:true,renderMode:'richText',formatter:p=>heat[p.value[0]][0]+' · '+D.categories[p.value[1]]+'\n净申赎 '+sg(p.value[3])+' 亿元'},
-   grid:{left:5,right:12,top:14,bottom:35,containLabel:true},xAxis:dateAxis(heat.map(r=>r[0])),yAxis:{type:'category',data:D.categories,axisLabel:{fontSize:11}},
-   visualMap:{show:false,min:-1,max:1,dimension:2,inRange:{color:['#258769','#f3f4f1','#c9534c']}},
-   series:[{type:'heatmap',data:cells,itemStyle:{borderColor:'#ffffff',borderWidth:1}}]
- },'同一方向内，红色越深代表净申购越大，绿色代表净赎回。不同指数的颜色不能直接比较金额。',310);
- hm.on('click',p=>{state.ed=heat[p.value[0]][0];state.eg=D.categories[p.value[1]];render();root.scrollIntoView({block:'start'})});
+ plot(state.eg+' · 资金轨迹','亿元',{xAxis:dateAxis(plotDays),yAxis:[axis('单日'),{...axis('累计'),splitLine:{show:false}}],series:[bar('单日净申赎',vs),line('区间累计',vs.map(v=>total=ok(v)&&ok(total)?total+v:null),colors[1],{yAxisIndex:1})]},'已核验 '+vs.filter(ok).length+' / '+plotDays.length+' 个交易日；缺少日值不补零。');
+ table('十类宽基对照',['跟踪指数','当日（亿）','近一周（亿）','近一月（亿）','近一年（亿）',D.net[0][0]+' 起累计（亿）'],ix,['','sign','sign','sign','sign','sign']);
+ signal('截至 '+state.ed+'，周、月、年分别为最近 5、20、250 个交易日。按现有篮子回溯，仅计前一交易日已上市的基金，不含首发份额。');
+ etfHeat(cal.slice(-20).map(d=>idx.get(d)??[d,...D.categories.map(()=>null)]));
  if(local){const entries=Object.entries(D.perFund[state.ed]).filter(([k])=>i<0||D.holdings[k][1]===state.eg).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));table('基金申赎明细',['代码','基金','跟踪方向','估算净申赎（亿）','前一交易日','前日份额（亿份）','折算比例','当日份额（亿份）','当日单位净值'],entries.map(([k,v])=>[k,...D.holdings[k],v,...D.inputs[state.ed][k]]),['','','','sign','','fine','fine','fine','fine'])}
 }
 function minuteRefresh(parent,stamp){
