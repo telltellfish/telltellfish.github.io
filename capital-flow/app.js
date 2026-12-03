@@ -196,9 +196,16 @@ function relayView(mode){
    if(closed||controller||document.hidden)return;
    controller=new AbortController();const timeout=setTimeout(()=>controller?.abort(),10000);check.disabled=true;
    try{
-     const name=demo?'demo':'minute',u='https://raw.githubusercontent.com/telltellfish/telltellfish.github.io/refs/heads/codex/etf-minute/'+name+'.json';
-     const r=await fetch(u+'?t='+Date.now(),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
-     if(!r.ok)throw Error();const x=await r.json();if(closed)return;if(!validate(x))throw Error();
+     const base='https://raw.githubusercontent.com/telltellfish/telltellfish.github.io/refs/heads/codex/etf-minute/';
+     const ready=new Date(Date.now()-85000).toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}),day=ready.slice(0,10);
+     const urls=demo?['demo.json']:clock.filter(t=>t<=ready.slice(11,16)).slice(-3).reverse().map(t=>'slots/'+day.replaceAll('-','')+'/'+t.replace(':','')+'.json').concat('minute.json');
+     let x;
+     for(const path of urls){
+       const r=await fetch(base+path+'?t='+Date.now(),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+       if(r.status===404)continue;if(!r.ok)throw Error();x=await r.json();if(!validate(x))throw Error();
+       if(path.startsWith('slots/')&&path!=='slots/'+x.day.replaceAll('-','')+'/'+x.times.at(-1).replace(':','')+'.json')throw Error();break;
+     }
+     if(closed)return;if(!x)throw Error();
      const t=x.day+' '+x.times.at(-1);if(lastSeen&&t<lastSeen)throw Error();
      if(t!==lastSeen){fallback=false;draw(x,demo?'模拟测试':t);lastSeen=t}
      const now=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}),hm=now.slice(11,16),end=x.times.at(-1);
