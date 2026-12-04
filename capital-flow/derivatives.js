@@ -20,7 +20,9 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
  }
  function overview(day){
    const book=books[day],r=ranked(book?.f||{}),order=['MO','IO','HO'].filter(p=>ok(book?.research?.[p]?.iv30)).sort((a,b)=>book.research[b].iv30-book.research[a].iv30);
-   return {seats:book?seatText(r)+'完整双榜覆盖 '+r.cover+' 个挂牌合约。':'当日无已核验席位榜。',
+   const ps=Object.values(D.futuresPositions?.[day]||{}),changes=ps.map(g=>g.dayChange);
+   const breadth=changes.length===4&&changes.every(ok)?'四个品种中 '+changes.filter(v=>v>0).length+' 个增仓、'+changes.filter(v=>v<0).length+' 个减仓。':'';
+   return {seats:book?breadth+seatText(r)+'完整双榜覆盖 '+r.cover+' 个挂牌合约。':'当日无已核验席位榜。',
      options:pricingSummary(day,order)}
  }
  function pricingSummary(day,order){
@@ -43,6 +45,37 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
    else signal('下一步验证｜60天平值定价缺失，不判断风险是否集中在近端；继续看同口径平值隐波与认沽偏度是否同步上升。');
  }
  function dateControl(){return select('derDay','观察日',dates.slice().reverse(),dates.at(-1))}
+ const products=['IM','IC','IF','IH'], num=(x,unit,signed=false)=>ok(x)?(signed?sg(x):fmt(x))+unit:'暂无';
+ function priceState(px,ch){
+   if(!ok(px)||!ok(ch))return '缺同合约对照';
+   if(!px||!ch)return '价格或持仓持平';
+   return (px>0?'价升':'价跌')+(ch>0?'增仓':'减仓');
+ }
+ function positionReadout(x,ch,g,p){
+   const tag=priceState(x.pricePct,ch),b=x.basis5,v=g.iv5;
+   const price=({'价升减仓':'价格上涨而未平仓合约减少，与空头回补相容，但不能确认由空头发起。',
+     '价跌减仓':'价格下跌而存量敞口收缩，与多头离场相容，但不能据此断定主动抛售。',
+     '价升增仓':'上涨伴随未平仓合约增加，新增风险敞口参与了上涨，不等于新增仓位全是看多。',
+     '价跌增仓':'下跌伴随新仓增加，与方向性做空或套保需求均相容，无法区分两者。'})[tag]||'缺少明确的量价方向，不推断哪侧主导。';
+   let label='信号未同向';
+   if(!ok(b)||!ok(v))label='联读证据不全';
+   else if(ch<0&&v<0)label=b>0?'基差走强，隐波回落':b<0?'基差走弱，但波动降温':'基差持平，隐波回落';
+   else if(ch!==0&&b<0&&v>0)label='基差走弱，波动定价升温';
+   else if(ch>0&&b>0&&v<0)label='期货相对走强，波动降温';
+   const vol=p==='IC'?'中证500无同标的中金所指数期权，本项不做代理。':!ok(v)?'缺少相隔5个交易日的同标的隐波，不判断波动走势。':
+     '同标的30天平值隐波为 '+pct(g.iv30)+'，5日变化 '+sg(v)+' 个百分点。';
+   return {tag,label,body:price+(ok(b)?'同合约5日基差'+(b>0?'走强':b<0?'走弱':'持平')+'（'+sg(b)+' 点）。':'同合约5日基差不可比。')+vol};
+ }
+ function productStrip(day,selected){
+   const group=document.createElement('div');group.className='position-strip';group.setAttribute('aria-label','四指数持仓对照');
+   for(const p of products){
+     const g=D.futuresPositions[day][p],b=document.createElement('button');
+     b.type='button';b.setAttribute('aria-pressed',String(p===selected));b.title='查看'+names[p]+'逐合约分析';
+     b.innerHTML='<small>'+esc(p)+' · '+esc(names[p])+'</small><strong>'+num(g.oi/10000,' 万手')+'</strong><span>总持仓日变 '+num(g.dayChange,' 手',true)+'</span>';
+     b.onclick=()=>{const ctl=root.querySelector('[data-key=seatProd]');ctl.value=p;ctl.dispatchEvent(new Event('change',{bubbles:true}));root.querySelector('[data-key=seatProd]')?.focus()};group.append(b);
+   }
+   root.append(group);
+ }
  function seats(){
    if(!dates.length){head('期指持仓','暂无经过核验的交易所日表。');return}
    let ctrl=dateControl()+select('seatProd','标的指数',['IM','IC','IF','IH'].map(opt),'IM');
@@ -50,10 +83,28 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
    ctrl+=select('seatMonth','合约范围',[['all','全部挂牌月'],...months.map(m=>[m,m])],'all');
    head('期指持仓','中金所股指期货 · 挂牌合约与前20名会员榜',ctrl);
    const filter=state.seatMonth==='all'?p:state.seatMonth,ks=codes(book,filter),r=ranked(book,filter),ds=dates.filter(d=>d<=day).slice(-20),rs=ds.map(d=>ranked(books[d].f,filter));
+   const g=D.futuresPositions[day][p],focus=state.seatMonth==='all'?months[0]:filter,x=g.contracts[focus],ch=book[focus][2];
+   productStrip(day,p);
+   const read=positionReadout(x,ch,g,p);
+   const panel=document.createElement('section');panel.className='position-reading';
+   panel.innerHTML='<small>'+esc(names[p]+' · '+focus+(state.seatMonth==='all'?'（近月）':'')+' · '+day)+'</small><h3>'+esc(read.tag+'｜'+read.label)+'</h3><p>'+esc(read.body)+'</p>';root.append(panel);
+   statline([['所选合约持仓',num(book[focus][1],' 手'),focus+' · 日变 '+num(ch,' 手',true)],['20日变化强度',num(x.z20,' σ',true),'同合约此前 '+x.priorN+' / 20 日；标准差为零不计算'],['收盘基差',num(x.basis,' 点',true),'期货减现货；5日变化 '+num(x.basis5,' 点',true)],['合约价格日变',num(x.pricePct,'%',true),'同一合约收盘对收盘']]);
+   table('各挂牌月 · 价格与持仓',['合约','量价状态','持仓（手）','日变化（手）','价格日变（%）','持仓变化 Z20','基差（点）','5日基差变化（点）'],months.map(k=>{const y=g.contracts[k];return [k,priceState(y.pricePct,book[k][2]),book[k][1],book[k][2],y.pricePct,ok(y.z20)?y.z20:y.priorN<20?'仅 '+y.priorN+' / 20 日':'历史变化无波动',y.basis,y.basis5]}),['','','int','sign','sign','sign','sign','sign']);
+   if(ok(x.z20))signal(focus+' 今日持仓增减比此前20个交易日的日均增减'+(x.z20<0?'低 ':x.z20>0?'高 ':'相差 ')+fmt(Math.abs(x.z20))+' 个标准差；衡量变化是否异常，不是涨跌概率。');
+   const roll=g.rollCap==null?'近月不可比，不判断移仓。':g.rollCap>0?'近月减仓、较远合约 '+g.farAdds.join('、')+' 增仓；最多 '+fmt(g.rollCap,0)+' 手在数量上相互抵消，不是已确认的移仓量。':'未见近月减仓与同合约远月增仓同时出现。';
+   signal(names[p]+'全品种｜总持仓日变 '+num(g.dayChange,' 手',true)+'；跨日共有合约 '+num(g.matched,' 手',true)+'，新挂牌持仓 '+num(g.entered,' 手')+'，退出合约前日持仓 '+num(g.exited,' 手')+'。'+roll);
+   chart1('近20日 · 持仓日变化',filter,ds,[bar(state.seatMonth==='all'?'品种总持仓日变':focus+' 日变',ds.map(d=>state.seatMonth==='all'?D.futuresPositions[d][p].dayChange:books[d].f[focus]?.[2]??null),col[0])],'手','总持仓比较两日全部挂牌月；单月只看同一真实合约，上市前不记零。');
+   table('同交割阶段的历史基差 · '+focus,['历史范围','有效周期','当前基差（点）','同期均值（点）','当前减均值（点）'],[3,6,9].map(n=>{const [count,mean]=x.peers[n];return ['前'+n+'个交割周期',count+' / '+n,x.basis,mean,ok(mean)&&ok(x.basis)?x.basis-mean:null]}),['','','sign','sign','sign']);
+   const hist=ds.map(d=>D.futuresPositions[d][p].contracts[focus]);
+   chart1('当前合约基差与历史同期',focus,ds,[line('同合约收盘基差',hist.map(v=>v?.basis??null),col[0]),
+     line('过去6周期同期均值',hist.map(v=>v?.peers[6][1]??null),col[1],{lineStyle:{type:'dashed'}})],'点','每个日期仅采用当时可见的已完成周期；缺同期限样本时保留断点。');
+   signal('本期'+(ok(g.cycleDay)?'为上次近月退出后第 '+g.cycleDay+' 个交易日':'交割序号未核齐')+'。历史只取相同交易日序号、相同相对近月的月份间隔；至少两个有效周期才给均值。基差以点计，指数水平不同也会影响跨期比较。');
    signal(names[p]+' · '+seatText(r)+' 完整榜单 '+r.cover+' 个合约。');
    statline([['上榜多头增减',r.n?sg(r.l,0)+' 手':'暂无','当日持买单榜'],['上榜空头增减',r.n?sg(r.s,0)+' 手':'暂无','当日持卖单榜'],['多空增减差',r.n?sg(r.l-r.s,0)+' 手':'暂无','多头增减 − 空头增减'],['全合约持仓变化',sg(r.oi,0)+' 手','所选范围，不限上榜席位']]);
    chart1('谁在增仓，谁在减仓',filter,ds,[bar('多头增减',rs.map(x=>x.n?x.l:null),col[0]),bar('空头增减',rs.map(x=>x.n?x.s:null),col[1])],'手','取当日两侧各自前20名披露的日增减。榜单可换人，挂牌合约也会更替；缺榜留空。');
    table('挂牌合约与席位覆盖',['合约','成交量（手）','总持仓（手）','总持仓变化','前20多头','前20空头','多头增减','空头增减','多空增减差'],ks.map(k=>{const [v,o,ch,r]=book[k];return [k,v,o,ch,...(r?[...r,r[2]-r[3]]:[null,null,null,null,null])]}),['','int','int','sign','int','int','sign','sign','sign']);
+   if(r.n){const base=Math.abs(r.l)+Math.abs(r.s);
+     signal('完整双榜内：多头变动占 '+pct(base?100*Math.abs(r.l)/base:null)+'，空头变动占 '+pct(base?100*Math.abs(r.s)/base:null)+'；多空增减差占比 '+num(base?100*(r.l-r.s)/base:null,'%',true)+'。分母为两侧汇总增减的绝对值之和；两侧都不动则不算，不是全市场开平仓贡献率。');}
    signal('每张期货合约同时有多方和空方。两侧榜单分别排名；跨合约合计按手数而非按名义本金，不代表全市场净持仓或新增资金。');
    root.insertAdjacentHTML('beforeend','<p><a href="#basis">查看逐合约基差与贴水收敛测算 →</a></p>');
  }
