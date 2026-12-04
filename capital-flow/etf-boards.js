@@ -260,10 +260,18 @@
     function rescue(){
       const ev=data.stability||[];if(!ev.length){note('暂无已核验事件。');return}
       const selected=select('rescueDate','事件日',ev.map(r=>r.day)),e=ev.find(r=>r.day===selected),label=el('p',e.kind+' · '+e.title+'　',body,'etfb-note'),a=el('a','核对公开来源',label);
-      a.href=e.url;a.target='_blank';a.rel='noreferrer';const n=Math.max(0,...Object.values(e.paths).map(p=>p.length)),offsets=Array.from({length:n},(_,i)=>i-20),ds=offsets.map(x=>'T'+(x>0?'+':'')+x);
-      if(n<81)note('可核验行情截至 '+(e.through||data.asof)+'；尚未发生的后续交易日不估填。');
-      chart('公告或措施前后 · 相对T−1收盘',Object.keys(e.paths).length?ds:[],Object.entries(e.paths).map(([k,v])=>[k,v]),['%']);
-      table('跨事件对照 · 沪深300相对T−1收盘',['事件日','事实','T日(%)','T+5(%)','T+20(%)','T+60(%)'],ev.map(r=>[r.day,r.title,...[20,25,40,80].map(i=>r.paths['沪深300']?.[i])]));
+      a.href=e.url;a.target='_blank';a.rel='noreferrer';if(e.fact)note(e.fact);
+      const offset=n=>n===0?'T日':'T'+(n>0?'+':'')+n;
+      const index=select('rescueIndex','对照指数',['沪深300','上证综指'],'沪深300'),ends=[0,5,20,60];
+      const series=e.paths[index],last=e.dates.length-21;
+      note(e.through+' 收盘（'+offset(last)+'）：'+index+'较事件前收盘 '+format(series.at(-1))+'%。');
+      chart('公告或措施前后 · 相对T−1收盘',e.dates.map((d,i)=>offset(i-20)+' · '+d),Object.entries(e.paths).map(([k,v])=>[k,v]),['%']);
+      const future=(r,k)=>r.through===data.asof&&20+k>=r.dates.length;
+      const pending=ev.reduce((s,r)=>s+ends.filter(k=>future(r,k)).length,0);
+      note('截至 '+data.asof+' 收盘 · '+ev.length+' 个事件 · '+(ev.length*ends.length-pending)+' 个已到观察日，'+pending+' 个观察日尚未到达。');
+      table('跨事件对照 · '+index+'相对T−1收盘',['事件日','事件','观察至','截至该日(%)',...ends.map(k=>offset(k)+'(%)')],
+        ev.slice().reverse().map(r=>[r.day,r.title,r.through+'（'+offset(r.dates.length-21)+'）',r.paths[index].at(-1),
+          ...ends.map(k=>Number.isFinite(r.paths[index][20+k])?r.paths[index][20+k]:future(r,k)?'未到期 · 还差'+(20+k-r.dates.length+1)+'个交易日':'行情待核验')]));
       note('T为所列事件交易日，0%基准为前一交易日收盘。事件可能盘后公布，T日涨跌不视为公告反应。这是同期行情回看，不估计政策的因果效果，也不从ETF成交推断买方。');
     }
     const views={minute:intraday,signals,daily,fundMargin,theme,margin,pledge,private:privateFunds,cost,rescue};
