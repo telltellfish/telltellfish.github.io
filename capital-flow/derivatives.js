@@ -212,5 +212,46 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
    if(opts.some(p=>ok(book.research?.[p]?.iv30)))chart1('指数期权 · 未来30天波动定价',day,ds,opts.map((p,i)=>line(names[p],ds.map(d=>books[d]?.research?.[p]?.iv30??null),col[i],{showSymbol:true,symbolSize:3})),'年化 %','隐波是从期权价格反推的波动幅度。曲线同为30天期限，按年化单位比较；例如年化20%，折成30天约5.73%的一个标准差，并非预期上涨5.73%。');
    else signal('指数期权：'+day+' 缺少可比的固定30天定价。')
  }
- return {title,overview,overviewCharts,seats,options};
+ function vix(){
+   const breadth=D.vixBreadth||[],raw=D.vixCloses,series=raw?.series||{},entries=Object.entries(series);
+   if(!breadth.length){head('波动率指数 · VIX','尚无可比的境内收盘记录。');return}
+   const views=[['breadth','境内升降广度'],...(entries.length?[['ETF','ETF 期权'],['股指','股指期权'],['海外','海外对照']]:[])];
+   let ctl=select('vixGroup','观察范围',views,entries.length?'ETF':'breadth');
+   const group=state.vixGroup,subset=entries.filter(([,s])=>s.group===group);
+   if(subset.length)ctl+=select('vixSeries','观察标的',subset.map(([k,s])=>[k,s.name]),subset[0][0]);
+   ctl+=select('vixWindow','图表区间',[['5','近一周 · 5期'],['20','近一月 · 20期'],['250','近一年 · 250期'],['all','全部记录']],'20');
+   const tail=a=>state.vixWindow==='all'?a:a.slice(-Number(state.vixWindow));
+   head('波动率指数 · VIX','期权市场为波动开出的价格，不是买卖金额。',ctl);
+   if(group==='breadth'){
+     const [day,etf,idx]=breadth.at(-1);
+     const summary=(x,n)=>x?x[0]+' 升 / '+x[1]+' 降':'暂无';
+     const note=(x,n)=>x?'可比 '+x[2]+'/'+n+' 类；持平 '+(x[2]-x[0]-x[1])+' 类':'无可比收盘';
+     statline([['宽基 ETF 期权',summary(etf),note(etf,6)],['股指期权',summary(idx),note(idx,3)],['观察日期',day,'按境内交易日对齐']]);
+     if(etf?.[2]===6&&idx?.[2]===3){
+       const unanimous=(i)=>etf[i]===6&&idx[i]===3;
+       signal(unanimous(1)?'六类 ETF 和三个股指的波动定价全部回落：降温覆盖主要风格，不只是某只 ETF 的变化。这并不意味着市场会上涨。':unanimous(0)?'六类 ETF 和三个股指的波动定价全部抬升：更大的波动正在被普遍定价。是否偏向下行，还要看认沽相对认购的价格。':'各类期权的升降并不一致；先区分是局部风格变化，还是多数标的一起重新定价。');
+     }
+     const rows=tail(breadth);
+     chart1('有多少类标的在为波动加价？',day,rows.map(r=>r[0]),[[1,6,'ETF · 六类宽基'],[2,3,'股指 · 三个指数']].map(([j,n,s],i)=>line(s,rows.map(r=>r[j]?.[2]===n?r[j][0]/n*100:null),col[i],{showSymbol:true})),'升温占比 %','较上一交易日上升的类别占比，仅在该组样本齐全时绘图。沪深300、中证500和科创50各选一只固定 ETF，不因同标的有两只产品而多算一票。');
+     table('每日升降记录',['境内收盘日','ETF 升 / 降','ETF 可比 / 应有','股指升 / 降','股指可比 / 应有'],rows.slice().reverse().map(([d,e,i])=>[d,summary(e),(e?.[2]||0)+'/6',summary(i),(i?.[2]||0)+'/3']));
+   }else{
+     const selected=series[state.vixSeries],pts=selected.points;
+     if(!pts.length){signal('这条序列还没有通过核验的收盘值。');return}
+     function metrics(s){
+       const last=s.points.at(-1);if(!last)return {};
+       const [day,value]=last,map=new Map(s.points),ds=s.group==='海外'?s.points.map(r=>r[0]):raw.calendar.filter(d=>d<=day);
+       const change=n=>ok(map.get(ds.at(-1-n)))?value-map.get(ds.at(-1-n)):null;
+       const prior=ds.slice(-251,-1).map(d=>map.get(d));
+       const rank=prior.length===250&&prior.every(ok)?100*(prior.filter(v=>v<value).length+prior.filter(v=>v===value).length/2)/250:null;
+       return {day,value,ds,map,d1:change(1),d5:change(5),d20:change(20),rank};
+     }
+     const m=metrics(selected),ds=tail(m.ds);
+     statline([['收盘 · '+selected.name,num(m.value,' 点'),m.day],['较上一期',num(m.d1,' 点',true),'同一序列点位差'],['近五期变化',num(m.d5,' 点',true),'不累加波动率'],['近一年分位',pct(m.rank),'与此前250期比较，同值取中位']]);
+     if(ok(m.rank)&&ok(m.d1))signal('这条序列比上一期'+(m.d1<0?'回落 '+fmt(-m.d1)+' 点':m.d1>0?'抬升 '+fmt(m.d1)+' 点':'持平')+'，在自身此前一年处于第 '+fmt(m.rank)+' 百分位。日变化看升温或降温，分位看贵贱的历史位置；两者可以方向相反。');
+     chart1(selected.name+' · 波动率收盘',state.vixSeries,ds,[line('收盘',ds.map(d=>m.map.get(d)??null),col[0],{showSymbol:ds.length<=20})],'指数点','iFinD 日行情；境内按交易日留缺，境外按各自市场返回的观察日展示，不与 A 股同日收盘作因果比较。',true);
+     table('同组序列对照',['标的','iFinD 代码','观察日','收盘（点）','单期变化','五期变化','二十期变化','250期分位（%）'],subset.map(([k,s])=>{const v=metrics(s);return [s.name,k,v.day,v.value,v.d1,v.d5,v.d20,v.rank]}),['','','','','sign','sign','sign','percentile']);
+   }
+   signal('怎么看｜指数上升意味着期权市场为波动给出更高定价，不直接等于看跌或资金流出。与「指数期权」的自算30天平值隐波分开；境内各条以 iFinD 命名为准，不假定全部采用美国 VIX 的期限和公式。');
+ }
+ return {title,overview,overviewCharts,seats,options,vix};
 };
