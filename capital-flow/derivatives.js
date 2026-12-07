@@ -76,6 +76,23 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
    }
    root.append(group);
  }
+ function positionEvidence(day,p,focus,x,ch,g){
+   const op={IM:'MO',IF:'IO',IH:'HO'}[p],prev=calendar.filter(d=>d<day).at(-1);
+   const opt=books[day]?.research?.[op],old=books[prev]?.research?.[op],diff=(a,b)=>ok(a)&&ok(b)?a-b:null;
+   const iv=diff(opt?.iv30,old?.iv30),sk=diff(opt?.skew,old?.skew),wing=diff(opt?.p25,opt?.iv30);
+   const c=window.ETF_BOARDS_DATA?.subscriptionCost,j=c?.categories.indexOf(names[p])??-1,obs=j<0?null:c.history.filter(r=>r[0]<=day).at(-1);
+   const [cost,value]=obs?.[j+1]||[],gap=cost>0&&value>0?(value/cost-1)*100:null;
+   const [cycles,avg]=x.peers[6],other=diff(g.dayChange,ch);
+   const details=[
+     ['持仓',focus+' 价格 '+num(x.pricePct,'%',true)+'，持仓变化 '+num(ch,' 手',true)+'；全品种 '+num(g.dayChange,' 手',true)+'，扣除所选合约后的净变化 '+num(other,' 手',true)+'（含合约进出）。'],
+     ['基差','收盘 '+num(x.basis,' 点',true)+'；同合约近5日变化 '+num(x.basis5,' 点',true)+'。较同交割阶段均值 '+num(diff(x.basis,avg),' 点',true)+'（'+cycles+' 个可比周期）。'],
+     ['期权',op?'同标的30天平值隐波 '+pct(opt?.iv30)+'，较上个交易日 '+num(iv,' 点',true)+'；25Δ认沽减认购 '+num(opt?.skew,' 点',true)+'（日变 '+num(sk,' 点',true)+'），认沽翼比平值 '+num(wing,' 点',true)+'。按结算价计算，非盘中 IVX。':'无同标的中金所指数期权，不以中证1000替代。'],
+     ['ETF 成本',ok(gap)?obs[0]+' 收盘，观察期新增 ETF 份额的净值市值较留存成本 '+num(gap,'%',true)+'。这是申赎批次估算，不是投资者持仓成本。':'无可比的留存份额，不估算。']
+   ];
+   const basis=ok(x.basis5)&&ok(x.basis)?(x.basis5>0&&x.basis<0?'贴水仍在，但期货相对现货已走强':x.basis5<0?'期货相对现货较五日前走弱':x.basis5>0?'期货相对现货较五日前走强':'基差与五日前持平'):'缺基差对照';
+   const risk=ok(iv)&&ok(sk)?iv>0&&sk>0?'隐波和认沽偏度均上升，下行保护相对更贵':iv<0&&sk<0?'隐波和认沽偏度均回落，保护定价降温':'波动定价与下行保护没有同步升温':'期权证据不足以确认风险是否缓和';
+   return {details,judgment:priceState(x.pricePct,ch)+'；'+basis+'；'+risk+'。'+(ok(x.basis)&&x.basis<0?'下一步看贴水是否继续收窄，并与同标的保护定价交叉确认。':'下一步看基差变化能否持续，不以单日增减仓判断多空胜负。')};
+ }
  function seats(){
    if(!dates.length){head('期指持仓','暂无经过核验的交易所日表。');return}
    let ctrl=dateControl()+select('seatProd','标的指数',['IM','IC','IF','IH'].map(opt),'IM');
@@ -87,7 +104,8 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
    productStrip(day,p);
    const read=positionReadout(x,ch,g,p);
    const panel=document.createElement('section');panel.className='position-reading';
-   panel.innerHTML='<small>'+esc(names[p]+' · '+focus+(state.seatMonth==='all'?'（近月）':'')+' · '+day)+'</small><h3>'+esc(read.tag+'｜'+read.label)+'</h3><p>'+esc(read.body)+'</p>';root.append(panel);
+   const ev=positionEvidence(day,p,focus,x,ch,g);
+   panel.innerHTML='<small>'+esc(names[p]+' · '+focus+(state.seatMonth==='all'?'（近月）':'')+' · '+day+' 收盘')+'</small><h3>'+esc(read.tag+'｜'+read.label)+'</h3><p>'+esc(read.body)+'</p><dl class="position-facts">'+ev.details.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><p><strong>综合研判　</strong>'+esc(ev.judgment)+'</p>';root.append(panel);
    statline([['所选合约持仓',num(book[focus][1],' 手'),focus+' · 日变 '+num(ch,' 手',true)],['20日变化强度',num(x.z20,' σ',true),'同合约此前 '+x.priorN+' / 20 日；标准差为零不计算'],['收盘基差',num(x.basis,' 点',true),'期货减现货；5日变化 '+num(x.basis5,' 点',true)],['合约价格日变',num(x.pricePct,'%',true),'同一合约收盘对收盘']]);
    table('各挂牌月 · 价格与持仓',['合约','量价状态','持仓（手）','日变化（手）','价格日变（%）','持仓变化 Z20','基差（点）','5日基差变化（点）'],months.map(k=>{const y=g.contracts[k];return [k,priceState(y.pricePct,book[k][2]),book[k][1],book[k][2],y.pricePct,ok(y.z20)?y.z20:y.priorN<20?'仅 '+y.priorN+' / 20 日':'历史变化无波动',y.basis,y.basis5]}),['','','int','sign','sign','sign','sign','sign']);
    if(ok(x.z20))signal(focus+' 今日持仓增减比此前20个交易日的日均增减'+(x.z20<0?'低 ':x.z20>0?'高 ':'相差 ')+fmt(Math.abs(x.z20))+' 个标准差；衡量变化是否异常，不是涨跌概率。');

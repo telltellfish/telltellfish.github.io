@@ -60,12 +60,15 @@ function overview(){
  head('资金总览','同一交易日的资金流向、持仓变化与波动定价。',select('od','对照日期',days.slice().reverse(),last(days)));
  const d=state.od,ds=R.calendar.filter(s=>s<=d).slice(-20),prev=ds.at(-2),mg=fin.get(d),pm=fin.get(prev),row=etfs.get(d),total=r=>r?sum(r.slice(1)):null,net=total(row),mf=D.mainFlow[d];
  const dirs=row?D.categories.map((g,i)=>[g,row[i+1]]).sort((a,b)=>b[1]-a[1]):[],pos=dirs.filter(r=>r[1]>0).length;
- const title=ok(mg)&&row?desk.title(net,mg,pm,total(etfs.get(prev)),pos,dirs.length):'部分资金数据尚未披露';
+ const partial=[ok(mg)?'融资'+(mg>0?'净买入':mg<0?'净偿还':'净额持平'):null,row?'宽基 ETF '+(net>0?'净申购':net<0?'净赎回':'申赎持平'):null,ok(mf?.net)?'主力订单'+(mf.net>0?'净流入':mf.net<0?'净流出':'净额持平'):null].filter(Boolean);
+ const title=ok(mg)&&row?desk.title(net,mg,pm,total(etfs.get(prev)),pos,dirs.length):partial.join('，')||'当日三项资金数据均待核验';
+ const coverage=(label,has,valid)=>{const prior=valid.filter(t=>t<=d).sort().at(-1);return label+'：'+(has?d+' 已核验':prior?'当日待核验（最近 '+prior+'）':'截至所选日无已核验值')};
  const intro=document.createElement('div');intro.className='briefing overview-lead';
  intro.innerHTML='<div class="brief-main"><div class="brief-label">'+esc(d)+' · 收盘判断</div><h3>'+esc(title)+'</h3></div>';
  const main=intro.firstChild,p=document.createElement('p');p.textContent=mf&&ok(mg)&&mf.net*mg<0?'融资净额与主力订单流方向相反，不能据此判断资金全面回流。':'申赎、融资和主力订单流各有口径，不合计为市场净流入。';main.append(p);
+ const cov=document.createElement('p');cov.className='note';cov.textContent=[coverage('融资',ok(mg),[...fin].filter(x=>ok(x[1])).map(x=>x[0])),coverage('ETF 申赎',!!row,[...etfs.keys()]),coverage('主力订单流',ok(mf?.net),keys(D.mainFlow).filter(t=>ok(D.mainFlow[t].net)))].join('　|　');main.append(cov);
  const cross=document.createElement('a');cross.href='#cross';cross.textContent='同日盘面与温度 →';cross.onclick=()=>{state.cd=d};main.append(cross);root.append(intro);
- const conclusions={...desk.overview(d),margin:ok(mg)?'沪深京融资净买入 '+sg(mg)+' 亿元'+(ok(pm)?'，上日 '+sg(pm)+' 亿元。':'。'):'当日融资尚未披露。',
+ const conclusions={...desk.overview(d),margin:ok(mg)?'沪深京融资净买入 '+sg(mg)+' 亿元'+(ok(pm)?'，上日 '+sg(pm)+' 亿元。':'。'):'当日融资未通过本站核验，不代入上一日数值。',
    etf:row?'十类宽基合计净申赎 '+sg(net)+' 亿元，'+pos+' / '+dirs.length+' 类净申购。':'当日固定篮子申赎未齐。',
    mainFlow:mf?'逐股净额 '+sg(mf.net)+' 亿元，'+mf.positive+' / '+mf.n+' 只净流入。最高行业：'+Object.entries(mf.groups).sort((a,b)=>b[1][0]-a[1][0])[0][0]+'。':'尚无同日逐股核验结果。'};
  const evidence={
@@ -189,14 +192,17 @@ function relayView(mode){
    '<button type="button" id="relay-check">立即刷新</button><button type="button" id="relay-pause" aria-pressed="false">暂停自动刷新</button>');
  const ret=document.createElement('a');ret.className='evidence-more';ret.href='index.html?minuteView=close#minute';ret.textContent='查看已核验收盘回放';root.append(ret);
  const stamp=document.createElement('p');stamp.className='reader-note';stamp.setAttribute('role','status');root.append(stamp);
- const first=plot('分钟成交与指数涨跌',title,{xAxis:dateAxis(clock),yAxis:[axis('亿元'),axis('%')],series:[]});
+ const first=plot('分钟成交与指数涨跌',title,{xAxis:{...dateAxis(clock),axisLabel:{interval:ETFBoards.clockTick,hideOverlap:true}},yAxis:[axis('亿元'),axis('%')],series:[]});
+ const minuteNote=document.createElement('p');minuteNote.className='note';first.getDom().parentElement.append(minuteNote);
  const second=plot('20只 ETF 当日分钟累计成交额',title,{xAxis:dateAxis(clock),yAxis:axis('亿元'),series:[]});
  let lastSeen=null,paused=false,closed=false,controller=null,fallback=false;
  const check=$('#relay-check'),pause=$('#relay-pause');
  function draw(x,label){
    let sum=0;
    for(const c of [first,second])c.getDom().parentElement.querySelector('.pill').textContent=label;
-   first.setOption({series:[bar('分钟成交额',x.amount,colors[1]),line(demo&&!fallback?'模拟指数':'中证1000较昨收',x.pct,colors[2],{yAxisIndex:1})]},{replaceMerge:['series']});
+   const ws=ETFBoards.minuteLens(clock.slice(0,x.amount.length),x.amount,x.pct);
+   first.setOption({series:[{...bar('分钟成交额',x.amount,colors[1]),markArea:ETFBoards.windowMarks(ws)},line(demo&&!fallback?'模拟指数':'中证1000较昨收',x.pct,colors[2],{yAxisIndex:1})]},{replaceMerge:['series']});
+   minuteNote.textContent=minuteEvidence(clock,x.amount,x.pct,ws);
    const curves=[line('累计成交额',x.amount.map(v=>sum+=v),'#dc7125')];if(x.mean)curves.push(line('近20日同刻均值',x.mean,'#273e5a'));
    second.setOption({series:curves},{replaceMerge:['series']});
  }
@@ -241,6 +247,7 @@ function relayView(mode){
  disposeMinuteRelay=()=>{closed=true;clearInterval(id);controller?.abort();document.removeEventListener('visibilitychange',refresh)};
  stamp.textContent='正在读取'+title+'…';poll();
 }
+function minuteEvidence(clock,amount,prices,ws){const i=clock.indexOf('13:30');return [ok(amount[i])?'13:30 · 所选样本成交 '+fmt(amount[i])+' 亿元；指数较昨收 '+(ok(prices[i])?sg(prices[i])+'%':'暂无')+'。':'',ETFBoards.windowText(ws),'11:30 后接 13:01；成交不等于净流入。'].filter(Boolean).join(' ')}
 function minute(){const q=new URLSearchParams(location.search),trial=q.get('minuteTrial');
  const iso=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}),hm=iso.slice(11,16),wd=new Date(iso.slice(0,10)+'T12:00:00Z').getUTCDay();
  if(!local&&['demo','live'].includes(trial))return relayView(trial);
@@ -254,7 +261,8 @@ function minute(){const q=new URLSearchParams(location.search),trial=q.get('minu
  minuteRefresh(root,last(days)+' '+last(D.intraday[last(days)].times));
  const extract=(t)=>{const s=D.intraday[t];if(state.single==='all')return s.amount;if(state.single.startsWith('g:'))return s.groups[state.single.slice(2)]?.[1];return D.traces?.[t]?.[state.single]};
  const vs=extract(d);
- plot('分钟成交与指数涨跌',d,{xAxis:dateAxis(m.times),yAxis:[axis('亿元'),{...axis('%'),splitLine:{show:false}}],series:[bar('分钟成交额',vs,colors[1]),line(D.names[state.mi]+'较昨收',m.returns[state.mi],colors[2],{yAxisIndex:1})]},'横轴仅含交易分钟。成交额是双边交易活跃度，不代表净流入；缺少样本的分钟不补零。');
+ const indices=m.times.flatMap((t,i)=>t==='13:00'?[]:[i]),ticks=indices.map(i=>m.times[i]),amount=indices.map(i=>vs?.[i]),prices=indices.map(i=>m.returns[state.mi]?.[i]),ws=ETFBoards.minuteLens(ticks,amount,prices);
+ plot('分钟成交与指数涨跌',d,{xAxis:{...dateAxis(ticks),axisLabel:{interval:ETFBoards.clockTick,hideOverlap:true}},yAxis:[axis('亿元'),{...axis('%'),splitLine:{show:false}}],series:[{...bar('分钟成交额',amount,colors[1]),markArea:ETFBoards.windowMarks(ws)},line(D.names[state.mi]+'较昨收',prices,colors[2],{yAxisIndex:1})]},minuteEvidence(ticks,amount,prices,ws));
  let checkpoints;
  if(state.single==='all'){
    let acc=0;const ix=m.times.map((t,i)=>t==='13:00'&&(m.amount[i]==null||m.amount[i]===0)?-1:i).filter(i=>i!==-1);
@@ -263,7 +271,7 @@ function minute(){const q=new URLSearchParams(location.search),trial=q.get('minu
    const end=last(current),base=mean&&last(mean),series=[line(d===last(days)?'当日累计':'所选日累计',current,'#e07326')];if(mean)series.push(line('近20日同刻均值',mean,'#263f60',{lineStyle:{width:2,type:'dashed',color:'#263f60'}}));
    const cmp=!ok(end)?'所选日分钟不完整，完整累计留空。':mean?'截至 '+last(m.times)+'，累计 '+fmt(end)+' 亿元，较同刻均值 '+sg(end-base)+' 亿元'+(base>0?'（'+sg((end/base-1)*100)+'%）':'')+'。':'可比历史覆盖 '+(ref?.days??0)+'/20 个交易日，不以不足20日的样本估算。';
    const clock=ix.map(i=>m.times[i]);
-   checkpoints=['10:00','11:30','14:00','14:30','15:00'].filter(t=>clock.includes(t)).map(t=>{const j=clock.indexOf(t),v=current[j],b=mean?.[j],delta=ok(v)&&ok(b)?v-b:null;return [t,v,b??null,delta,ok(delta)&&b>0?delta/b*100:null]});
+   checkpoints=['10:00','11:30','13:30','14:00','14:30','15:00'].filter(t=>clock.includes(t)).map(t=>{const j=clock.indexOf(t),v=current[j],b=mean?.[j],delta=ok(v)&&ok(b)?v-b:null;return [t,v,b??null,delta,ok(delta)&&b>0?delta/b*100:null]});
    const prior=Object.entries(ref?.previous||{});for(const [i,[day,values]] of prior.entries())series.push(line(day.slice(5)+' 同期',values,i?'#3d908c':'#987fb1'));
    plot('20只 ETF 当日分钟累计成交额',d,{legend:{type:'scroll',top:0,left:0,selected:Object.fromEntries(prior.map(([day])=>[day.slice(5)+' 同期',false]))},xAxis:dateAxis(clock),yAxis:axis('亿元'),series},cmp+' 同一组20只基金'+(mean?'，基准期 '+ref.start+' 至 '+ref.end:'')+'；成交额不代表净流入。');
  }

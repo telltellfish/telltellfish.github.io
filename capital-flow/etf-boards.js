@@ -55,7 +55,7 @@
       const palette=['#1666ae','#ba502a','#188475','#916196','#89782c'];
       c.setOption({animation:false,color:palette,grid:{left:12,right:14,top:78,bottom:27,containLabel:true},
         legend:{type:'scroll',top:4,textStyle:{fontSize:11}},tooltip:{trigger:'axis',renderMode:'richText',confine:true,valueFormatter:v=>format(v)},
-        xAxis:{type:'category',data:x,axisLabel:{hideOverlap:true,fontSize:10}},
+        xAxis:{type:'category',data:x,axisLabel:{hideOverlap:true,fontSize:10,...(x[0]==='09:30'?{interval:clockTick}:{})}},
         yAxis:units.map((u,i)=>({type:'value',name:u,scale:!spec.some(s=>s[2]==='bar'&&(s[3]||0)===i),splitLine:{show:i===0,lineStyle:{color:'#e1e8ef'}},axisLabel:{fontSize:10}})),
         series:spec.map(([name,data,type,yAxisIndex,extra])=>({name,data,type:type||'line',yAxisIndex:yAxisIndex||0,showSymbol:x.length<9,barMaxWidth:30,connectNulls:false,...extra}))});
     }
@@ -79,10 +79,12 @@
       const comp=select('base','对照',[...(hasMean?['近20日同刻均值']:[]),'无',...others,'常态日均值','放量日均值'],hasMean?'近20日同刻均值':'无');
       const pool=replays.filter(v=>v.day<d&&(v.day===comp||v.regime+'日均值'===comp));
       const arr=mode==='累计'?prefix(m.amount):m.amount;
-      const s=[['20 只成交额',arr,'bar'],['上证综指较昨收',m.indexReturn,'line',1]];
+      const windows=minuteLens(data.clock,m.amount,m.indexReturn);
+      const s=[['20 只成交额',arr,'bar',0,{markArea:windowMarks(windows)}],['上证综指较昨收',m.indexReturn,'line',1]];
       if(pool.length){const mean=m.amount.map((_,i)=>pool.every(v=>Number.isFinite(v.amount[i]))?pool.reduce((a,v)=>a+v.amount[i],0)/pool.length:null);s.push([comp,mode==='累计'?prefix(mean):mean]);}
       if(comp==='近20日同刻均值'&&hasMean)s.push([comp,mode==='累计'?baseline.mean:baseline.mean.map((v,i)=>v-(baseline.mean[i-1]??0))]);
       chart(d+' · 成交与指数',data.clock,s,['亿元','%']);
+      const pm=data.clock.indexOf('13:30');if(Number.isFinite(m.amount[pm]))note('13:30 · 20只 ETF 成交 '+format(m.amount[pm])+' 亿元；上证综指较昨收 '+format(m.indexReturn?.[pm])+'%。'+windowText(windows));
       const cumulative=[['所选日累计',prefix(m.amount)]];
       if(hasMean)cumulative.push(['此前20日同篮子均值',baseline.mean]);
       for(const kind of ['放量日','常态日']){
@@ -286,5 +288,22 @@
     root.__boards=api;render();if(window.ResizeObserver){obs=new ResizeObserver(()=>charts.forEach(c=>c.resize()));obs.observe(root);}
     return api;
   }
-  window.ETFBoards=Object.freeze({mount,views:sections.map(([id])=>id),schema:'etf-boards/1'});
+  // Analyze observed, consecutive minutes only; a lunch break or missing value splits a window.
+  function minuteLens(times,amount,returns){
+    const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3)),windows=[];
+    for(let i=14;i<times.length;i++){
+      const j=i-14,a=amount.slice(j,i+1);
+      if(a.length!==15||!a.every(v=>Number.isFinite(v)&&v>=0)||times.slice(j,i+1).some((t,k)=>t==='13:00'||(k&&minutes(t)!==minutes(times[j+k-1])+1)))continue;
+      const delta=Number.isFinite(returns?.[i])&&Number.isFinite(returns?.[j])?returns[i]-returns[j]:null;
+      windows.push({start:times[j],end:times[i],value:a.reduce((s,x)=>s+x,0),delta});
+    }
+    if(!windows.length)return [];
+    const high=windows.reduce((a,b)=>a.value>=b.value?a:b),low=windows.reduce((a,b)=>a.value<=b.value?a:b);
+    if(high.value===low.value)return [];
+    return [{...high,label:'成交最集中',color:'rgba(214,128,49,.17)'},{...low,label:'成交最清淡',color:'rgba(73,112,181,.13)'}];
+  }
+  const clockTick=(n,t)=>innerWidth<600?['09:30','11:30','13:30','15:00'].includes(t):/:(00|30)$/.test(t);
+  function windowMarks(ws){return {silent:true,label:{show:false},data:ws.map(w=>[{name:w.label,xAxis:w.start,itemStyle:{color:w.color}},{xAxis:w.end}])};}
+  function windowText(ws){return ws.map(w=>w.label+' '+w.start+'–'+w.end+'：'+w.value.toFixed(2)+' 亿元'+(w.delta==null?'':'，指数区间首末涨幅差 '+(w.delta>0?'+':'')+w.delta.toFixed(2)+' 个百分点')).join('；')+(ws.length?'。按已观测的连续15分钟比较，不跨午休。':'');}
+  window.ETFBoards=Object.freeze({mount,views:sections.map(([id])=>id),schema:'etf-boards/1',minuteLens,clockTick,windowMarks,windowText});
 })();
