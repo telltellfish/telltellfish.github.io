@@ -1,5 +1,5 @@
 window.BOND_EQUITY_VALUE_DATA = {
-  "generatedAt": "2026-12-04T17:01:39+08:00",
+  "generatedAt": "2026-12-07T17:02:28+08:00",
   "source": "local-ifind-validated",
   "status": "ready",
   "basis": {
@@ -9,16 +9,16 @@ window.BOND_EQUITY_VALUE_DATA = {
     "score": "过去十年风险溢价分位，分位越高越偏牛"
   },
   "current": {
-    "tradeDate": "2026-12-04",
-    "allAPe": 21.1797,
-    "earningsYield": "4.72%",
-    "bondYield": "1.56%",
-    "fedPremium": "3.16%",
+    "tradeDate": "2026-12-07",
+    "allAPe": 21.0443,
+    "earningsYield": "4.75%",
+    "bondYield": "1.55%",
+    "fedPremium": "3.20%",
     "fedAverage": "2.69%",
-    "percentile": 69.19,
-    "rangeText": "2018-05-17~2026-12-04",
+    "percentile": 71.08,
+    "rangeText": "2018-05-17~2026-12-07",
     "desc": "同花顺全A风险溢价 = 1 / 同花顺全A市盈率 - 中国十年期国债收益率",
-    "tip": "同花顺全A PE 为 21.18，十年期国债收益率为 1.56%，风险溢价 3.16%，处于过去十年 69.19% 分位。分位越高，越偏牛。"
+    "tip": "同花顺全A PE 为 21.04，十年期国债收益率为 1.55%，风险溢价 3.20%，处于过去十年 71.08% 分位。分位越高，越偏牛。"
   },
   "rows": [
     {
@@ -14541,24 +14541,31 @@ window.BOND_EQUITY_VALUE_DATA = {
     },
     {
       "tradeDate": "2026-12-02",
-      "pe": 21.606053,
-      "earningsYield": 4.628332625121303,
+      "pe": 21.606055,
+      "earningsYield": 4.628332196692084,
       "bondYield": 1.5517,
-      "fedPremium": 3.0766326251213023
+      "fedPremium": 3.076632196692084
     },
     {
       "tradeDate": "2026-12-03",
-      "pe": 21.571939,
-      "earningsYield": 4.6356518994421405,
+      "pe": 21.571964,
+      "earningsYield": 4.635646527131233,
       "bondYield": 1.5463,
-      "fedPremium": 3.0893518994421405
+      "fedPremium": 3.0893465271312333
     },
     {
       "tradeDate": "2026-12-04",
-      "pe": 21.179723,
-      "earningsYield": 4.721497065849256,
+      "pe": 21.179739,
+      "earningsYield": 4.7214934990464235,
       "bondYield": 1.5587,
-      "fedPremium": 3.162797065849256
+      "fedPremium": 3.1627934990464235
+    },
+    {
+      "tradeDate": "2026-12-07",
+      "pe": 21.044272,
+      "earningsYield": 4.75188687924201,
+      "bondYield": 1.5533,
+      "fedPremium": 3.1985868792420096
     }
   ],
   "validationFailures": []
