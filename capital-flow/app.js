@@ -28,7 +28,7 @@ function plot(title,tag,opt,note='',height=0){const el=section(title,tag),ch=doc
 const chart=echarts.init(ch,null,{renderer:'canvas'});if(note){const p=document.createElement('p');p.className='note';p.textContent=note;el.append(p)}
 const base={animation:false,color:colors,textStyle:{fontFamily:'"Microsoft YaHei",sans-serif',color:'#32484e',fontSize:11},tooltip:{trigger:'axis',confine:true,renderMode:'richText',valueFormatter:v=>ok(v)?fmt(v):'暂无',axisPointer:{type:'cross'}},legend:{type:'scroll',top:0,left:0,itemWidth:14,textStyle:{fontSize:11}},grid:{left:12,right:18,top:60,bottom:26,containLabel:true},aria:{enabled:true}};
 chart.setOption(Object.assign(base,opt));charts.push(chart);return chart}
-const dateAxis=(x)=>({type:'category',data:x,axisLabel:{hideOverlap:true,formatter:v=>/^\d{4}-/.test(v)?v.slice(5):v},axisLine:{lineStyle:{color:'#becbc9'}},axisTick:{show:false}});
+const dateAxis=(x)=>({type:'category',data:x,axisLabel:x[0]==='09:30'?ETFBoards.minuteLabels:{hideOverlap:true,formatter:v=>/^\d{4}-/.test(v)?v.slice(5):v},axisLine:{lineStyle:{color:'#becbc9'}},axisTick:{show:false}});
 const axis=(name,scale=false)=>({type:'value',scale,name,nameTextStyle:{fontSize:10},axisLabel:{color:'#577071',hideOverlap:true},splitLine:{lineStyle:{color:'#e5eceb'}}});
 const line=(name,data,color=colors[0],extra={})=>({name,type:'line',data,lineStyle:{width:2,color},itemStyle:{color},symbolSize:4,showSymbol:false,connectNulls:false,...extra});
 const bar=(name,data,color)=>({name,type:'bar',data,barMaxWidth:20,itemStyle:{color:color||((p)=>p.value<0?green:red)}});
@@ -187,12 +187,12 @@ async function refreshMinutes(button,status,stamp){
 }
 let disposeMinuteRelay;
 function relayView(mode){
- const demo=mode==='demo',title=demo?'模拟测试 · 非行情':'盘中汇总',clock=Array.from({length:241},(_,i)=>{const n=i<121?570+i:781+i-121;return [Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')});
+ const demo=mode==='demo',title=demo?'模拟测试 · 非行情':'盘中汇总',clock=ETFBoards.tradingMinutes;
  head('ETF 成交分时 · '+title,demo?'独立传输测试，数字全部为模拟值。':'20只 ETF 合计成交额与中证1000涨跌幅 · 北京时间',
    '<button type="button" id="relay-check">立即刷新</button><button type="button" id="relay-pause" aria-pressed="false">暂停自动刷新</button>');
  const ret=document.createElement('a');ret.className='evidence-more';ret.href='index.html?minuteView=close#minute';ret.textContent='查看已核验收盘回放';root.append(ret);
  const stamp=document.createElement('p');stamp.className='reader-note';stamp.setAttribute('role','status');root.append(stamp);
- const first=plot('分钟成交与指数涨跌',title,{xAxis:{...dateAxis(clock),axisLabel:{interval:ETFBoards.clockTick,hideOverlap:true}},yAxis:[axis('亿元'),axis('%')],series:[]});
+ const first=plot('分钟成交与指数涨跌',title,{xAxis:dateAxis(clock),yAxis:[axis('亿元'),axis('%')],series:[]});
  const minuteNote=document.createElement('p');minuteNote.className='note';first.getDom().parentElement.append(minuteNote);
  const second=plot('20只 ETF 当日分钟累计成交额',title,{xAxis:dateAxis(clock),yAxis:axis('亿元'),series:[]});
  let lastSeen=null,paused=false,closed=false,controller=null,fallback=false;
@@ -214,9 +214,9 @@ function relayView(mode){
  }
  function showFallback(){
    const d=last(sorted(D.intraday));if(!d)return;
-   const m=D.intraday[d],ix=m.times.map((t,i)=>t==='13:00'?-1:i).filter(i=>i>=0);
-   if(ix.length!==241||!ix.every(i=>ok(m.amount[i])))return;
-   fallback=true;draw({amount:ix.map(i=>m.amount[i]),pct:ix.map(i=>m.returns['000852.SH'][i]),mean:m.baseline20?.mean},'收盘回放 '+d);return d;
+   const m=D.intraday[d],{ticks,align}=ETFBoards.minuteProjection(m.times),amount=align(m.amount),pct=align(m.returns['000852.SH']);
+   if(ticks.length!==clock.length||!amount.every(ok))return;
+   fallback=true;draw({amount,pct,mean:m.baseline20?.mean},'收盘回放 '+d);return d;
  }
  async function poll(){
    if(closed||controller||document.hidden)return;
@@ -261,16 +261,16 @@ function minute(){const q=new URLSearchParams(location.search),trial=q.get('minu
  minuteRefresh(root,last(days)+' '+last(D.intraday[last(days)].times));
  const extract=(t)=>{const s=D.intraday[t];if(state.single==='all')return s.amount;if(state.single.startsWith('g:'))return s.groups[state.single.slice(2)]?.[1];return D.traces?.[t]?.[state.single]};
  const vs=extract(d);
- const indices=m.times.flatMap((t,i)=>t==='13:00'?[]:[i]),ticks=indices.map(i=>m.times[i]),amount=indices.map(i=>vs?.[i]),prices=indices.map(i=>m.returns[state.mi]?.[i]),ws=ETFBoards.minuteLens(ticks,amount,prices);
- plot('分钟成交与指数涨跌',d,{xAxis:{...dateAxis(ticks),axisLabel:{interval:ETFBoards.clockTick,hideOverlap:true}},yAxis:[axis('亿元'),{...axis('%'),splitLine:{show:false}}],series:[{...bar('分钟成交额',amount,colors[1]),markArea:ETFBoards.windowMarks(ws)},line(D.names[state.mi]+'较昨收',prices,colors[2],{yAxisIndex:1})]},minuteEvidence(ticks,amount,prices,ws));
+ const {ticks,align}=ETFBoards.minuteProjection(m.times),amount=align(vs),prices=align(m.returns[state.mi]),ws=ETFBoards.minuteLens(ticks,amount,prices);
+ plot('分钟成交与指数涨跌',d,{xAxis:dateAxis(ticks),yAxis:[axis('亿元'),{...axis('%'),splitLine:{show:false}}],series:[{...bar('分钟成交额',amount,colors[1]),markArea:ETFBoards.windowMarks(ws)},line(D.names[state.mi]+'较昨收',prices,colors[2],{yAxisIndex:1})]},minuteEvidence(ticks,amount,prices,ws));
  let checkpoints;
  if(state.single==='all'){
-   let acc=0;const ix=m.times.map((t,i)=>t==='13:00'&&(m.amount[i]==null||m.amount[i]===0)?-1:i).filter(i=>i!==-1);
-   const current=ix.map(i=>{if(!ok(m.amount[i]))acc=null;else if(acc!=null)acc+=m.amount[i];return acc});
+   let acc=0;
+   const current=amount.map(v=>{if(!ok(v))acc=null;else if(acc!=null)acc+=v;return acc});
    const ref=m.baseline20,mean=ref?.days===20&&ref.mean?.length===current.length?ref.mean:null;
    const end=last(current),base=mean&&last(mean),series=[line(d===last(days)?'当日累计':'所选日累计',current,'#e07326')];if(mean)series.push(line('近20日同刻均值',mean,'#263f60',{lineStyle:{width:2,type:'dashed',color:'#263f60'}}));
    const cmp=!ok(end)?'所选日分钟不完整，完整累计留空。':mean?'截至 '+last(m.times)+'，累计 '+fmt(end)+' 亿元，较同刻均值 '+sg(end-base)+' 亿元'+(base>0?'（'+sg((end/base-1)*100)+'%）':'')+'。':'可比历史覆盖 '+(ref?.days??0)+'/20 个交易日，不以不足20日的样本估算。';
-   const clock=ix.map(i=>m.times[i]);
+   const clock=ticks;
    checkpoints=['10:00','11:30','13:30','14:00','14:30','15:00'].filter(t=>clock.includes(t)).map(t=>{const j=clock.indexOf(t),v=current[j],b=mean?.[j],delta=ok(v)&&ok(b)?v-b:null;return [t,v,b??null,delta,ok(delta)&&b>0?delta/b*100:null]});
    const prior=Object.entries(ref?.previous||{});for(const [i,[day,values]] of prior.entries())series.push(line(day.slice(5)+' 同期',values,i?'#3d908c':'#987fb1'));
    plot('20只 ETF 当日分钟累计成交额',d,{legend:{type:'scroll',top:0,left:0,selected:Object.fromEntries(prior.map(([day])=>[day.slice(5)+' 同期',false]))},xAxis:dateAxis(clock),yAxis:axis('亿元'),series},cmp+' 同一组20只基金'+(mean?'，基准期 '+ref.start+' 至 '+ref.end:'')+'；成交额不代表净流入。');
