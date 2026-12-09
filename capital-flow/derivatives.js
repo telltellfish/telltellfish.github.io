@@ -1,5 +1,5 @@
 'use strict';
-window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,statline,chart1,bar,line,table,signal,calendar}){
+window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,chapter,statline,chart1,bar,line,table,signal,calendar}){
  const books=D.derivatives||{}, dates=Object.keys(books).sort(), names={IF:'沪深300',IH:'上证50',IC:'中证500',IM:'中证1000',IO:'沪深300',HO:'上证50',MO:'中证1000'};
  const ratio=(a,b)=>ok(a)&&ok(b)&&b>0?a/b:null, pct=x=>ok(x)?fmt(x)+'%':'暂无';
  const codes=(obj,p)=>Object.keys(obj||{}).filter(k=>!p||k.startsWith(p)).sort();
@@ -199,19 +199,27 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
    if(!dates.length){head('指数期权','暂无经过核验的交易所合约链。');return}
    let ctrl=dateControl()+select('opProd','标的指数',['MO','IO','HO'].map(opt),'MO');
    const day=state.derDay,p=state.opProd,book=books[day].o,months=codes(book,p);
-   ctrl+=select('opView','研究视角',['定价与偏度','成交与持仓','合约明细','历史验证'],'定价与偏度');
-   if(state.opView==='合约明细')ctrl+=select('opMonth','到期合约月',months,months[0])+select('opMetric','执行价分布',['成交量','持仓量'],'持仓量');
-   else if(state.opView!=='历史验证')ctrl+=select('opWindow','趋势窗口',[['5','近一周'],['20','近一月'],['60','近三月']],'20');
+   ctrl+=select('opWindow','趋势窗口',[['5','近一周'],['20','近一月'],['60','近三月']],'20');
    head('指数期权','中金所现金交割的股指期权 · 沪深300、上证50、中证1000；不混入 ETF 期权。',ctrl);
-   if(state.opView!=='合约明细'){research(day,p,state.opView);return}
-   guide(state.opView);
+   const x=books[day].research?.[p];
+   for(const [i,title] of ['定价与偏度','成交与持仓'].entries()){
+     chapter(i+1,title,names[p]+' · '+day);
+     if(x)research(day,p,title);else signal('所选指数当日没有已核验的研究数据。');
+   }
+   chapter(3,'合约明细','同一到期月',months.length?select('opMonth','到期合约月',months,months[0]):'');
+   optionContracts(day,p,book,months);
+   chapter(4,'历史验证','仅计已结束的窗口');
+   if(x?.audit)research(day,p,'历史验证');else signal('截至观察日暂无可回访数据。');
+ }
+ function optionContracts(day,p,book,months){
+   guide('合约明细');
    const m=state.opMonth,r=book[m];if(!r){signal('所选日期无已核验的到期合约。');return}
-   const [cv,co,dc,pv,po,dp]=r.t,[dw,uw]=r.wings,d=ok(dw)&&ok(uw)?dw-uw:null,metric=state.opMetric==='持仓量'?2:0;
+   const [cv,co,dc,pv,po,dp]=r.t,[dw,uw]=r.wings,d=ok(dw)&&ok(uw)?dw-uw:null;
    const wingWord=ok(d)?(Math.abs(d)<.005?'两侧成本相近。':(d>0?'下方保护':'上方参与')+'比另一侧贵 '+fmt(Math.abs(d))+' 元／万元名义本金。'):'执行价覆盖不足，不能比较两侧成本。';
    signal(names[p]+' · '+m+'：平值跨式成本为指数的 '+pct(r.move)+'。距现货同为5%，'+wingWord+' 这是价格反映的相对成本，不是涨跌概率。');
    statline([['平值跨式成本',pct(r.move),'认购与认沽结算价之和 ÷ 指数收盘'],['成交 PCR',fmt(ratio(pv,cv)),'认沽成交量 ÷ 认购成交量'],['持仓 PCR',fmt(ratio(po,co)),'认沽持仓量 ÷ 认购持仓量'],['认沽／认购持仓日变动',sg(dp,0)+' / '+sg(dc,0),'手 · 没有买卖方发起方向']]);
    table('同一指数，不同到期月',['到期合约','挂牌合约数','平值执行价','跨式成本（%）','下方5%认沽（元/万元）','上方5%认购（元/万元）','成交 PCR','持仓 PCR'],months.map(k=>{const x=book[k],t=x.t;return [k,x.n,x.k,x.move,...x.wings,ratio(t[3],t[0]),ratio(t[4],t[1])]}),['','int','','','','','','']);
-   chart1('成交与持仓集中在哪些执行价',m,['低于95%','95%–98%','98%–102%','102%–105%','105%及以上'],[bar('认购',r.buckets.map(x=>x[metric]),col[0]),bar('认沽',r.buckets.map(x=>x[metric+1]),col[1])],'手','执行价 ÷ 当日标的收盘；各组左闭右开。成交与持仓不能互换，也不能据此识别买方。');
+   for(const [label,j] of [['成交量',0],['持仓量',2]])chart1('按执行价看'+label,m,['低于95%','95%–98%','98%–102%','102%–105%','105%及以上'],[bar('认购',r.buckets.map(x=>x[j]),col[0]),bar('认沽',r.buckets.map(x=>x[j+1]),col[1])],'手','执行价 ÷ 当日标的收盘；各组左闭右开。成交与持仓不能互换，也不能据此识别买方。');
    const ds=dates.filter(x=>x<=day).slice(-20),hist=ds.map(d=>books[d].o[m]);
    chart1('同一合约月的两侧定价',m,ds,[line('下方5%认沽',hist.map(x=>x?.wings[0]??null),col[2]),line('上方5%认购',hist.map(x=>x?.wings[1]??null),col[0])],'元/万元','按日收盘与交易所结算价计算，相邻执行价线性插值，不外推。结算价不保证可成交；期限、分红与远期基差也会影响两侧价差。');
    signal('跨式成本是同时买入同执行价认购和认沽的权利金比例，不是预测波幅或年化隐含波动率。认沽也可被卖出，不能把 PCR 高直接读成看跌。');
@@ -233,14 +241,11 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
  function vix(){
    const breadth=D.vixBreadth||[],raw=D.vixCloses,series=raw?.series||{},entries=Object.entries(series);
    if(!breadth.length){head('波动率指数 · VIX','尚无可比的境内收盘记录。');return}
-   const views=[['breadth','境内升降广度'],...(entries.length?[['ETF','ETF 期权'],['股指','股指期权'],['海外','海外对照']]:[])];
-   let ctl=select('vixGroup','观察范围',views,entries.length?'ETF':'breadth');
-   const group=state.vixGroup,subset=entries.filter(([,s])=>s.group===group);
-   if(subset.length)ctl+=select('vixSeries','观察标的',subset.map(([k,s])=>[k,s.name]),subset[0][0]);
-   ctl+=select('vixWindow','图表区间',[['5','近一周 · 5期'],['20','近一月 · 20期'],['250','近一年 · 250期'],['all','全部记录']],'20');
+   const ctl=select('vixWindow','图表区间',[['5','近一周 · 5期'],['20','近一月 · 20期'],['250','近一年 · 250期'],['all','全部记录']],'20');
    const tail=a=>state.vixWindow==='all'?a:a.slice(-Number(state.vixWindow));
    head('波动率指数 · VIX','期权市场为波动开出的价格，不是买卖金额。',ctl);
-   if(group==='breadth'){
+   if(entries.length)chapter(1,'境内升降广度','宽基 ETF 与股指期权');
+   {
      const [day,etf,idx]=breadth.at(-1);
      const summary=(x,n)=>x?x[0]+' 升 / '+x[1]+' 降':'暂无';
      const note=(x,n)=>x?'可比 '+x[2]+'/'+n+' 类；持平 '+(x[2]-x[0]-x[1])+' 类':'无可比收盘';
@@ -252,9 +257,15 @@ window.makeDerivativeDesk=function({D,state,root,ok,fmt,sg,sum,esc,select,head,s
      const rows=tail(breadth);
      chart1('有多少类标的在为波动加价？',day,rows.map(r=>r[0]),[[1,6,'ETF · 六类宽基'],[2,3,'股指 · 三个指数']].map(([j,n,s],i)=>line(s,rows.map(r=>r[j]?.[2]===n?r[j][0]/n*100:null),col[i],{showSymbol:true})),'升温占比 %','较上一交易日上升的类别占比，仅在该组样本齐全时绘图。沪深300、中证500和科创50各选一只固定 ETF，不因同标的有两只产品而多算一票。');
      table('每日升降记录',['境内收盘日','ETF 升 / 降','ETF 可比 / 应有','股指升 / 降','股指可比 / 应有'],rows.slice().reverse().map(([d,e,i])=>[d,summary(e),(e?.[2]||0)+'/6',summary(i),(i?.[2]||0)+'/3']));
-   }else{
-     const selected=series[state.vixSeries],pts=selected.points;
-     if(!pts.length){signal('这条序列还没有通过核验的收盘值。');return}
+   }
+   if(entries.length){
+     const groups=[['ETF','ETF 期权'],['股指','股指期权'],['海外','海外对照']].filter(([id])=>entries.some(([,s])=>s.group===id));
+     let ctrl=select('vixGroup','观察范围',groups,groups[0]?.[0]);
+     const subset=entries.filter(([,s])=>s.group===state.vixGroup);
+     if(subset.length)ctrl+=select('vixSeries','观察标的',subset.map(([k,s])=>[k,s.name]),subset[0][0]);
+     chapter(2,'波动率指数明细','本机核验序列',ctrl);
+     const selected=series[state.vixSeries];
+     if(!selected?.points?.length){signal('这条序列还没有通过核验的收盘值。');return}
      function metrics(s){
        const last=s.points.at(-1);if(!last)return {};
        const [day,value]=last,map=new Map(s.points),ds=s.group==='海外'?s.points.map(r=>r[0]):raw.calendar.filter(d=>d<=day);
