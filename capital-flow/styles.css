@@ -111,3 +111,8 @@ table.etf-heat{width:100%;border-collapse:separate;border-spacing:1px;table-layo
 .absorb-values dt{color:#48566b;font-size:13px}.absorb-values dd{margin:3px 0;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
 .absorb-values small{font-size:12px;font-weight:400}.absorb-foot{margin-top:8px}.absorb-foot a{color:#284d8a;font-weight:600}
 @media(max-width:520px){.absorb-lead{padding:10px}.absorb-values{gap:6px}.absorb-values dd{font-size:17px}.absorb-values small{display:block}}
+.minute-filters,.minute-measures{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.minute-filters{margin:12px 0}.minute-filters label{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:13px;color:#384c63}
+.minute-filters select{max-width:min(235px,100%);min-width:0}.minute-measures{gap:0}.minute-measures button{border:1px solid #a8b6c9;padding:4px 9px;background:#fff;color:#263b5e}
+.minute-measures button[aria-pressed=true]{background:#354f89;color:white}.minute-filters .evidence-more{margin:0 0 0 auto}
+@media(max-width:640px){.minute-filters .evidence-more{margin-left:0}.minute-filters select{max-width:185px}}
