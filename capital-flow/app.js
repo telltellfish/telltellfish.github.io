@@ -34,10 +34,11 @@ const axis=(name,scale=false)=>({type:'value',scale,name,nameTextStyle:{fontSize
 const line=(name,data,color=colors[0],extra={})=>({name,type:'line',data,lineStyle:{width:2,color},itemStyle:{color},symbolSize:4,showSymbol:false,connectNulls:false,...extra});
 const bar=(name,data,color)=>({name,type:'bar',data,barMaxWidth:20,itemStyle:{color:color||((p)=>p.value<0?green:red)}});
 function chart1(title,tag,ds,ss,unit,note,scale=false){return plot(title,tag,{xAxis:dateAxis(ds),yAxis:axis(unit,scale),series:ss},note)}
-function table(title,headers,rows,formats=[]){
+function table(title,headers,rows,formats=[],cellLink=null){
  const el=section(title,rows.length+' 行');el.className='listing';const key='r'+serial++;const ctrl=el.querySelector('.plothead');ctrl.insertAdjacentHTML('beforeend','<button class="icon" title="导出本表 CSV" aria-label="导出'+esc(title)+' CSV">'+ico+'</button>');let view=rows.slice(),sort=-1,direction=-1;
  const box=document.createElement('div');box.className='scroll';el.append(box);
- const draw=()=>{box.innerHTML='<table><thead><tr>'+headers.map((h,j)=>'<th aria-sort="'+(j===sort?(direction>0?'ascending':'descending'):'none')+'"><button data-col="'+j+'">'+esc(h)+(j===sort?(direction>0?' ↑':' ↓'):' ↕')+'</button></th>').join('')+'</tr></thead><tbody>'+view.map(r=>'<tr>'+r.map((v,j)=>{let style=formats[j],label=v===null||v===undefined?'暂无':ok(v)?(style==='sign'?sg(v):fmt(v,style==='int'?0:style==='fine'?5:2)):v;return '<td class="'+(style==='percentile'&&ok(v)?(v>=90?'pct-hot':v>=75?'pct-warm':v<25?'pct-cool':''):style==='sign'&&ok(v)?(v<0?'down':'up'):'')+'">'+esc(label)+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>'};
+ const linked=(label,r,j)=>{const href=cellLink?.(r,j);if(!href)return esc(label);const external=href.startsWith('https://');return (external||href.startsWith('#'))?'<a href="'+esc(href)+'"'+(external?' target="_blank" rel="noreferrer"':'')+'>'+esc(label)+'</a>':esc(label)};
+ const draw=()=>{box.innerHTML='<table><thead><tr>'+headers.map((h,j)=>'<th aria-sort="'+(j===sort?(direction>0?'ascending':'descending'):'none')+'"><button data-col="'+j+'">'+esc(h)+(j===sort?(direction>0?' ↑':' ↓'):' ↕')+'</button></th>').join('')+'</tr></thead><tbody>'+view.map(r=>'<tr>'+r.map((v,j)=>{let style=formats[j],label=v===null||v===undefined?'暂无':ok(v)?(style==='sign'?sg(v):fmt(v,style==='int'?0:style==='fine'?5:2)):v;return '<td class="'+(style==='percentile'&&ok(v)?(v>=90?'pct-hot':v>=75?'pct-warm':v<25?'pct-cool':''):style==='sign'&&ok(v)?(v<0?'down':'up'):'')+'">'+linked(label,r,j)+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>'};
  draw();box.addEventListener('click',e=>{const b=e.target.closest('button[data-col]');if(!b)return;const i=+b.dataset.col;direction=i===sort?-direction:-1;sort=i;view.sort((a,b)=>a[i]==null?1:b[i]==null?-1:direction*(ok(a[i])&&ok(b[i])?a[i]-b[i]:String(a[i]).localeCompare(String(b[i]),'zh')));draw()});
  ctrl.querySelector('button').onclick=()=>{const safe=x=>typeof x==='string'&&/^\s*[=+@\-]/.test(x)?"'"+x:String(x??'');const csv=[headers,...view].map(r=>r.map(x=>'"'+safe(x).replaceAll('"','""')+'"').join(',')).join('\r\n');let a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='复盘啦-'+title+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
  return el
@@ -645,7 +646,42 @@ function ownership(){
 const desk=window.makeDerivativeDesk({D,state,root,ok,fmt,sg,sum,esc,select,head,statline,chart1,bar,line,table,signal,calendar:R.calendar});
 const views={seats:desk.seats,options:desk.options,vix:desk.vix,concentration,stockMargin,marginHistory,unlocks,capitalActions,ownership,overview,boards:()=>window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:boardId(),onViewChange:id=>history.replaceState(null,'','#boards/'+id)}),etf,cross,minute,margin,rates,basis,band,risk:snow,week};
 function mountBoard(ids,id){return window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:id,ids,minuteRefresh,heat:etfHeat,onViewChange:k=>history.replaceState(null,'','#boards/'+k)})}
+function activeProducts(){
+ const p=D.activeETF,det=D.activeETFDetail,products=p.products,byCode=new Map(products.map(x=>[x.code,x]));
+ const notice=x=>x.code.endsWith('.SH')?'https://www.sse.com.cn/disclosure/fund/announcement/c/new/'+x.published+'/'+x.code.slice(0,6)+'_'+x.published.replaceAll('-','')+'_'+x.noticeId+'.pdf':'https://static.cninfo.com.cn/finalpage/'+x.published+'/'+x.noticeId+'.PDF';
+ const market=choose('activeMarket','全部',['全部','沪市','深市']),modes=['资金与持仓','产品档案'];
+ const facts=!det||choose('productTable',modes[0],modes)===modes[1];
+ const controls=(det?select('productTable','对照内容',modes,modes[0]):'')+select('activeMarket','上市市场',['全部','沪市','深市'],'全部');
+ head('主动 ETF 产品一览',products.length+' 只已核验产品 · 沪市 '+products.filter(x=>x.code.endsWith('.SH')).length+' 只，深市 '+products.filter(x=>x.code.endsWith('.SZ')).length+' 只。',controls);
+ const tools=document.createElement('div');tools.className='ae-product-tools';tools.innerHTML='<input type="search" aria-label="搜索主动 ETF" placeholder="代码、简称、管理人或策略"><a href="#activeETF">返回主动 ETF 总览</a>';root.append(tools);
+ const input=tools.querySelector('input');input.value=state.productQuery||'';
+ const i=p.daily.findLastIndex(r=>ok(r[2])&&ok(r[3])),day=p.daily[i]?.[0],prev=p.daily[i-1]?.[0],week=p.daily.slice(Math.max(i-4,0),i+1).map(r=>r[0]);
+ const reports=sorted(p.reports).reverse(),localFacts=k=>{
+   const q=reports.find(d=>det.reports[d]?.[k]),positions=det.reports[q]?.[k]?.rows;
+   const row=det.series[day]?.[k],base=det.series[prev]?.[k],weekly=week.map(d=>det.series[d]?.[k]?.[2]);
+   return [row?.[1]??null,ok(row?.[1])&&ok(base?.[1])?row[1]-base[1]:null,row?.[2]??null,
+     weekly.length===5&&weekly.every(ok)?sum(weekly):null,positions?.[0]?.[2]??null,positions?.[0]?.[5]??null,
+     positions?sum(positions.map(r=>r[5])):null,q??null];
+ };
+ if(!facts)signal('资金截至 '+(day||'暂无完整交易日')+'，规模与估算净申赎单位均为亿元；重仓股按各基金表内所列报告日披露。');
+ let result=null,empty=null;
+ const draw=()=>{
+   result?.remove();empty?.remove();const key=input.value.trim().toLowerCase();state.productQuery=input.value;
+   const selected=products.filter(x=>(market==='全部'||x.code.endsWith(market==='沪市'?'.SH':'.SZ'))&&[x.code,x.label,x.manager,x.strategy].some(v=>v.toLowerCase().includes(key)));
+   if(!selected.length){empty=document.createElement('p');empty.className='signal';empty.textContent='没有匹配的主动 ETF。';root.append(empty);return}
+   if(facts){
+     result=table('产品档案',['交易代码','场内简称（沪市为扩位简称）','上市时管理人','策略名称','合同生效日','上市日','原始披露'],selected.map(x=>[x.code,x.label,x.manager,x.strategy,x.founded,x.listed,'上市公告书']),[],
+       (row,j)=>j===6?notice(byCode.get(row[0])):(det&&j===0?'#activeETF/fund/'+row[0]:null));
+   }else{
+     const rows=selected.map(x=>[x.code,x.label,...localFacts(x.code)]).sort((a,b)=>(b[2]??-Infinity)-(a[2]??-Infinity)||a[0].localeCompare(b[0]));
+     result=table('逐只资金与持仓',['交易代码','场内简称','管理规模','规模日变','单日净申赎','近5日净申赎','第一大重仓','占净值（%）','十大合计（%）','持仓报告日'],rows,['','','','sign','sign','sign'],(row,j)=>j===0?'#activeETF/fund/'+row[0]:null);
+   }
+   result.querySelector('.pill').textContent=selected.length+' / '+products.length+' 只';
+ };
+ input.addEventListener('input',draw);draw();
+}
 function activeETF(){
+ if(location.hash==='#activeETF/products'){activeProducts();return}
  const p=D.activeETF,det=D.activeETFDetail,all='全部基金',modes=['前十大持仓','申赎清单变动','申赎与规模'];
  const opts=det?[[all,all],...Object.entries(det.names).map(([k,[n]])=>[k,n+' · '+k])]:[[all,all]];
  const fund=det?choose('activeFund',all,opts):all,one=fund!==all,mode=choose('activeMode',modes[0],modes);
@@ -653,7 +689,7 @@ function activeETF(){
  const daily=p.daily.map(r=>{if(!one)return r;const x=det.series[r[0]]?.[fund];return [r[0],x?1:0,x?.[1]??null,x?.[2]??null,x?.[0]??null]});
  const i=daily.findLastIndex(r=>ok(r[2])),v=daily[i],prior=daily[i-1];
  head('主动 ETF','境内上市主动股票 ETF · 不含被动指数、指数增强及联接基金。',
-   (det?select('activeFund','基金',opts,all):'')+select('activeMode','观察维度',modes,modes[0])+
+   '<a class="ae-catalogue-link" href="#activeETF/products">产品一览 · '+p.products.length+' 只 →</a>'+(det?select('activeFund','基金',opts,all):'')+select('activeMode','观察维度',modes,modes[0])+
    (mode===modes[0]?select('activePeriod','持仓报告日',reportDays,last(reportDays)):''));
  if(!v){signal('尚无完整日度样本。');return}
  const diff=prior&&ok(prior[2])?v[2]-prior[2]:null;
@@ -692,7 +728,6 @@ function activeETF(){
    table('区间资金变化',['窗口','有效日 / 目标日','累计净申赎（亿元）','规模变化（亿元）'],windows.map(([name,n])=>{
       const chunk=daily.slice(Math.max(0,i-n+1),i+1),valid=chunk.filter(r=>ok(r[3])).length,base=daily[i-n];
       return [name,valid+' / '+n,valid===n?sum(chunk.map(r=>r[3])):null,chunk.length===n&&ok(base?.[2])?v[2]-base[2]:null]}),['','','sign','sign']);
-   if(det&&!one)table('各基金资金对照',['基金代码','基金','规模（亿元）','日变化（亿元）','当日净申赎（亿元）'],Object.entries(det.series[v[0]]).map(([k,x])=>{const base=det.series[prior?.[0]]?.[k];return [k,det.names[k][0],x[1],base?x[1]-base[1]:null,x[2]]}).sort((a,b)=>b[2]-a[2]),['','','','sign','sign']);
    signal('不满足完整窗口不报累计。净值涨跌也会改变规模，规模减少不等于等额赎回。');
  }
 }
@@ -730,7 +765,13 @@ $('#coverage-text').innerHTML=coverage.map(([name,a,b,info])=>'<div><b>'+esc(nam
 $('#mode').textContent=local?'本机完整版':'公开汇总版';$('#stamp').textContent='行情截至 '+D.asof;$('#tabs').innerHTML=navSections.map(([cap,ids])=>'<div class="nav-group"><div class="nav-caption">'+cap+'</div>'+ids.map(k=>'<button data-tab="'+k+'">'+icon(k)+esc(tabs[k])+'</button>').join('')+'</div>').join('');
 $('#tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)location.hash=b.dataset.tab};root.onchange=e=>{if(e.target.dataset.key){state[e.target.dataset.key]=e.target.value;render()}};
 const mobileNav=document.createElement('label');mobileNav.className='mobile-directory';mobileNav.innerHTML='观测目录<select aria-label="切换资金面栏目">'+navSections.map(([g,ids])=>'<optgroup label="'+esc(g)+'">'+ids.map(k=>'<option value="'+esc(k)+'">'+esc(tabs[k])+'</option>').join('')+'</optgroup>').join('')+'</select>';$('#tabs').before(mobileNav);
-const menu=mobileNav.querySelector('select');menu.onchange=()=>{location.hash=menu.value};const route=()=>{render();menu.value=tab==='marginStructure'?'margin':tab};
+const menu=mobileNav.querySelector('select');menu.onchange=()=>{location.hash=menu.value};const route=()=>{
+ const k=location.hash.match(/^#activeETF\/fund\/(\d{6}\.(?:SH|SZ))$/)?.[1];
+ if(k&&D.activeETFDetail?.names[k]){
+   state.activeFund=k;state.activeMode='前十大持仓';state.activePeriod=sorted(D.activeETFDetail.reports).reverse().find(d=>D.activeETFDetail.reports[d][k]);
+   history.replaceState(null,'','#activeETF');
+ }
+ render();menu.value=tab==='marginStructure'?'margin':tab};
 window.addEventListener('hashchange',route);let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>charts.forEach(c=>c.resize()),80)});route();
 })();
 
