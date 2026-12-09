@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const sections = [
-    ['minute','盘中分钟观测','ETF 看板'],['signals','ETF 放量信号','ETF 看板'],['daily','日度资金全景','ETF 看板'],
+    ['minute','盘中分钟观测','ETF 看板'],['signals','大额申赎与成交放量','ETF 看板'],['daily','日度资金全景','ETF 看板'],
     ['fundMargin','ETF 两融资金','ETF 看板'],['theme','主题分时','ETF 看板'],['margin','总量与结构','两融'],
     ['pledge','登记规模、结构与风险情景','股权质押'],['private','证券私募市场与业绩','私募基金'],['cost','宽基成本','ETF 资金'],['rescue','救市复盘','总览与复盘']
   ];
@@ -65,7 +65,7 @@
     const axisName=privateView?'收盘点位':'首日=100';
     function overlay(g,ds){const map=data.overlay?.[g]||{},base=map[ds[0]];return ds.map(d=>Number.isFinite(map[d])?(privateView?map[d]:base?100*map[d]/base:null):null)}
     const meanMinutes=ms=>ms.length?data.clock.map((_,i)=>ms.every(m=>Number.isFinite(m.amount[i]))?ms.reduce((a,m)=>a+m.amount[i],0)/ms.length:null):null;
-    const bucket=m=>m.regime==='放量'?'放量日':m.regime==='常态'?'常态日':'申赎待披露';
+    const regimes=['大额净申购','大额净赎回','未达大额'];
     const replays=[...(data.caseMinutes||[]),...data.minutes].sort((a,b)=>a.day.localeCompare(b.day));
     function intraday(){
       const newest=data.minutes.map(m=>m.day).sort().at(-1);
@@ -76,7 +76,7 @@
       const ds=data.minutes.map(v=>v.day),d=select('d','交易日',ds),m=data.minutes.find(v=>v.day===d);
       const mode=select('mm','成交口径',['分时','累计'],'分时');const others=replays.map(r=>r.day).filter(x=>x<d);
       const baseline=window.FLOW?.intraday?.[d]?.baseline20,hasMean=baseline?.days===20&&baseline.mean?.length===m.amount.length;
-      const comp=select('base','对照',[...(hasMean?['近20日同刻均值']:[]),'无',...others,'常态日均值','放量日均值'],hasMean?'近20日同刻均值':'无');
+      const comp=select('base','对照',[...(hasMean?['近20日同刻均值']:[]),'无',...others,...regimes.map(k=>k+'日均值')],hasMean?'近20日同刻均值':'无');
       const pool=replays.filter(v=>v.day<d&&(v.day===comp||v.regime+'日均值'===comp));
       const arr=mode==='累计'?prefix(m.amount):m.amount;
       const windows=minuteLens(data.clock,m.amount,m.indexReturn);
@@ -87,8 +87,8 @@
       const pm=data.clock.indexOf('13:30');if(Number.isFinite(m.amount[pm]))note('13:30 · 20只 ETF 成交 '+format(m.amount[pm])+' 亿元；上证综指较昨收 '+format(m.indexReturn?.[pm])+'%。'+windowText(windows));
       const cumulative=[['所选日累计',prefix(m.amount)]];
       if(hasMean)cumulative.push(['此前20日同篮子均值',baseline.mean]);
-      for(const kind of ['放量日','常态日']){
-        const pool=replays.filter(v=>v.day<d&&bucket(v)===kind),avg=meanMinutes(pool);
+      for(const kind of regimes){
+        const pool=replays.filter(v=>v.day<d&&v.regime===kind),avg=meanMinutes(pool);
         if(avg)cumulative.push([kind+'均值（'+pool.length+'日）',prefix(avg)]);
       }
       chart('20 只 ETF · 分钟累计成交额',data.clock,cumulative,['亿元']);
@@ -112,24 +112,25 @@
       }
     }
     function signals(){
-      const mode=select('evt','观测日',['全部','放量日与最近三日','仅放量日'],'放量日与最近三日');
-      const all=data.events, rows=all.filter((r,i)=>mode==='全部'||(r[2]!=null&&r[2]>100)||(mode!=='仅放量日'&&i>=all.length-3));
-      note(all[0]?.[0]+' 至 '+all.at(-1)?.[0]+' · '+all.length+' 个日观测，'+all.filter(r=>r[2]>100).length+' 个净申购超过100亿元的信号日，其中 '+replays.filter(r=>r.regime==='放量').length+' 日可逐分钟回放。标记是申赎信号，不识别买方。');
-      const metric=(r,i)=>({value:r[i],itemStyle:{color:r[2]>100?(i===1?'#315e99':'#af464c'):'#b07923'}});
+      const mode=select('evt','观测日',['异动与最近三日','大额净申购','大额净赎回','成交放量','全部'],'异动与最近三日');
+      const flow=r=>!Number.isFinite(r[2])?'未披露':r[2]>100?regimes[0]:r[2]<-100?regimes[1]:regimes[2];
+      const volume=r=>data.turnRatios[r[0]]>=1.6;
+      const all=data.events, rows=all.filter((r,i)=>mode==='全部'||mode===flow(r)||(mode==='成交放量'&&volume(r))||(mode==='异动与最近三日'&&(regimes.slice(0,2).includes(flow(r))||volume(r)||i>=all.length-3)));
+      note('滚动 20 只：净申赎超过 +100 或低于 −100 亿元为大额申赎；二级成交额达到同一篮子此前 20 个交易日日均的 1.60 倍为成交放量。两种信号独立，可同时发生。');
+      const metric=(r,i)=>({value:r[i],itemStyle:{color:i===1?(volume(r)?'#315e99':'#8795aa'):(r[2]<0?'#28866e':'#b44c49')}});
       chart('信号日与近期 · ETF 成交额',rows.map(r=>r[0]),[['日成交额',rows.map(r=>metric(r,1)),'bar']],['亿元']);
       chart('信号日与近期 · ETF 净申赎',rows.map(r=>r[0]),[['日净申赎',rows.map(r=>metric(r,2)),'bar']],['亿元']);
-      for(const regime of ['放量','常态']){
+      for(const regime of regimes){
         const ms=replays.filter(m=>m.regime===regime);
         if(!ms.length){note(regime+'日：尚无可回放的完整分钟样本。');continue}
         const d=select('sg'+regime,regime+'案例日',ms.map(m=>m.day)),m=ms.find(v=>v.day===d),sp=[['所选日成交',m.amount,'bar']];
-        for(const g of ['放量','常态']){
+        for(const g of regimes){
           const past=replays.filter(t=>t.regime===g&&t.day<d),avg=meanMinutes(past);
           if(avg)sp.push([g+'均值（此前'+past.length+'日）',avg]);
         }
         chart(regime+'案例 · '+d+' 分钟成交',data.clock,sp,['亿元']);
       }
-      table('事件核对',['交易日','成交(亿)','估算净申购(亿)','上证涨跌(%)','状态'],rows.slice().reverse().map(r=>[...r,r[2]==null?'申赎未披露':r[2]>100?'放量':'未触发']));
-      note('本模块的“放量”是同日滚动 20 只净申购严格大于 100 亿元，不是成交额超过 100 亿元。分钟对照在“分钟成交”中选择。');
+      table('事件核对',['交易日','成交（亿）','净申赎（亿）','上证涨跌（%）','申赎状态','成交倍数','成交状态'],rows.slice().reverse().map(r=>[...r,flow(r),data.turnRatios[r[0]]??null,Number.isFinite(data.turnRatios[r[0]])?(volume(r)?'成交放量':'未放量'):'基准未齐']));
     }
     function daily(){
       const fixedLink=el('a','固定十类宽基申赎 →',toolbar);fixedLink.href='#etf';

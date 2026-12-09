@@ -55,6 +55,53 @@ function kpis(day){
  }).join('');$('#kpis').querySelectorAll('a').forEach(a=>a.onclick=()=>{Object.assign(state,{ed:day,derDay:day,fd:day,sd:day,fw:'1',fg:'全部行业'});if(a.dataset.topic==='options')state.opView='定价与偏度'})
 }
 const overviewOrder=[['margin','融资'],['etf','宽基 ETF'],['mainFlow','主力资金'],['seats','股指期货'],['options','指数期权']];
+const radar=()=>window.ETF_BOARDS_DATA.absorption;
+function absorptionLead(day){
+ const book=radar(),r=book?.days[day],box=document.createElement('section');box.className='absorb-lead';root.append(box);
+ box.innerHTML='<div class="absorb-head"><h3>宽基 ETF 承接雷达</h3><small>'+esc(day)+' · 收盘申赎</small></div>';
+ if(!r){box.insertAdjacentHTML('beforeend','<p>所选日的固定篮子尚未核齐，不沿用上一日结论。</p>');return}
+ const cols=[['核心 '+book.coreN+' 只',r.core],['其余 '+(book.n-book.coreN)+' 只',r.rest],['十类合计 · '+book.n+' 只',r.total]];
+ box.insertAdjacentHTML('beforeend','<dl class="absorb-values">'+cols.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd class="'+(v<0?'down':v>0?'up':'')+'">'+sg(v)+' <small>亿元</small></dd></div>').join('')+'</dl>');
+ const where=r.total>0?(r.core<0?'核心组净赎回，新增净额来自其余产品':r.rest<0?'核心组净申购，其他产品合计净赎回':r.rest>r.core?'其余产品贡献的净额高于核心组':r.core>r.rest?'核心组贡献的净额高于其余产品':'两组净额相同'):r.total<0?(r.core>0?'核心组仍净申购，其余产品赎回更多':r.rest>0?'其余产品仍净申购，核心组赎回更多':'两组均未录得净申购'):'全篮子净额持平';
+ const text=document.createElement('p');text.innerHTML='<strong>'+esc(r.spread)+'：'+esc(where)+'</strong>。净申购 '+r.up+' 只，净赎回 '+r.down+' 只，持平 '+r.flat+' 只。'+(ok(r.top3)?'前三只占全部正向净申购的 '+fmt(r.top3)+'%。':'正向产品不足三只，不列前三占比。');box.append(text);
+ const footer=document.createElement('div');footer.className='absorb-foot';box.append(footer);
+ const verdict=document.createElement('small');verdict.textContent='核心组：'+(r.event==='未触发'?'未触发逆势申购或上涨赎回':r.event||'行情或成交基准未齐')+'。样本不识别买方。';footer.append(verdict);
+ const link=document.createElement('a');link.href='#etf';link.textContent='查看触发依据与历史对照 →';link.onclick=()=>{state.ed=day;state.eg='十类合计';state.absKind=['逆势净申购','上涨净赎回'].includes(r.event)?r.event:['集中承接','扩散承接'].includes(r.spread)?r.spread:'逆势净申购'};footer.append(link);
+}
+function absorptionStudy(day){
+ const b=radar(),r=b?.days[day];if(!r){signal('所选日缺少完整宽基分组，不显示承接判断。');return}
+ const g=section('承接结构与触发依据',day+' · 固定十类');
+ const p=document.createElement('p');p.textContent='核心净申赎 '+sg(r.core)+' 亿元，其余 '+(b.n-b.coreN)+' 只 '+sg(r.rest)+' 亿元；核心成交 '+fmt(r.turn)+' 亿元，净申赎/成交额 '+sg(r.ratio)+'%，沪深300 '+sg(r.change)+'%。';g.append(p);
+ const verdict=document.createElement('p');verdict.textContent=r.spread+' · '+r.up+' 只净申购、'+r.down+' 只净赎回、'+r.flat+' 只持平；前三只占正向净申购 '+fmt(r.top3)+'%。核心事件：'+(r.event??'待核验')+'。';g.append(verdict);
+ const rules=document.createElement('details');rules.innerHTML='<summary>核心样本、分母与判断条件</summary><p>核心组固定为四只沪深300头部产品及上证50、中证500、中证1000各一只代表产品；属于历史重仓观察样本，并非当日投资者身份。核心与其余合计才是十类总额。</p><p>逆势净申购：核心净申购至少80亿元、占核心二级成交额至少30%，且沪深300涨幅不超过0.15%（含微涨）。上涨净赎回：核心净赎回至少80亿元且沪深300上涨至少0.30%。比例不是主动买单占比。</p><p>仅当总额为正时判断承接：前三只占全部正向净申购至少60%（或正向不超过三只）为集中；非集中、过半产品净申购且核心以外净额为正为扩散；其余为分化。以上为观察阈值，不是预测模型。</p>';g.append(rules);
+ const ds=Object.keys(b.days).filter(d=>d<=day).sort(),cal=R.calendar.filter(d=>d<=day).slice(-20);
+ chart1('核心承接是否扩散','近20个交易日',cal,[bar('核心 7 只',cal.map(d=>b.days[d]?.core??null),'#39579b'),bar('其余样本',cal.map(d=>b.days[d]?.rest??null),'#bf7643'),line('十类合计',cal.map(d=>b.days[d]?.total??null),'#252f41')],'亿元','两组互不重叠；折线是两组净额之和。');
+ const choices=['逆势净申购','上涨净赎回','集中承接','扩散承接'];
+ const heading=section('触发日与未触发日','数据截至 '+day);heading.insertAdjacentHTML('beforeend',select('absKind','观察条件',choices,choices[0]));
+ const kind=state.absKind,isCore=choices.indexOf(kind)<2;
+ const eligible=ds.filter(d=>isCore?b.days[d].event!=null:b.days[d].total>0);
+ const hit=d=>(isCore?b.days[d].event:b.days[d].spread)===kind;
+ const med=arr=>{if(!arr.length)return null;const a=arr.slice().sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+ const rows=[];
+ for(const h of [1,5,20])for(const on of [true,false]){
+   const candidates=eligible.filter(d=>hit(d)===on);
+   const sample=candidates.flatMap(d=>{const f=b.days[d].future[h],base=D.market[d]?.[2],end=f&&D.market[f[0]]?.[2];return f&&f[0]<=day&&ok(f[1])&&ok(base)&&ok(end)?[[f[1],end-base]]:[]});
+   rows.push([h+' 个交易日',on?'触发':'未触发',candidates.length,sample.length,med(sample.map(v=>v[0])),med(sample.map(v=>v[1]))]);
+ }
+ table('后续表现 · 同一批有效样本',['观察期','分组','观察日数','有效样本数','沪深300涨跌中位数（%）','全市场上涨占比变化中位数（百分点）'],rows,['','','int','int','sign','sign']);
+ signal(eligible[0]?'观察自 '+eligible[0]+' 至 '+day+'；'+(isCore?'对照为同期间未触发所选核心条件的可判定日。':'扩散度仅对净申购日作比较。')+' 尚未走完窗口或缺任一指标的样本不计。窗口可能重叠，结果不代表胜率或因果。':'截至所选日没有可判定样本。');
+ const dates=eligible.filter(hit).reverse();
+ if(!dates.length){signal('截至所选日未出现该条件的触发记录。');return}
+ const records=table('触发记录',['交易日','核心净申赎（亿）','其余净申赎（亿）','净申购只数','前三贡献（%）','核心净额/成交（%）','沪深300当日（%）'],dates.map(d=>{const v=b.days[d];return [d,v.core,v.rest,v.up,v.top3,v.ratio,v.change]}),['','sign','sign','int','','sign','sign'],(_,j)=>j===0?'#etf':null);
+ const detail=section('单次触发回看','截至 '+day);detail.tabIndex=-1;detail.insertAdjacentHTML('beforeend',select('absEvent','触发日期',dates,dates[0]));
+ records.addEventListener('click',e=>{const a=e.target.closest('td a');if(!a)return;e.preventDefault();state.absEvent=a.textContent;render();const focus=root.querySelector('[data-key="absEvent"]');focus?.focus({preventScroll:true});focus?.scrollIntoView({block:'center'})});
+ const t=state.absEvent,v=b.days[t];const follow=[1,5,20].map(h=>{const f=v.future[h],m=D.market[t]?.[2],z=f&&D.market[f[0]]?.[2];return f&&f[0]<=day?[h+' 日',f[0],f[1],ok(z)&&ok(m)?z-m:null]:[h+' 日','窗口未满',null,null]});
+ table('从 '+t+' 收盘起算',['交易日后','观察终点','沪深300涨跌（%）','全市场上涨占比变化（百分点）'],follow,['','','sign','sign']);
+ if(local&&D.perFund[t]){
+   const sample=Object.entries(D.perFund[t]).sort((a,b)=>kind==='上涨净赎回'?a[1]-b[1]:b[1]-a[1]).filter(e=>kind==='上涨净赎回'?e[1]<0:e[1]>0).slice(0,3);
+   table(t+' · '+(kind==='上涨净赎回'?'净赎回':'净申购')+'贡献前三',['代码','基金','样本组','净申赎（亿）'],sample.map(([k,x])=>[k,D.holdings[k][0],b.coreCodes.includes(k)?'核心':'其余',x]),['','','','sign']);
+ }
+}
 function overview(){
  const fin=new Map(D.margin['沪深京'].map(r=>[r[0],r[2]])),etfs=new Map(D.net.filter(r=>r.slice(1).every(ok)).map(r=>[r[0],r]));
  const days=[...new Set([...etfs.keys(),...keys(D.derivatives),...keys(D.mainFlow),...Array.from(fin.keys()).filter(d=>d>=D.net[0]?.[0])])].sort();
@@ -70,6 +117,7 @@ function overview(){
  const main=intro.firstChild,p=document.createElement('p');p.textContent=mf&&ok(mg)&&mf.net*mg<0?'融资净额与主力订单流方向相反，不能据此判断资金全面回流。':'申赎、融资和主力订单流各有口径，不合计为市场净流入。';main.append(p);
  const cov=document.createElement('p');cov.className='note';cov.textContent=[coverage('融资',ok(mg),[...fin].filter(x=>ok(x[1])).map(x=>x[0])),coverage('ETF 申赎',!!row,[...etfs.keys()]),coverage('主力订单流',ok(mf?.net),keys(D.mainFlow).filter(t=>ok(D.mainFlow[t].net)))].join('　|　');main.append(cov);
  const cross=document.createElement('a');cross.href='#cross';cross.textContent='同日盘面与温度 →';cross.onclick=()=>{state.cd=d};main.append(cross);root.append(intro);
+ absorptionLead(d);
  const conclusions={...desk.overview(d),margin:ok(mg)?'沪深京融资净买入 '+sg(mg)+' 亿元'+(ok(pm)?'，上日 '+sg(pm)+' 亿元。':'。'):'当日融资未通过本站核验，不代入上一日数值。',
    etf:row?'十类宽基合计净申赎 '+sg(net)+' 亿元，'+pos+' / '+dirs.length+' 类净申购。':'当日固定篮子申赎未齐。',
    mainFlow:mf?'逐股净额 '+sg(mf.net)+' 亿元，'+mf.positive+' / '+mf.n+' 只净流入。最高行业：'+Object.entries(mf.groups).sort((a,b)=>b[1][0]-a[1][0])[0][0]+'。':'尚无同日逐股核验结果。'};
@@ -154,6 +202,7 @@ function etf(){
  const days=D.net.map(r=>r[0]),gr=['十类合计',...D.categories];
  const ctrl=select('ed','观察日',days.slice().reverse(),last(days))+select('eg','指数篮子',gr,gr[0])+select('er','区间',rangeOptions,'20');
  head('宽基 ETF 申赎','固定十类样本 · '+D.n+' 只 · 以可比份额差乘当日单位净值估算',ctrl);
+ absorptionStudy(state.ed);
  const series=D.net.filter(r=>r[0]<=state.ed),i=D.categories.indexOf(state.eg),val=r=>i<0?(r.slice(1).every(ok)?sum(r.slice(1)):null):r[i+1];
  const cal=D.etfHistory.calendar.filter(d=>d<=state.ed),hist=[...D.etfHistory.rows,...series],idx=new Map(hist.map(r=>[r[0],r]));
  const plotDays=state.er==='all'?cal.filter(d=>d>=hist[0][0]):cal.slice(-Number(state.er)),vs=plotDays.map(d=>idx.has(d)?val(idx.get(d)):null);let total=0;
@@ -165,7 +214,7 @@ function etf(){
  table('十类宽基对照',['跟踪指数','当日（亿）','近一周（亿）','近一月（亿）','近一年（亿）',D.net[0][0]+' 起累计（亿）'],ix,['','sign','sign','sign','sign','sign']);
  signal('截至 '+state.ed+'，周、月、年分别为最近 5、20、250 个交易日。按现有篮子回溯，仅计前一交易日已上市的基金，不含首发份额。');
  etfHeat(cal.slice(-20).map(d=>idx.get(d)??[d,...D.categories.map(()=>null)]));
- if(local){const entries=Object.entries(D.perFund[state.ed]).filter(([k])=>i<0||D.holdings[k][1]===state.eg).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));table('基金申赎明细',['代码','基金','跟踪方向','估算净申赎（亿）','前一交易日','前日份额（亿份）','折算比例','当日份额（亿份）','当日单位净值'],entries.map(([k,v])=>[k,...D.holdings[k],v,...D.inputs[state.ed][k]]),['','','','sign','','fine','fine','fine','fine'])}
+ if(local){const core=new Set(radar().coreCodes),entries=Object.entries(D.perFund[state.ed]).filter(([k])=>i<0||D.holdings[k][1]===state.eg).sort((a,b)=>b[1]-a[1]);table('基金申赎明细',['代码','基金','跟踪方向','样本组','估算净申赎（亿）','前一交易日','前日份额（亿份）','折算比例','当日份额（亿份）','当日单位净值'],entries.map(([k,v])=>[k,...D.holdings[k],core.has(k)?'核心':'其余',v,...D.inputs[state.ed][k]]),['','','','','sign','','fine','fine','fine','fine'])}
 }
 function minuteRefresh(parent,stamp){
  if(local||!/^https?:$/.test(location.protocol))return;
