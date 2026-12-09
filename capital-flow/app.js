@@ -237,6 +237,40 @@ async function refreshMinutes(button,status,stamp){
  }catch{status.textContent='未能核对官网版本，仍显示原快照，可重试。'}finally{button.disabled=false}
 }
 let disposeMinuteRelay;
+function minuteRanking(){
+ const panel=section('单只 ETF 成交排名','等待同刻数据');panel.classList.add('minute-ranking');
+ const pill=panel.querySelector('.pill'),note=document.createElement('p'),wrap=document.createElement('div');
+ wrap.className='scroll';note.className='note';panel.append(wrap,note);
+ function empty(message){pill.textContent='暂无同刻排名';wrap.replaceChildren();note.textContent=message}
+ empty('正在读取与上方图表同一分钟的排名。');
+ function show(data,s){
+   const n=s.times.length,total=sum(s.amount),rows=data?.rows;
+   const good=v=>ok(v)&&v>=0;
+   if(data?.v!==1||data.day!==s.day||data.time!==last(s.times)||!Array.isArray(rows)||rows.length!==20||
+     rows.some(r=>!r||!/^\d{6}\.(SH|SZ)$/.test(r.code)||typeof r.name!=='string'||!r.name.length||r.name.length>80||!good(r.total)||!good(r.last)||(r.pct!==null&&!ok(r.pct))||
+       !Array.isArray(r.history)||r.history.length!==3||!r.history.every(v=>v===null||good(v))||!Array.isArray(r.bins)||r.bins.length!==Math.ceil(n/5)||!r.bins.every(good)||Math.abs(sum(r.bins)-r.total)>.00004)||
+     new Set(rows.map(r=>r.code)).size!==20||Math.abs(sum(rows.map(r=>r.total))-total)>.00015||Math.abs(sum(rows.map(r=>r.last))-last(s.amount))>.00002)throw Error('排名未对平');
+   const tbl=document.createElement('table'),head=tbl.createTHead().insertRow(),tbody=tbl.createTBody();
+   for(const col of ['基金 / 代码','累计成交（亿元）','样本占比','最近一分钟（亿元）','较昨收','日内成交分布','前一日（亿元）','前二日（亿元）','前20日均（亿元）']){
+     const th=document.createElement('th');th.scope='col';th.textContent=col;head.append(th);
+   }
+   for(const r of rows.slice().sort((a,b)=>b.total-a.total||a.code.localeCompare(b.code))){
+     const tr=tbody.insertRow(),id=tr.insertCell(),code=document.createElement('small');
+     id.textContent=r.name;code.textContent=r.code;id.append(code);
+     const cell=(label,cls)=>{const td=tr.insertCell();td.textContent=label;if(cls)td.className=cls};
+     cell(fmt(r.total));cell(total>0?fmt(100*r.total/total)+'%':'—');cell(fmt(r.last));
+     cell(ok(r.pct)?sg(r.pct)+'%':'—',r.pct>0?'up':r.pct<0?'down':'');
+     const spark=tr.insertCell(),max=Math.max(...r.bins,0.000001);
+     spark.innerHTML='<svg width="100" height="22" viewBox="0 0 100 22" role="img" aria-label="日内每五个交易分钟时点的成交额">'+r.bins.map((v,i)=>{
+       const h=21*v/max;return '<rect x="'+(2*i)+'" y="'+(22-h)+'" width="1.6" height="'+h+'"><title>'+s.times[i*5]+' 至 '+s.times[Math.min(n-1,i*5+4)]+'：'+fmt(v)+' 亿元</title></rect>';
+     }).join('')+'</svg>';
+     for(const v of r.history)cell(ok(v)?fmt(v):'—');
+   }
+   wrap.replaceChildren(tbl);pill.textContent=s.day+' '+last(s.times)+' · 20 只';
+   note.textContent='按累计成交额降序。占比以同刻20只合计为分母；日内分布按每五个交易分钟时点汇总，各行独立缩放。历史列为此前完整交易日的全天成交额，非同刻比较。';
+ }
+ return {empty,show};
+}
 function relayView(mode){
  const demo=mode==='demo',title=demo?'模拟测试 · 非行情':'盘中汇总',clock=ETFBoards.tradingMinutes;
  head('ETF 成交分时 · '+title,demo?'独立传输测试，数字全部为模拟值。':'20只 ETF 合计成交额与中证1000涨跌幅 · 北京时间',
@@ -246,6 +280,7 @@ function relayView(mode){
  const first=plot('分钟成交与指数涨跌',title,{xAxis:dateAxis(clock),yAxis:[axis('亿元'),axis('%')],series:[]});
  const minuteNote=document.createElement('p');minuteNote.className='note';first.getDom().parentElement.append(minuteNote);
  const second=plot('20只 ETF 当日分钟累计成交额',title,{xAxis:dateAxis(clock),yAxis:axis('亿元'),series:[]});
+ const ranks=demo?null:minuteRanking();let rankStamp=null;
  let lastSeen=null,paused=false,closed=false,controller=null,fallback=false;
  const check=$('#relay-check'),pause=$('#relay-pause');
  function draw(x,label){
@@ -284,12 +319,21 @@ function relayView(mode){
      }
      if(closed)return;if(!x)throw Error();
      const t=x.day+' '+x.times.at(-1);if(lastSeen&&t<lastSeen)throw Error();
-     if(t!==lastSeen){fallback=false;draw(x,demo?'模拟测试':t);lastSeen=t}
+     if(t!==lastSeen){fallback=false;draw(x,demo?'模拟测试':t);lastSeen=t;rankStamp=null;ranks?.empty(t+' · 正在核对同刻排名。')}
      const now=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}),hm=now.slice(11,16),end=x.times.at(-1);
      const state=demo?'模拟数据':x.day<now.slice(0,10)?'历史快照':end==='15:00'?'收盘':hm>='11:30'&&hm<'13:01'&&end==='11:30'?'午休':Date.now()-Date.parse(x.day+'T'+end+':00+08:00')>240000?'数据滞后':'盘中';
      stamp.textContent=state+' · '+(demo?end:t)+' · '+x.times.length+' 个时点 · 核对于 '+now.slice(11,19);
+     if(ranks&&rankStamp!==t){
+       try{
+         const url='ranks/'+x.day.replaceAll('-','')+'/'+end.replace(':','')+'.json';
+         const response=await fetch(base+url+'?t='+Date.now(),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+         if(!response.ok)throw Error();const rr=await response.json();if(closed)return;
+         ranks.show(rr,x);rankStamp=t;
+       }catch{if(!closed)ranks.empty(t+' · 同刻逐只排名尚不可用，未用旧数据替代。')}
+     }
    }catch{
      if(closed)return;const d=!lastSeen&&showFallback();
+     if(!lastSeen)ranks?.empty('未取得已核验的同刻排名。');
      stamp.textContent='未取得新汇总。'+(lastSeen?'保留上次'+(demo?'模拟数据':'数据')+'：'+lastSeen:d?'暂显 '+d+' 收盘回放。':'暂无可用数据。');
    }finally{clearTimeout(timeout);controller=null;check.disabled=false}
  }
