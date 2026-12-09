@@ -52,12 +52,15 @@
     const second=plot('20只 ETF 当日分钟累计成交额','全样本',{xAxis:dateAxis(ticks),yAxis:axis('亿元'),series:[]},' ',300);
     const ranks=minuteRanking(),check=root.querySelector('#relay-check'),pause=root.querySelector('#relay-pause');
     let desk=null,ref=null,key='',referenceKey='',cumulative=false,paused=false,closed=false,busy=null,src='',notice='';
+    const siteStamp=document.getElementById('stamp'),previousStamp=siteStamp.textContent;
+    siteStamp.textContent='正在核验分时时点';
     const meta=(chart,s,note)=>{const panel=chart.getDom().parentElement;panel.querySelector('.pill').textContent=s;panel.querySelector('.note').textContent=note};
     function status(){
       if(!desk){stamp.textContent=notice||'正在读取最近一次已核验分钟…';return}
       const s=desk.summary,end=last(s.times),now=clock(),hm=now.slice(11,16);
       const stage=s.day<now.slice(0,10)?'历史快照':end==='15:00'?'已收盘':end==='11:30'&&hm<'13:01'?'午休':Date.now()-Date.parse(s.day+'T'+end+':00+08:00')>240000?'数据滞后':'盘中';
       stamp.textContent=[stage+' · '+key,src,s.times.length+' 个时点',notice].filter(Boolean).join(' · ');
+      siteStamp.textContent='分时截至 '+key;
     }
     function choices(d){
       const b=basket.value,idx=index.value,rows=d.ranking.rows.slice().sort((a,b)=>a.code.localeCompare(b.code));
@@ -123,6 +126,6 @@
     status();closingSnapshot().then(p=>{if(p&&!closed)accept(p.desk,p.reference,'随站收盘快照')}).catch(()=>{if(!closed&&!desk){notice='随站快照暂不可用';status()}});
     const auto=()=>{if(!paused)poll()};if(location.protocol!=='file:'||location.search.includes('minuteTrial=live'))poll();
     const id=setInterval(auto,60000);document.addEventListener('visibilitychange',auto);
-    return ()=>{closed=true;busy?.abort();clearInterval(id);document.removeEventListener('visibilitychange',auto)};
+    return ()=>{closed=true;busy?.abort();clearInterval(id);document.removeEventListener('visibilitychange',auto);siteStamp.textContent=previousStamp};
   };
 })();

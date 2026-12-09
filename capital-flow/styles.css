@@ -96,7 +96,7 @@ table.etf-heat{width:100%;border-collapse:separate;border-spacing:1px;table-layo
 .chapter-number{font:600 13px/1.5 ui-monospace,monospace;color:#526ba5}
 .rank-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.rank-pair>*{min-width:0}
 @media(max-width:800px){.rank-pair{grid-template-columns:minmax(0,1fr);gap:4px}.reading-chapter .ctrl{margin-left:0}}
-.minute-ranking .scroll{max-width:100%;overflow-x:auto}
+.minute-ranking .scroll{max-width:100%;max-height:none;overflow-x:auto}
 .minute-ranking table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .minute-ranking th,.minute-ranking td{padding:7px 9px;text-align:right;white-space:nowrap;border-bottom:1px solid #dce3eb}
 .minute-ranking th{background:#eef2f8;color:#324460;font-size:12px}
