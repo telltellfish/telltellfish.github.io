@@ -3,7 +3,7 @@
 const D=window.FLOW,$=q=>document.querySelector(q),root=$('#body'),local=!!D?.detail;
 if(!D||!window.echarts){root.textContent='资金数据或图表组件未加载，请重新打开完整页面。';return}
 const tabs={overview:'资金总览',boards:'ETF 专题看板',etf:'宽基申赎',cross:'资金与盘面',minute:'ETF 成交分时',margin:'融资看盘',rates:'资金价格',basis:'期指基差',band:'指数波动带',risk:'雪球',week:'周度视角'};
-const navSections=[['总览与复盘',['overview','cross','week','rescue']],['ETF 资金',['boards','minute','etf','etfCost']],['杠杆资金',['margin','stockMargin','marginHistory']],['市场交易',['mainFlow','concentration','rates']],['期货、期权与风险',['seats','basis','options','vix','band','risk']],['机构持仓与基金',['ownership','privateFunds']],['股东与股份供给',['pledge','unlocks','capitalActions']]];
+const navSections=[['总览与复盘',['overview','cross','week','rescue']],['ETF 资金',['boards','minute','etf','etfCost','activeETF']],['杠杆资金',['margin','stockMargin','marginHistory']],['市场交易',['mainFlow','concentration','rates']],['期货、期权与风险',['seats','basis','options','vix','band','risk']],['机构持仓与基金',['ownership','privateFunds']],['股东与股份供给',['pledge','unlocks','capitalActions']]];
 const icons={boards:'layout-dashboard',etf:'layers',minute:'activity',cross:'chart-column-increasing',margin:'landmark',rates:'coins',week:'calendar-days',basis:'chart-line',band:'chart-candlestick',risk:'gauge'};
 const icon=k=>'<span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-'+(icons[k]||'layout-dashboard')+'"></use></svg></span>';
 const colors=['#227d72','#657fc3','#d77e4b','#996dad','#439cae','#b79949'],red='#c4524f',green='#28866e';
@@ -18,6 +18,7 @@ Object.assign(tabs,{mainFlow:'行业与个股主力流向',pledge:'股权质押'
 Object.assign(icons,{mainFlow:'chart-column-increasing',pledge:'landmark',privateFunds:'layers'});
 Object.assign(tabs,{rescue:'稳市事件复盘',etfCost:'宽基成本',boards:'ETF 看板 · 五部分'});
 Object.assign(tabs,{rescue:'救市复盘',margin:'两融看板',privateFunds:'私募基金'});
+tabs.activeETF='主动 ETF';icons.activeETF='layers';
 const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>';
 function choose(k,def,options){let v=state[k]??def;if(!ls(options).some(x=>String(x[0])===String(v)))v=def;state[k]=String(v);return String(v)}
 function select(k,title,opts,def){const v=choose(k,def,opts);return '<label>'+esc(title)+'<select data-key="'+esc(k)+'" aria-label="'+esc(title)+'">'+ls(opts).map(([a,b])=>'<option value="'+esc(a)+'" '+(String(a)===v?'selected':'')+'>'+esc(b)+'</option>').join('')+'</select></label>'}
@@ -644,6 +645,58 @@ function ownership(){
 const desk=window.makeDerivativeDesk({D,state,root,ok,fmt,sg,sum,esc,select,head,statline,chart1,bar,line,table,signal,calendar:R.calendar});
 const views={seats:desk.seats,options:desk.options,vix:desk.vix,concentration,stockMargin,marginHistory,unlocks,capitalActions,ownership,overview,boards:()=>window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:boardId(),onViewChange:id=>history.replaceState(null,'','#boards/'+id)}),etf,cross,minute,margin,rates,basis,band,risk:snow,week};
 function mountBoard(ids,id){return window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:id,ids,minuteRefresh,heat:etfHeat,onViewChange:k=>history.replaceState(null,'','#boards/'+k)})}
+function activeETF(){
+ const p=D.activeETF,det=D.activeETFDetail,all='全部基金',modes=['前十大持仓','申赎清单变动','申赎与规模'];
+ const opts=det?[[all,all],...Object.entries(det.names).map(([k,[n]])=>[k,n+' · '+k])]:[[all,all]];
+ const fund=det?choose('activeFund',all,opts):all,one=fund!==all,mode=choose('activeMode',modes[0],modes);
+ const reportDays=sorted(p.reports),period=choose('activePeriod',last(reportDays),reportDays);
+ const daily=p.daily.map(r=>{if(!one)return r;const x=det.series[r[0]]?.[fund];return [r[0],x?1:0,x?.[1]??null,x?.[2]??null,x?.[0]??null]});
+ const i=daily.findLastIndex(r=>ok(r[2])),v=daily[i],prior=daily[i-1];
+ head('主动 ETF','境内上市主动股票 ETF · 不含被动指数、指数增强及联接基金。',
+   (det?select('activeFund','基金',opts,all):'')+select('activeMode','观察维度',modes,modes[0])+
+   (mode===modes[0]?select('activePeriod','持仓报告日',reportDays,last(reportDays)):''));
+ if(!v){signal('尚无完整日度样本。');return}
+ const diff=prior&&ok(prior[2])?v[2]-prior[2]:null;
+ statline([['管理规模',fmt(v[2])+' 亿',v[0]+' · '+v[1]+' 只'],['规模日变化',sg(diff)+' 亿','相邻交易日资产净值之差'],['估算净申赎',sg(v[3])+' 亿',v[0]+' · 负值为净赎回'],['披露持仓日',period,p.reports[period].published+' 公告（该期最晚）']]);
+ if(v[0]!==D.asof)signal('最新完整份额与净值为 '+v[0]+'，未使用行情日期替代。');
+ if(mode===modes[0]){
+   const r=p.reports[period],doc=one?det.reports[period]?.[fund]:null;
+   if(one&&!doc){signal('这只基金在所选报告日尚无已核验持仓。');return}
+   if(doc){
+     const weight=sum(doc.rows.map(x=>x[5]));signal(det.names[fund][0]+' 的前十大占基金净值 '+fmt(weight)+'%，第一大持仓为'+doc.rows[0][2]+'（'+fmt(doc.rows[0][5])+'%）。');
+     table('公告前十大股票',['名次','证券代码','股票','股数（万股）','市值（亿元）','占净值（%）','原文页'],doc.rows.map(([rank,k,n,q,value,w,page])=>[rank,k,n,q/1e4,value/1e8,w,page]),['int','','','','','','int']);
+     const a=document.createElement('a');a.href=doc.url+'#page='+doc.rows[0][6];a.target='_blank';a.rel='noreferrer';a.className='evidence-more';a.textContent='管理人公告原文 · '+doc.published;root.append(a);
+     if(doc.changes.length)table('与上期披露相比',['股票代码','股票','名单变化','股数差（万股）','权重差（百分点）'],doc.changes.map(([k,n,s,q,w])=>[k,n,s,ok(q)?q/1e4:null,w]),['','','','sign','sign']);
+     else signal('这是该基金首份已核验持仓；目前不能认定新进、退出或增减持。');
+   }else{
+     const top=r.top;if(top.length)signal(period+' 的 '+r.count+' 份基金披露共涉及 '+r.unique+' 只不同股票。可见市值最高的是'+top[0][1]+'，进入 '+top[0][2]+' 只基金的前十大，合计 '+fmt(top[0][3])+' 亿元。');
+     const rs=top.slice().reverse();
+     plot('共同重仓股票 · 可见市值','亿元',{grid:{left:12,right:54,top:25,bottom:10,containLabel:true},xAxis:axis(''),yAxis:{type:'category',data:rs.map(x=>x[1]),axisLabel:{interval:0}},series:[{type:'bar',name:'披露市值',data:rs.map(x=>x[3]),barMaxWidth:17,itemStyle:{color:'#526aa8'},label:{show:true,position:'right',formatter:a=>fmt(a.value)}}]},'仅合计各基金前十大中披露的市值，不是全组合持仓；展示至少 3 只基金共同披露的前十名。',332);
+     table('共同重仓明细',['股票代码','股票','进入前十的基金（只）','可见市值（亿元）'],top,['','','int','']);
+     signal(r.compared?'与各基金上期可比的 '+r.compared+' 份报告中，新进十大 '+r.changes['新进十大']+' 项、退出十大 '+r.changes['退出十大']+' 项。退出十大不等于清仓。':'目前只有一份可比基线，尚不能计算两次正式披露之间的调仓。每日变化见「申赎清单变动」。');
+   }
+ }else if(mode===modes[1]){
+   const b=p.basket;if(!b?.day){signal('尚无两个相邻交易日的完整申赎清单。');return}
+   const labels=['新增正数量','数量上调','数量下调','不再列正数量'],rows=one?det.basket[fund]:null;
+   if(one&&!rows){signal('该基金暂无这两个日期的可比清单。');return}
+   const n=one?labels.map(x=>rows.filter(r=>r[2]===x).length):labels.map(x=>b.counts[x]||0);
+   signal(b.previous+' → '+b.day+'：'+(one?det.names[fund][0]:b.n+' 只基金')+'的申赎清单，按每百万份 ETF 对应的股票数量比较。清单用于申赎交割，不是基金经理的买卖记录。');
+   chart1('两日清单变动','基金 × 股票 · 项',labels,[bar('变动项数',n,'#8261a2')],'项','仅统计正数量股票，剔除现金项；替代方式和篮子取整也可能造成变化。');
+   if(one)table('逐股清单变化',['股票代码','股票','变化','前日股数 / 百万份','当日股数 / 百万份','股数差 / 百万份'],rows,['','','','','','sign']);
+   else table('多只基金同时调整的股票',['股票代码','股票','数量上调或新增（只）','数量下调或移出（只）'],b.common,['','','int','int']);
+ }else{
+   const ds=daily.map(r=>r[0]);
+   plot('规模与每日净申赎','亿元',{xAxis:dateAxis(ds),yAxis:[axis('规模（亿元）',true),axis('净申赎（亿元）')],series:[line('管理规模',daily.map(r=>r[2]),'#455fa6'),{...bar('估算净申赎',daily.map(r=>r[3])),yAxisIndex:1}]},'管理规模＝份额 × 单位净值；净申赎＝折算调整后份额增减 × 当日净值。仅凭净额不能反推申购和赎回各自的总额。');
+   if(ok(v[3])&&ok(prior?.[3]))signal('当日估算净申赎 '+sg(v[3])+' 亿元，上日 '+sg(prior[3])+' 亿元，净额较上日变化 '+sg(v[3]-prior[3])+' 亿元。最新基金份额合计 '+fmt(v[4])+' 亿份。');
+   const windows=[['单日',1],['近一周',5],['近一月',20],['近一年',250],['上市以来',i+1]];
+   table('区间资金变化',['窗口','有效日 / 目标日','累计净申赎（亿元）','规模变化（亿元）'],windows.map(([name,n])=>{
+      const chunk=daily.slice(Math.max(0,i-n+1),i+1),valid=chunk.filter(r=>ok(r[3])).length,base=daily[i-n];
+      return [name,valid+' / '+n,valid===n?sum(chunk.map(r=>r[3])):null,chunk.length===n&&ok(base?.[2])?v[2]-base[2]:null]}),['','','sign','sign']);
+   if(det&&!one)table('各基金资金对照',['基金代码','基金','规模（亿元）','日变化（亿元）','当日净申赎（亿元）'],Object.entries(det.series[v[0]]).map(([k,x])=>{const base=det.series[prior?.[0]]?.[k];return [k,det.names[k][0],x[1],base?x[1]-base[1]:null,x[2]]}).sort((a,b)=>b[2]-a[2]),['','','','sign','sign']);
+   signal('不满足完整窗口不报累计。净值涨跌也会改变规模，规模减少不等于等额赎回。');
+ }
+}
+views.activeETF=activeETF;
 views.mainFlow=mainFlow;views.pledge=()=>mountBoard(['pledge'],'pledge');views.privateFunds=()=>mountBoard(['private'],'private');
 views.etfCost=()=>mountBoard(['cost'],'cost');views.rescue=()=>mountBoard(['rescue'],'rescue');
 tabs.marginStructure='两融看板';
