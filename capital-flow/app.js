@@ -849,6 +849,144 @@ function activeETF(){
  }
 }
 views.activeETF=activeETF;
+const pfQuarter=d=>d.slice(0,4)+'Q'+Math.ceil(+d.slice(5,7)/3);
+const pfAxis=dates=>{
+ const x=dateAxis(dates.map(pfQuarter));
+ x.axisLabel={...x.axisLabel,showMinLabel:true,showMaxLabel:true};
+ return x;
+};
+function pfTimeline(start,end){
+ const periods=[],suffix=['03-31','06-30','09-30','12-31'];
+ for(let year=+start.slice(0,4);year<=+end.slice(0,4);year++)for(const md of suffix){
+   const d=year+'-'+md;if(d>=start&&d<=end)periods.push(d);
+ }
+ return periods;
+}
+function pfBreadth(book,dates,names,n){
+ const panel=section('共同重仓的基金数','每格 0 至 '+n+' 只 · 颜色越深，参与越广');
+ const box=document.createElement('div');box.className='pf-heat';
+ const map=document.createElement('table');map.setAttribute('aria-label','各主题逐季重仓基金数量');
+ const rows=map.createTBody(),head=map.createTHead().insertRow(),info=document.createElement('p');
+ info.className='pf-inspect';
+ const heading=(row,text,scope)=>{
+   const th=document.createElement('th');th.textContent=text;th.scope=scope;row.append(th);return th;
+ };
+ heading(head,'报告期','col');
+ for(const year of new Set(dates.map(d=>d.slice(0,4)))){
+   const span=dates.filter(d=>d.startsWith(year)).length;
+   const label=heading(head,span===1?'’'+year.slice(-2):year,'colgroup');label.colSpan=span;
+ }
+ const quarters=map.tHead.insertRow();heading(quarters,'主题','col');
+ for(const d of dates)heading(quarters,pfQuarter(d).slice(4),'col');
+ const tones=['#f1f4f8','#e0eafb','#c4d9f5','#a2c1ef','#79a3e1','#436fb8','#305a9d','#254783','#183964','#11294c'];
+ let active;
+ function inspect(cell){
+   if(!cell)return;
+   active?.classList.remove('current');cell.classList.add('current');active=cell;
+   info.textContent=cell.getAttribute('aria-label');
+ }
+ for(const name of names){
+   const row=rows.insertRow();heading(row,name,'row');
+   for(const d of dates){
+     const t=book[d]?.crowding.themes[name],cell=row.insertCell();
+     cell.textContent=t?t.count:'无';cell.style.backgroundColor=t?tones[t.count]:'#fff';
+     cell.style.color=t?.count>=5?'white':'#203e62';
+     const desc=t?t.count+' / '+n+' 只基金 · 平均权重 '+fmt(t.weight)+'%'+(t.stocks.length?' · '+t.stocks.map(k=>book[d].stocks[k].name).join('、'):' · 未进前十'):'该季缺少完整样本';
+     cell.setAttribute('aria-label',pfQuarter(d)+' · '+name+' · '+desc);
+   }
+ }
+ box.append(map);panel.append(box,info);
+ for(const ev of ['pointerover','click'])box.addEventListener(ev,e=>inspect(e.target.closest('td')));
+ box.addEventListener('pointerleave',()=>inspect(rows.rows[0].cells[dates.length]));
+ box.tabIndex=0;box.setAttribute('role','region');box.setAttribute('aria-label','抱团广度热图');
+ box.addEventListener('keydown',e=>{
+   const dir={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];
+   if(!dir)return;
+   e.preventDefault();
+   const cell=rows.rows[active.parentNode.sectionRowIndex+dir[0]]?.cells[active.cellIndex+dir[1]];
+   if(cell?.tagName==='TD'){inspect(cell);cell.scrollIntoView({block:'nearest',inline:'nearest'})}
+ });
+ inspect(rows.rows[0].cells[dates.length]);box.scrollLeft=box.scrollWidth;
+ panel.insertAdjacentHTML('beforeend','<p class="note">同一只基金持有多只主题股只算一次。0 表示没有代表股进入前十，不等于没有持仓。新能源包括光伏、锂电链及部分整车和风电股；AI 算力包括芯片、服务器和光通信代表股，与半导体有交集。各行不能相加。</p>');
+}
+function pfCrowding(book,dates){
+ const d=last(dates),cur=book[d].crowding,n=cur.n,prior=book[dates.at(-2)]?.crowding,year=book[dates.at(-5)]?.crowding;
+ const names=keys(cur.themes),focus=['白酒','光伏','新能源','AI 算力'];
+ const history=dates.filter(q=>book[q]);
+ const ranked=names.slice().sort((a,b)=>cur.themes[b].count-cur.themes[a].count||cur.themes[b].weight-cur.themes[a].weight);
+ const delta=(t,old)=>old?t.weight-old.weight:null;
+ const peak=(name,key)=>history.reduce((a,b)=>book[a].crowding.themes[name][key]>=book[b].crowding.themes[name][key]?a:b);
+ chapter(1,'抱团趋势',pfQuarter(d)+' · 固定 '+n+' 只基金 · 仅看前十大');
+ const top=ranked.filter(k=>cur.themes[k].count===cur.themes[ranked[0]].count);
+ const take=document.createElement('dl');take.className='pf-take';root.append(take);
+ const explain=(name,text)=>take.insertAdjacentHTML('beforeend','<dt>'+esc(name)+'</dt><dd>'+esc(text)+'</dd>');
+ const coverage=top.map(name=>name+'（'+fmt(cur.themes[name].weight)+'%）').join('、');
+ explain('本季',coverage+'覆盖最广，'+(top.length>1?'各有':'有')+' '+cur.themes[top[0]].count+' 只基金重仓。括号内为全部 '+n+' 只基金的平均权重。');
+ if(prior){
+   const rising=ranked.filter(k=>cur.themes[k].count>prior.themes[k].count&&delta(cur.themes[k],prior.themes[k])>=.005);
+   const messages=[rising.length?(rising.length===1?'只有':'')+rising.join('、')+'的重仓基金数和权重同步上升。':'没有主题的重仓基金数和权重同步上升。'];
+   const ai=cur.themes['AI 算力'],m=ai.movement;
+   if(ai.count&&m&&!m.enter&&!m.leave&&[m.up,m.down].includes(ai.count))
+     messages.push('重仓 AI 算力的 '+ai.count+' 只基金名单没变，相关权重全部'+(m.down?'下降':'上升')+'，样本平均从 '+fmt(prior.themes['AI 算力'].weight)+'% 变为 '+fmt(ai.weight)+'%。');
+   explain('环比',messages.join(''));
+ }
+ if(year){
+   const growth=k=>delta(cur.themes[k],year.themes[k]);
+   const order=focus.slice().sort((a,b)=>growth(b)-growth(a));
+   const comparisons=[order[0],last(order)].map(k=>{
+     const t=cur.themes[k],y=year.themes[k];
+     const breadth=t.count===y.count?'仍为 '+t.count+' 只':'从 '+y.count+' 只变为 '+t.count+' 只';
+     const weight=Math.abs(growth(k))<.005?'持平于 '+fmt(t.weight)+'%':'从 '+fmt(y.weight)+'% '+(growth(k)>0?'升':'降')+'至 '+fmt(t.weight)+'%';
+     return k+'重仓基金'+breadth+'，平均权重'+weight;
+   });
+   explain('同比',comparisons.join('；')+'。');
+ }
+ const colors=['#a34448','#d48218','#137d85','#365cc4','#8655a4'];
+ const shown=focus.concat('半导体');
+ plot('主题重仓权重','占基金净值 · 等权平均',{
+   xAxis:pfAxis(dates),yAxis:axis('%'),
+   legend:{type:'plain',top:0,left:0,itemWidth:14,textStyle:{fontSize:11}},
+   grid:{left:8,right:30,top:68,bottom:12,containLabel:true},
+   series:shown.map((name,i)=>line(name,dates.map(q=>book[q]?.crowding.themes[name].weight??null),colors[i],{
+     showSymbol:true,symbol:'circle',symbolSize:dates.length>14?4:7,
+     emphasis:{focus:'series'},tooltip:{valueFormatter:x=>ok(x)?fmt(x)+'%':'缺报'}
+   }))
+ },'对每只基金，将前十名中属于该主题的持股市值除以基金净值，再对固定 '+n+' 只取平均，未进前十按 0 计。代表股按代码回看，不是历史指数成分或业务收入占比，也不代表当时的投资意图。',278);
+ pfBreadth(book,dates,names,n);
+ const rows=ranked.map(name=>{
+   const t=cur.themes[name],m=t.movement,old=prior?.themes[name],high=peak(name,'weight'),best=book[high].crowding.themes[name];
+   const change=delta(t,old);
+   let trend='无可比上季';
+   if(old){
+     const spread=t.count>old.count?'扩散':t.count<old.count?'收缩':m.enter?'数量不变，名单变':'名单不变';
+     trend=(!t.count&&!old.count)?'两季未进前十':spread+' · '+(Math.abs(change)<.005?'权重持平':change>0?'权重升':'权重降');
+   }
+   return [name,trend,t.count,t.weight,change,delta(t,year?.themes[name]),book[peak(name,'count')].crowding.themes[name].count,
+     best.weight?fmt(best.weight)+'% · '+pfQuarter(high):'未进入'];
+ });
+ table('本季变化与历史高点',['主题','较上季','基金数','权重（%）','环比（百分点）','同比（百分点）','最多基金数','最高权重 · 首次出现'],rows,
+   ['','','int','','sign','sign','int']).classList.add('pf-themes');
+ const evidence=table('参与变化与对应股票',['主题','新进 / 退出','权重升 / 降','本季前十大中的代表股'],ranked.map(name=>{
+   const t=cur.themes[name],m=t.movement;
+   return [name,m?m.enter+' / '+m.leave:null,m?m.up+' / '+m.down:null,t.stocks.map(k=>book[d].stocks[k].name+' '+k).join('、')||'未进前十'];
+ }));
+ evidence.classList.add('pf-themes','pf-members');
+ evidence.insertAdjacentHTML('beforeend','<p class="note">进出按基金数统计，仅指主题股进入或退出该基金前十。持续重仓的基金按权重比较，持平不计入升降。股价、基金规模与名单变动都会改变权重，不能直接换算为净买卖。高点仅统计至所选季度。样本偏消费与成长，存在幸存者偏差。</p>');
+ if(local){
+   const funds=Object.entries(D.publicFundDetail[d]).filter(([,f])=>f.fixed);
+   const matrix=table('各基金的主题权重（%）',['基金组合',...names],funds.map(([code,f])=>[
+     code+' '+f.name,...names.map(name=>100*sum(f.rows.filter(x=>cur.themes[name].stocks.includes(x.stock)).map(x=>x.value_cents))/f.nav)
+   ]));
+   matrix.classList.add('pf-funds');
+   matrix.insertAdjacentHTML('beforeend','<p class="note">本机明细 · 分母是各自季末基金净值。只列固定样本，不计前十名以外的持仓；主题可交叉，不做行合计。</p>');
+ }
+ const shared=dates.map(q=>book[q]?.crowding.shared??null);
+ plot('两只基金平均重仓几只相同股票','不限主题 · '+(n*(n-1)/2)+' 对基金',{
+   legend:{show:false},grid:{left:8,right:30,top:38,bottom:10,containLabel:true},
+   xAxis:pfAxis(dates),yAxis:axis('只'),
+   series:[line('平均共同重仓',shared,'#42639f',{showSymbol:true,areaStyle:{opacity:.09},symbolSize:5})]
+ },'本季平均 '+fmt(cur.shared)+' 只'+(prior?'，上季 '+fmt(prior.shared)+' 只':'')+(year?'，去年同期 '+fmt(year.shared)+' 只':'')+'。同一板块里选了不同股票，不算重合。逐对比较前十名单，A 股和港股按各自证券代码统计。',185);
+}
 views.publicFunds=()=>{
  const book=D.publicFunds||{},ds=sorted(book).reverse();
  if(!ds.length){head('公募基金','暂无经季报原文核验的完整样本。');return}
@@ -864,17 +1002,20 @@ views.publicFunds=()=>{
    ['重合持股',breadth+' 只','至少两只基金同时列入前十'],
    ['样本覆盖',p.n+' 个组合','最晚公告日 '+p.published]
  ]){const box=document.createElement('div');box.innerHTML='<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd><small>'+esc(note)+'</small>';strip.append(box)}
+ const trend=pfTimeline(ds.at(-1),d);
+ pfCrowding(book,trend);
+ chapter(2,'样本重仓','当季全部 '+p.n+' 只基金 · 季末披露市值');
  const lead=stocks[0][1];
  signal('样本重仓市值第一是'+lead.name+'，合计 '+fmt(lead.value/yi)+' 亿元，出现在 '+lead.funds+' 个组合的前十。'+(prev?'前十大市值较上季'+(p.value>=prev.value?'增加 ':'减少 ')+fmt(Math.abs(p.value-prev.value)/yi)+' 亿元，占净值比例'+(ratio(p)>=ratio(prev)?'上升 ':'下降 ')+fmt(Math.abs(ratio(p)-ratio(prev)))+' 个百分点。市值变化不是净买卖。':''));
- chapter(1,'样本重仓','季末披露市值');
  const largest=stocks.slice(0,8).reverse();
  const c1=plot('重仓市值前八','亿元',{grid:{left:6,right:55,top:8,bottom:18,containLabel:true},legend:{show:false},xAxis:axis(''),yAxis:{type:'category',data:largest.map(([,v])=>v.name)},series:[{...bar('前十大内合计市值',largest.map(([,v])=>v.value/yi),'#4666ac'),label:{show:true,position:'right',formatter:o=>fmt(o.value)}}]},'仅加总进入各基金前十的部分。',254);
- const trend=ds.filter(x=>x<=d).reverse();
- const sizes=[...new Set(trend.map(x=>book[x].n))];
- const curves=sizes.map(n=>line(n+'只组合',trend.map(x=>book[x].n===n?ratio(book[x]):null),n===p.n?'#b26c26':'#4666ac',{connectNulls:false,showSymbol:true,symbolSize:trend.length>10?4:8,label:{show:true,position:'top',formatter:o=>trend.length<=6||o.dataIndex===trend.length-1?fmt(o.value)+'%':''}}));
- const c2=plot('重仓集中度','前十大市值 / 样本净值',{legend:{show:false},xAxis:dateAxis(trend.map(x=>x.slice(0,4)+'Q'+Math.ceil(+x.slice(5,7)/3))),yAxis:axis('%'),series:curves},sizes.length>1?'按净值加权。2018 年四季度起由 9 只增至 10 只，样本变化处分开绘制。':'按基金净值加权；不代表全部公募基金。',254);
+ const core=p.crowding.n,markers={showSymbol:true,symbolSize:trend.length>10?4:8};
+ const curves=[line('固定 '+core+' 只',trend.map(x=>book[x]?.crowding.concentration??null),'#4666ac',markers)];
+ if(p.n>core)curves.push(line('扩样 '+p.n+' 只',trend.map(x=>book[x]?.n===p.n?ratio(book[x]):null),'#b26c26',{...markers,lineStyle:{color:'#b26c26',width:2,type:'dashed'}}));
+ const c2=plot('重仓集中度','前十大市值 / 样本净值',{grid:{left:8,right:30,top:60,bottom:20,containLabel:true},xAxis:pfAxis(trend),yAxis:axis('%'),series:curves},
+   '按净值加权，衡量各自前十占比，不代表共同重仓。'+(p.n>core?'2018Q4 起新增易方达蓝筹精选，虚线为扩样后的 '+p.n+' 只，实线一直跟踪原 '+core+' 只。':''),254);
  const duo=document.createElement('div');duo.className='pf-plots';const panel=c1.getDom().parentElement;panel.before(duo);duo.append(panel,c2.getDom().parentElement);c1.resize();c2.resize();
- chapter(2,'季度变化','同一批基金 · 相邻季度');
+ chapter(3,'季度变化','同一批基金 · 相邻季度');
  if(p.changes){
    const changes=Object.entries(p.changes).sort((a,b)=>(b[1].enter-b[1].leave)-(a[1].enter-a[1].leave)||a[0].localeCompare(b[0]));
    const total=field=>sum(changes.map(([,x])=>x[field]));
@@ -884,14 +1025,14 @@ views.publicFunds=()=>{
    if(moves.length)table('前十大名单进出',['股票','代码','上季（家）','本季（家）','净变化（家）','新进（家）','退出（家）','连续在榜（家）'],moves.map(([k,x])=>[x.name,k,x.stay+x.leave,x.stay+x.enter,x.enter-x.leave,x.enter,x.leave,x.stay]),['','','int','int','sign','int','int','int']).classList.add('pf-list');
    else signal('相邻两季的基金前十大名单完全相同。');
  }else signal('无同样本的相邻上季，不计算进出及环比。');
- chapter(3,'境内行业配置','季报行业表 · 含前十以外股票');
+ chapter(4,'境内行业配置','季报行业表 · 含前十以外股票');
  const sectors=Object.entries(p.industries).sort((a,b)=>b[1][1]-a[1][1]);
  const [,[secName,secVal]]=sectors[0];
  signal(secName+'占样本净值 '+fmt(100*secVal/p.nav)+'%。以下按季报原分类统计全部境内股票，不含港股；与前十大名单范围不同。');
  table('行业配置与上季对照',['季报行业','市值（亿元）','占样本净值（%）','上季占比（%）','变化（百分点）'],sectors.map(([k,[n,v]])=>{
    const w=100*v/p.nav,b=prev?100*prev.industries[k][1]/prev.nav:null;return [n,v/yi,w,b,b==null?null:w-b];
  }),['','','','','sign']).classList.add('pf-list');
- chapter(4,'个股明细','前十大披露范围');
+ chapter(5,'个股明细','前十大披露范围');
  const stockSearch=document.createElement('input');stockSearch.type='search';stockSearch.className='pf-search';stockSearch.placeholder='搜索股票代码或简称';stockSearch.setAttribute('aria-label','搜索重仓股');root.append(stockSearch);
  let listing;
  function stockTable(){
@@ -902,13 +1043,13 @@ views.publicFunds=()=>{
  }
  stockTable();stockSearch.oninput=stockTable;
  const catalog=Object.entries(p.catalog).sort((a,b)=>b[1].concentration-a[1].concentration);
- chapter(5,'样本基金','固定观察名单 · 非随机抽样');
+ chapter(6,'样本基金','固定观察名单 · 非随机抽样');
  const fundList=table('基金与披露日期',['基金','主代码','前十大占本基金净值（%）','公告日'],catalog.map(([k,v])=>[v.name,k,v.concentration,v.published]),[],local?(r,j)=>j===0?'#publicFunds/fund/'+r[1]:null:null);
  if(local){
    const details=D.publicFundDetail[d],prevDay=ds[ds.indexOf(d)+1],prior=p.changes&&D.publicFundDetail[prevDay];
    const labels=catalog.map(([k,v])=>[k,k+' · '+v.name]),stockLabels=stocks.map(([k,v])=>[k,k+' · '+v.name]);
    const f=choose('pfFund',labels[0][0],labels),s=choose('pfStock',stocks[0][0],stockLabels);
-   chapter(6,'持仓穿透','本机原文核对',select('pfFund','基金组合',labels,labels[0][0]));
+   chapter(7,'持仓穿透','本机原文核对',select('pfFund','基金组合',labels,labels[0][0]));
    const fund=details[f],old=new Map((prior?.[f]?.rows||[]).map(x=>[x.stock,x]));
    const evidence=(fundCode,page)=>'../batches/public_fund_quarters/'+d+'/'+fundCode+'.pdf#page='+page;
    const firstPage=fund.rows[0].page;
@@ -918,7 +1059,7 @@ views.publicFunds=()=>{
      const b=old.get(x.stock);return [x.rank,x.name,x.stock,x.shares/1e4,x.value_cents/yi,x.weight_bp/100,b?(x.shares-b.shares)/1e4:null,!prior?'无可比上季':b?'连续在榜':'新进前十',x.page];
    }),['int','','','','','','sign','','int']);
    if(prior){const cur=new Set(fund.rows.map(x=>x.stock));const left=[...old.values()].filter(x=>!cur.has(x.stock));signal('退出该基金前十：'+(left.length?left.map(x=>x.name+'（'+x.stock+'）').join('、'):'无')+'。两期股数差未剔除送转等公司行动；退出后未披露数量，不推算卖出量。')}
-   chapter(7,'谁持有这只股票','本季进入前十的基金',select('pfStock','股票',stockLabels,stocks[0][0]));
+   chapter(8,'谁持有这只股票','本季进入前十的基金',select('pfStock','股票',stockLabels,stocks[0][0]));
    const holders=Object.entries(details).flatMap(([k,z])=>z.rows.filter(x=>x.stock===s).map(x=>[z.name,k,x.rank,x.shares/1e4,x.value_cents/yi,x.weight_bp/100,x.page])).sort((a,b)=>b[4]-a[4]);
    table(p.stocks[s].name+' · 持有基金',['基金','主代码','在基金中排名','数量（万股）','市值（亿元）','占该基金净值（%）','原文页'],holders,['','','int','','','','int']);
    for(const [el,key,selector] of [[fundList,'pfFund','基金组合'],[root,'pfStock','股票']]){
