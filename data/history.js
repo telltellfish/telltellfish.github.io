@@ -2,6 +2,679 @@ window.MARKET_SENTIMENT_HISTORY = [
   {
     "title": "复盘啦",
     "sentimentTitle": "A股收盘温度指数",
+    "tradeDate": "2026.12.10",
+    "closeTime": "15:00",
+    "badge": "12月10日收盘版 / 同花顺数据",
+    "subtitle": "基于 2026.12.10 15:00 收盘数据整理｜用于当日复盘与次日观察",
+    "score": 63,
+    "mood": "中性偏热",
+    "moodTone": "red",
+    "summary": "收盘温度偏热，收盘靠近日内低位，上涨4671家、下跌786家，成交1.67万亿，暂无确认主线。",
+    "miniGauges": [
+      {
+        "score": 86,
+        "title": "市场宽度",
+        "desc": "4671涨 / 786跌"
+      },
+      {
+        "score": 48,
+        "title": "成交热度",
+        "desc": "两市 1.67万亿"
+      },
+      {
+        "score": 45,
+        "title": "主线承接",
+        "desc": "暂无确认主线"
+      },
+      {
+        "score": 83,
+        "title": "赚钱效应",
+        "desc": "62涨停 / 6跌停"
+      }
+    ],
+    "marketData": [
+      {
+        "label": "上证指数",
+        "value": "3652.71",
+        "change": "+0.49%",
+        "tone": "red"
+      },
+      {
+        "label": "深证成指",
+        "value": "10795.10",
+        "change": "+1.20%",
+        "tone": "red"
+      },
+      {
+        "label": "创业板指",
+        "value": "2339.31",
+        "change": "+1.52%",
+        "tone": "red"
+      },
+      {
+        "label": "科创50",
+        "value": "1387.14",
+        "change": "+0.44%",
+        "tone": "red"
+      },
+      {
+        "label": "两市成交额",
+        "value": "1.67万亿",
+        "change": "放量2455亿",
+        "tone": "red"
+      },
+      {
+        "label": "涨跌幅中位数",
+        "value": "+1.28%",
+        "change": "5582只样本",
+        "tone": "red"
+      },
+      {
+        "label": "个股宽度",
+        "value": "4671 / 786",
+        "change": "占比 85.6%",
+        "tone": "red"
+      },
+      {
+        "label": "涨停 / 跌停",
+        "value": "62 / 6",
+        "change": "强势股承接",
+        "tone": "red"
+      }
+    ],
+    "sentimentV2": {
+      "version": "v6-calibrated-20261110",
+      "displayAsPrimary": true,
+      "score": 69,
+      "rawScore": 62.74,
+      "temperatureScore": 68.1,
+      "resonanceAdjustment": 1.33,
+      "structuralAdjustment": 0.0,
+      "structuralFloor": null,
+      "resonanceNotes": [
+        "宽度与指数同向走强"
+      ],
+      "mood": "偏热",
+      "moodTone": "red",
+      "originalScore": 63,
+      "delta": 6,
+      "funddb": {
+        "score": 57,
+        "status": "中性",
+        "tradeDate": "2026.12.10",
+        "source": "self-calculated; FundDB method used as reference only",
+        "referenceScore": null,
+        "referenceTradeDate": null,
+        "method": "date-validated-five-factor",
+        "proxyDetail": {
+          "method": "date-validated-five-factor",
+          "ifindFactorScore": 56.79,
+          "ifindFactorCoverage": 1.0,
+          "ifindFactorBlendWeight": 1.0,
+          "ifindFactorDetail": {
+            "tradeDate": "2026.12.10",
+            "coverageWeight": 1.0,
+            "usedFactors": [
+              {
+                "key": "volatility",
+                "weight": 0.18,
+                "score": 50.18,
+                "status": "ready",
+                "dateUsed": "2026-12-10",
+                "value": 33.9725
+              },
+              {
+                "key": "priceStrength",
+                "weight": 0.2,
+                "score": 33.59,
+                "status": "ready",
+                "dateUsed": "2026-12-10",
+                "value": 0.3845
+              },
+              {
+                "key": "futuresBasis",
+                "weight": 0.16,
+                "score": 86.89,
+                "status": "ready_external_fallback",
+                "dateUsed": "2026-12-10",
+                "value": -0.2576
+              },
+              {
+                "key": "safeHaven",
+                "weight": 0.26,
+                "score": 53.28,
+                "status": "ready",
+                "dateUsed": "2026-12-10",
+                "value": -1.0987
+              },
+              {
+                "key": "leverage",
+                "weight": 0.2,
+                "score": 66.4,
+                "status": "ready_previous_available",
+                "dateUsed": "2026-12-09",
+                "value": 9.4838
+              }
+            ],
+            "status": "ready",
+            "ivCalibration": [
+              {
+                "key": "sz50",
+                "value": 12.4185,
+                "weight": 0.1469,
+                "score": 99.08,
+                "referenceCount": 109
+              },
+              {
+                "key": "hs300",
+                "value": 18.0445,
+                "weight": 0.1595,
+                "score": 61.47,
+                "referenceCount": 109
+              },
+              {
+                "key": "zz1000",
+                "value": 32.0767,
+                "weight": 0.212,
+                "score": 37.61,
+                "referenceCount": 109
+              },
+              {
+                "key": "star50",
+                "value": 50.7354,
+                "weight": 0.25,
+                "score": 43.52,
+                "referenceCount": 108
+              },
+              {
+                "key": "chinext",
+                "value": 42.2538,
+                "weight": 0.2316,
+                "score": 30.08,
+                "referenceCount": 123
+              }
+            ]
+          }
+        }
+      },
+      "components": [
+        {
+          "name": "盘面宽度",
+          "score": 85,
+          "weight": "20%",
+          "desc": "4671 / 786，62 / 6"
+        },
+        {
+          "name": "指数表现",
+          "score": 71,
+          "weight": "20%",
+          "desc": "四大指数平均 +0.91%"
+        },
+        {
+          "name": "流动性",
+          "score": 52,
+          "weight": "10%",
+          "desc": "1.67万亿 放量2455亿"
+        },
+        {
+          "name": "恐贪风险",
+          "score": 57,
+          "weight": "32%",
+          "desc": "自算恐贪 57 / 中性"
+        },
+        {
+          "name": "主线结构",
+          "score": 45,
+          "weight": "18%",
+          "desc": "暂无确认主线"
+        }
+      ],
+      "summary": "新版保留原权重得到原始分 62.7，再用连续温度映射及有上限的盘面修正上修至 69。当前宽度与指数同向走强，恐贪代理口径为中性，暂无确认主线。"
+    },
+    "bullFactors": [
+      "上涨 4671 家、下跌 786 家；上涨占比 85.6%，个股涨跌幅中位数 +1.28%。",
+      "消费电子 / 免税 / 品牌消费（扩散），白酒 +4.07%，成交前排占比 3.6%。",
+      "主要指数均值 +0.91%：上证指数 +0.49%、深证成指 +1.20%、创业板指 +1.52%、科创50 +0.44%。",
+      "两市成交 1.67 万亿，较前一日 +17.3%，较近 20 日中位数 +6.5%。"
+    ],
+    "bearFactors": [],
+    "blocks": [
+      {
+        "tag": "扩散",
+        "name": "消费电子 / 免税 / 品牌消费",
+        "tone": "up",
+        "note": "白酒 +4.07%，较全A +2.56 个百分点；成交前200占 3.6%（8 只）；板块上涨 100%；成交前排核心股中位数 +2.32%",
+        "stockCodes": [
+          "601138.SH",
+          "600519.SH",
+          "000858.SZ",
+          "601888.SH",
+          "600809.SH",
+          "300136.SZ",
+          "000568.SZ",
+          "600887.SH"
+        ],
+        "evidence": {
+          "board": "白酒",
+          "boardCode": "881273.TI",
+          "boardChange": 4.074,
+          "relativeChange": 2.5583,
+          "breadth": 1.0,
+          "coreMedian": 2.3209549071618,
+          "amountShare": 0.03567025665017551
+        }
+      },
+      {
+        "tag": "弹性",
+        "name": "医疗服务",
+        "tone": "up",
+        "note": "医疗服务 +2.44%，较全A +0.92 个百分点；成交前200占 0.8%（1 只）；板块上涨 95%；未达到主线确认条件",
+        "stockCodes": [
+          "603259.SH"
+        ],
+        "evidence": {
+          "board": "医疗服务",
+          "boardCode": "881175.TI",
+          "boardChange": 2.4372,
+          "relativeChange": 0.9215,
+          "breadth": 0.9464285714285714,
+          "coreMedian": null,
+          "amountShare": 0.007564834300618499
+        }
+      },
+      {
+        "tag": "弹性",
+        "name": "农产品加工",
+        "tone": "up",
+        "note": "农产品加工 +2.48%，较全A +0.96 个百分点；成交前200占 0.6%（1 只）；板块上涨 95%；未达到主线确认条件",
+        "stockCodes": [
+          "002086.SZ"
+        ],
+        "evidence": {
+          "board": "农产品加工",
+          "boardCode": "881103.TI",
+          "boardChange": 2.4785,
+          "relativeChange": 0.9628,
+          "breadth": 0.9534883720930233,
+          "coreMedian": null,
+          "amountShare": 0.005835766093302106
+        }
+      },
+      {
+        "tag": "弹性",
+        "name": "房地产",
+        "tone": "up",
+        "note": "房地产 +2.34%，较全A +0.83 个百分点；成交前200占 0.6%（2 只）；板块上涨 92%；未达到主线确认条件",
+        "stockCodes": [
+          "600895.SH",
+          "000002.SZ"
+        ],
+        "evidence": {
+          "board": "房地产",
+          "boardCode": "881153.TI",
+          "boardChange": 2.3414,
+          "relativeChange": 0.8257,
+          "breadth": 0.9204545454545454,
+          "coreMedian": null,
+          "amountShare": 0.005616254998531511
+        }
+      },
+      {
+        "tag": "弹性",
+        "name": "林业",
+        "tone": "up",
+        "note": "林业 +3.09%，较全A +1.57 个百分点；成交前200占 0.4%（1 只）；未达到主线确认条件",
+        "stockCodes": [
+          "000592.SZ"
+        ],
+        "evidence": {
+          "board": "林业",
+          "boardCode": "884004.TI",
+          "boardChange": 3.0857,
+          "relativeChange": 1.57,
+          "breadth": null,
+          "coreMedian": null,
+          "amountShare": 0.003721390523063609
+        }
+      },
+      {
+        "tag": "弹性",
+        "name": "其他酒类",
+        "tone": "up",
+        "note": "其他酒类 +4.04%，较全A +2.52 个百分点；成交前200占 0.3%（1 只）；板块上涨 100%；未达到主线确认条件",
+        "stockCodes": [
+          "601579.SH"
+        ],
+        "evidence": {
+          "board": "其他酒类",
+          "boardCode": "884119.TI",
+          "boardChange": 4.0398,
+          "relativeChange": 2.5241,
+          "breadth": 1.0,
+          "coreMedian": null,
+          "amountShare": 0.0033678280874053267
+        }
+      }
+    ],
+    "marketReview": {
+      "version": "evidence-20261110",
+      "poolSize": 200,
+      "benchmark": 1.5157,
+      "returnCoverage": 200,
+      "factorEvidence": [
+        {
+          "group": "宽度",
+          "side": "bull",
+          "strength": 5.549,
+          "text": "上涨 4671 家、下跌 786 家；上涨占比 85.6%，个股涨跌幅中位数 +1.28%。"
+        },
+        {
+          "group": "主线反馈",
+          "side": "bull",
+          "strength": 2.558,
+          "text": "消费电子 / 免税 / 品牌消费（扩散），白酒 +4.07%，成交前排占比 3.6%。"
+        },
+        {
+          "group": "指数",
+          "side": "bull",
+          "strength": 1.825,
+          "text": "主要指数均值 +0.91%：上证指数 +0.49%、深证成指 +1.20%、创业板指 +1.52%、科创50 +0.44%。"
+        },
+        {
+          "group": "成交",
+          "side": "bull",
+          "strength": 1.812,
+          "text": "两市成交 1.67 万亿，较前一日 +17.3%，较近 20 日中位数 +6.5%。"
+        },
+        {
+          "group": "赚钱效应",
+          "side": "bull",
+          "strength": 1.056,
+          "text": "62 家涨停、6 家跌停，净涨停 +56 家，较近 20 日中位数 +19 家。"
+        }
+      ]
+    },
+    "crossFactors": [],
+    "marketStructure": {
+      "version": "market-structure-20261110",
+      "tradeDate": "2026.12.10",
+      "ladder": {
+        "tradeDate": "2026.12.10",
+        "activeCount": 5580,
+        "eligibleCount": 5579,
+        "touched": 94,
+        "sealed": 62,
+        "failed": 32,
+        "limitDown": 6,
+        "sealRate": 0.6595744680851063,
+        "repeat": {
+          "previousTradeDate": "2026.12.09",
+          "previousSealed": 55,
+          "eligible": 55,
+          "sealedAgain": 14,
+          "excluded": 0,
+          "rate": 0.2545454545454545
+        }
+      },
+      "themes": {
+        "previousTradeDate": "2026.12.09",
+        "referenceName": "同花顺全A",
+        "todayBenchmark": 1.5157,
+        "previousBenchmark": -1.1652,
+        "rows": [
+          {
+            "name": "消费电子 / 免税 / 品牌消费",
+            "tag": "扩散",
+            "board": "白酒",
+            "code": "881273.TI",
+            "todayChange": 4.074,
+            "previousChange": -1.4481,
+            "todayRelative": 2.5583,
+            "previousRelative": -0.2829,
+            "delta": 2.8412,
+            "status": "相对走强"
+          },
+          {
+            "name": "医疗服务",
+            "tag": "弹性",
+            "board": "医疗服务",
+            "code": "881175.TI",
+            "todayChange": 2.4372,
+            "previousChange": -1.387,
+            "todayRelative": 0.9215,
+            "previousRelative": -0.2218,
+            "delta": 1.1433,
+            "status": "相对走强"
+          },
+          {
+            "name": "农产品加工",
+            "tag": "弹性",
+            "board": "农产品加工",
+            "code": "881103.TI",
+            "todayChange": 2.4785,
+            "previousChange": -2.7037,
+            "todayRelative": 0.9628,
+            "previousRelative": -1.5385,
+            "delta": 2.5013,
+            "status": "由弱转强"
+          },
+          {
+            "name": "房地产",
+            "tag": "弹性",
+            "board": "房地产",
+            "code": "881153.TI",
+            "todayChange": 2.3414,
+            "previousChange": -2.2272,
+            "todayRelative": 0.8257,
+            "previousRelative": -1.062,
+            "delta": 1.8877,
+            "status": "由弱转强"
+          },
+          {
+            "name": "林业",
+            "tag": "弹性",
+            "board": "林业",
+            "code": "884004.TI",
+            "todayChange": 3.0857,
+            "previousChange": 1.2495,
+            "todayRelative": 1.57,
+            "previousRelative": 2.4147,
+            "delta": -0.8447,
+            "status": "相对走弱"
+          },
+          {
+            "name": "其他酒类",
+            "tag": "弹性",
+            "board": "其他酒类",
+            "code": "884119.TI",
+            "todayChange": 4.0398,
+            "previousChange": -1.2546641592982,
+            "todayRelative": 2.5241,
+            "previousRelative": -0.0895,
+            "delta": 2.6136,
+            "status": "相对走强"
+          }
+        ]
+      }
+    },
+    "turnoverLeaders": [
+      {
+        "rank": 29,
+        "code": "601138.SH",
+        "name": "工业富联",
+        "amountValue": 5293695441.78,
+        "amount": "52.94亿",
+        "industry": "电子-消费电子-消费电子零部件及组装",
+        "concept": "共封装光学(CPO);同花顺果指数;英伟达概念;富士康概念;苹果概念;液冷服务器;5G;芯片概念;人形机器人;数据中心(AIDC);2026中报预增;同花顺新质50;东数西算(算力);新能源汽车;机器人概念;海峡两岸;算力租赁;物联网;虚拟现实;工业互联网;阿里巴巴概念;云计算;人工智能;智慧城市;创投;医疗器械概念;同花顺出海50;同花顺漂亮100;沪股通;融资融券",
+        "pct": 0.6706008583691,
+        "pctText": "+0.67%",
+        "price": ""
+      },
+      {
+        "rank": 31,
+        "code": "603259.SH",
+        "name": "药明康德",
+        "amountValue": 5174876609.1,
+        "amount": "51.75亿",
+        "industry": "医药生物-医疗服务-医疗研发外包",
+        "concept": "CRO概念;创新药;人民币贬值受益;同花顺出海50;同花顺漂亮100;融资融券;沪股通",
+        "pct": -1.657089402646,
+        "pctText": "-1.66%",
+        "price": ""
+      },
+      {
+        "rank": 38,
+        "code": "600519.SH",
+        "name": "贵州茅台",
+        "amountValue": 4424914467.07,
+        "amount": "44.25亿",
+        "industry": "食品饮料-白酒-白酒Ⅲ",
+        "concept": "超级品牌;同花顺漂亮100;白酒概念;国企改革;沪股通;融资融券;乡村振兴;西部大开发",
+        "pct": 0.16546290216677,
+        "pctText": "+0.17%",
+        "price": ""
+      },
+      {
+        "rank": 49,
+        "code": "002086.SZ",
+        "name": "东方海洋",
+        "amountValue": 3992072827.02,
+        "amount": "39.92亿",
+        "industry": "农林牧渔-农产品加工-其他农产品加工",
+        "concept": "预制菜;幽门螺杆菌概念;猴痘概念;CRO概念;食品安全;基因测序;医疗器械概念;人民币贬值受益;深股通",
+        "pct": 7.2697899838449,
+        "pctText": "+7.27%",
+        "price": ""
+      },
+      {
+        "rank": 59,
+        "code": "000858.SZ",
+        "name": "五粮液",
+        "amountValue": 3594215356.07,
+        "amount": "35.94亿",
+        "industry": "食品饮料-白酒-白酒Ⅲ",
+        "concept": "超级品牌;证金持股;同花顺漂亮100;高股息精选;白酒概念;参股券商;深股通;融资融券;国企改革;西部大开发;2026中报预增",
+        "pct": 2.9090909090909,
+        "pctText": "+2.91%",
+        "price": ""
+      },
+      {
+        "rank": 97,
+        "code": "000592.SZ",
+        "name": "平潭发展",
+        "amountValue": 2545691816.35,
+        "amount": "25.46亿",
+        "industry": "农林牧渔-种植业与林业-林业",
+        "concept": "福建自贸区;海峡两岸;乡村振兴;民营医院;旅游概念;化肥;合成生物;深股通;融资融券",
+        "pct": 5.3110773899848,
+        "pctText": "+5.31%",
+        "price": ""
+      },
+      {
+        "rank": 99,
+        "code": "601888.SH",
+        "name": "中国中免",
+        "amountValue": 2519634341.67,
+        "amount": "25.20亿",
+        "industry": "商贸零售-零售-旅游零售",
+        "concept": "同花顺漂亮100;免税店;同花顺中特估100;自由贸易港;央企国企改革;国企改革;旅游概念;跨境电商;数字经济;一带一路;沪股通;融资融券;中字头股票",
+        "pct": 5.9286980500295,
+        "pctText": "+5.93%",
+        "price": ""
+      },
+      {
+        "rank": 110,
+        "code": "600809.SH",
+        "name": "山西汾酒",
+        "amountValue": 2337364085.65,
+        "amount": "23.37亿",
+        "industry": "食品饮料-白酒-白酒Ⅲ",
+        "concept": "白酒概念;同花顺漂亮100;沪股通;融资融券;国企改革",
+        "pct": 2.3209549071618,
+        "pctText": "+2.32%",
+        "price": ""
+      },
+      {
+        "rank": 113,
+        "code": "601579.SH",
+        "name": "会稽山",
+        "amountValue": 2303830341.87,
+        "amount": "23.04亿",
+        "industry": "食品饮料-饮料制造-其他酒类",
+        "concept": "白酒概念;共同富裕示范区;沪股通;融资融券",
+        "pct": 9.984984984985,
+        "pctText": "+9.98%",
+        "price": ""
+      },
+      {
+        "rank": 115,
+        "code": "600895.SH",
+        "name": "张江高科",
+        "amountValue": 2253470412.48,
+        "amount": "22.53亿",
+        "industry": "房地产-房地产-产业地产",
+        "concept": "光刻机;芯片概念;数字乡村;蚂蚁集团概念;上海自贸区;创投;新能源汽车;租售同权;乡村振兴;新型城镇化;物业管理;国企改革;参股券商;沪股通;融资融券",
+        "pct": -2.36508994004,
+        "pctText": "-2.37%",
+        "price": ""
+      },
+      {
+        "rank": 118,
+        "code": "300136.SZ",
+        "name": "信维通信",
+        "amountValue": 2212580672.39,
+        "amount": "22.13亿",
+        "industry": "电子-消费电子-消费电子零部件及组装",
+        "concept": "富士康概念;6G概念;同花顺果指数;WiFi 6;MLCC概念;苹果概念;卫星导航;毫米波雷达;柔性屏(折叠屏);人形机器人;商业航天;AI眼镜;芯片概念;汽车电子;消费电子概念;5G;无线耳机;智能音箱;智能穿戴;无线充电;无人机;特斯拉概念;机器人概念;虚拟现实;数据中心(AIDC);华为概念;低空经济;物联网;海峡两岸;车联网(车路协同);粤港澳大湾区;人民币贬值受益;一带一路;深股通;融资融券",
+        "pct": -0.3872437357631,
+        "pctText": "-0.39%",
+        "price": ""
+      },
+      {
+        "rank": 132,
+        "code": "000568.SZ",
+        "name": "泸州老窖",
+        "amountValue": 2090109073.31,
+        "amount": "20.90亿",
+        "industry": "食品饮料-白酒-白酒Ⅲ",
+        "concept": "超级品牌;白酒概念;证金持股;高股息精选;同花顺漂亮100;啤酒概念;参股券商;深股通;融资融券;国企改革;西部大开发",
+        "pct": 4.6458923512748,
+        "pctText": "+4.65%",
+        "price": ""
+      },
+      {
+        "rank": 147,
+        "code": "600887.SH",
+        "name": "伊利股份",
+        "amountValue": 1928440957.65,
+        "amount": "19.28亿",
+        "industry": "食品饮料-饮料制造-乳品",
+        "concept": "高股息精选;超级品牌;同花顺漂亮100;乳业;生态农业;三胎概念;宠物经济;养老概念;沪股通;融资融券;西部大开发;华为概念",
+        "pct": 0.4068584713746,
+        "pctText": "+0.41%",
+        "price": ""
+      },
+      {
+        "rank": 192,
+        "code": "000002.SZ",
+        "name": "万科A",
+        "amountValue": 1588441448.07,
+        "amount": "15.88亿",
+        "industry": "房地产-房地产-住宅开发",
+        "concept": "租售同权;物业管理;养老概念;装配式建筑;冰雪产业;体育产业;冷链物流;粤港澳大湾区;智能物流;空间计算;同花顺漂亮100;超级品牌;机器人概念;深股通;融资融券",
+        "pct": 3.921568627451,
+        "pctText": "+3.92%",
+        "price": ""
+      }
+    ],
+    "stockDailyDate": "2026.12.10",
+    "observation": "观察重点：跟踪消费电子 / 免税 / 品牌消费的板块强弱、成交占比与核心股反馈能否相互确认，并观察全A与个股宽度是否同向。",
+    "note": "注：该指数为基于同花顺 iFinD 数据整理的示意型多空情绪值，不代表官方发布口径。",
+    "generatedAt": "2026-12-10T17:02:46+08:00"
+  },
+  {
+    "title": "复盘啦",
+    "sentimentTitle": "A股收盘温度指数",
     "tradeDate": "2026.12.09",
     "closeTime": "15:00",
     "badge": "12月9日收盘版 / 同花顺数据",
