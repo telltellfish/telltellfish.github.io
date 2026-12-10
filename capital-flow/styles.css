@@ -122,6 +122,11 @@ table.etf-heat{width:100%;border-collapse:separate;border-spacing:1px;table-layo
 .pf-heat table{width:100%;white-space:nowrap;border-spacing:1px;font-size:12px;font-weight:600}
 .pf-heat th,.pf-heat td{position:static;padding:3px 2px;border:0;text-align:center;min-width:22px;height:25px}
 .pf-heat th{font-size:11px;color:#506581;background:#f5f7fb}
+.pf-heat tbody td{min-width:var(--quarter-width,61px);height:30px;font-variant-numeric:tabular-nums}
+.pf-heat table{border-collapse:separate}
+.pf-market .scroll{max-height:342px}
+.pf-market :is(td,th):first-child{position:sticky;left:0;background:#fff;color:#30466a;font-weight:650}
+.pf-market thead th:first-child{background:#f1f4f8;z-index:2}
 .pf-heat th:first-child{position:sticky;left:0;text-align:left;font-size:12px;min-width:72px;padding-left:5px;z-index:1}
 .pf-heat .current{outline:2px solid #be671e;outline-offset:-2px}
 .pf-inspect{padding:7px 9px;color:#28476a;background:#f5f8fc;font-size:12px;min-height:34px;margin-top:6px}
@@ -135,8 +140,10 @@ table.etf-heat{width:100%;border-collapse:separate;border-spacing:1px;table-layo
 @media(max-width:680px){
  .pf-members .scroll{overflow:visible;max-height:none}
  .pf-members table,.pf-members tbody,.pf-members thead{display:block}
- .pf-members tr{display:grid;grid-template-columns:1fr 1.1fr 1.3fr;border-bottom:1px solid #dce4ef}
- .pf-members tr>:is(th,td){border:0;font-size:12px;text-align:right}
+ .pf-members tr{display:grid;grid-template-columns: .85fr 1.15fr 1.2fr 1fr;border-bottom:1px solid #dce4ef}
+ .pf-members tr>:is(th,td){border:0;font-size:12px;text-align:right;white-space:normal;padding:6px 3px;min-width:0}
+ .pf-members tr>th button{white-space:normal}
+ .pf-members tr:nth-child(n)>td:not(:last-child){font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
  .pf-members tr>:first-child{text-align:left;position:static}
  .pf-members tr>th:last-child{display:none}
  .pf-members tr>td:last-child{grid-column:1/-1;min-width:0;text-align:left;color:#54647a;padding-top:0;word-break:keep-all}
