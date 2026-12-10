@@ -875,9 +875,12 @@ views.publicFunds=()=>{
  chapter(2,'季度变化','同一批基金 · 相邻季度');
  if(p.changes){
    const changes=Object.entries(p.changes).sort((a,b)=>(b[1].enter-b[1].leave)-(a[1].enter-a[1].leave)||a[0].localeCompare(b[0]));
-   const top=changes[0][1],down=last(changes)[1];
-   signal('较上季，'+sum(changes.map(([,x])=>x.enter))+' 条基金与股票的组合关系新进前十。例：'+top.name+'净增 '+(top.enter-top.leave)+' 家，'+down.name+'净减 '+(down.leave-down.enter)+' 家。进入不等于首次买入，退出不等于清仓。');
-   table('前十大名单进出',['股票','代码','新进（家）','退出（家）','连续在榜（家）','净变化（家）'],changes.filter(([,x])=>x.enter||x.leave).map(([k,x])=>[x.name,k,x.enter,x.leave,x.stay,x.enter-x.leave]),['','','int','int','int','sign']).classList.add('pf-list');
+   const total=field=>sum(changes.map(([,x])=>x[field]));
+   const enter=total('enter'),leave=total('leave'),stay=total('stay'),prior=stay+leave;
+   signal('上季 '+prior+' 个前十席位，本季仍在同一基金前十的有 '+stay+' 个（延续率 '+fmt(100*stay/prior)+'%）。本季新进 '+enter+' 个、退出 '+leave+' 个。席位按「基金 × 股票」计，不是持仓换手率，也不代表实际买入或卖出。');
+   const moves=changes.filter(([,x])=>x.enter||x.leave);
+   if(moves.length)table('前十大名单进出',['股票','代码','上季（家）','本季（家）','净变化（家）','新进（家）','退出（家）','连续在榜（家）'],moves.map(([k,x])=>[x.name,k,x.stay+x.leave,x.stay+x.enter,x.enter-x.leave,x.enter,x.leave,x.stay]),['','','int','int','sign','int','int','int']).classList.add('pf-list');
+   else signal('相邻两季的基金前十大名单完全相同。');
  }else signal('本期没有已核验的相邻上季样本，不计算季度变动。');
  chapter(3,'境内行业配置','季报行业表 · 含前十以外股票');
  const sectors=Object.entries(p.industries).sort((a,b)=>b[1][1]-a[1][1]);
