@@ -19,7 +19,7 @@ Object.assign(icons,{mainFlow:'chart-column-increasing',pledge:'landmark',privat
 Object.assign(tabs,{rescue:'稳市事件复盘',etfCost:'宽基成本',boards:'ETF 看板 · 五部分'});
 Object.assign(tabs,{rescue:'救市复盘',margin:'两融看板',privateFunds:'私募基金'});
 tabs.activeETF='主动 ETF';icons.activeETF='layers';
-tabs.publicFunds='公募基金持仓分析';icons.publicFunds='layers';
+tabs.publicFunds='公募基金';icons.publicFunds='layers';
 const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>';
 function choose(k,def,options){let v=state[k]??def;if(!ls(options).some(x=>String(x[0])===String(v)))v=def;state[k]=String(v);return String(v)}
 function select(k,title,opts,def){const v=choose(k,def,opts);return '<label>'+esc(title)+'<select data-key="'+esc(k)+'" aria-label="'+esc(title)+'">'+ls(opts).map(([a,b])=>'<option value="'+esc(a)+'" '+(String(a)===v?'selected':'')+'>'+esc(b)+'</option>').join('')+'</select></label>'}
@@ -851,16 +851,16 @@ function activeETF(){
 views.activeETF=activeETF;
 views.publicFunds=()=>{
  const book=D.publicFunds||{},ds=sorted(book).reverse();
- if(!ds.length){head('公募基金持仓分析','暂无经季报原文核验的完整样本。');return}
+ if(!ds.length){head('公募基金','暂无经季报原文核验的完整样本。');return}
  const d=choose('pfQuarter',ds[0],ds),p=book[d],yi=1e10;
- head('公募基金持仓分析','主动权益基金固定样本 · 季报前十大股票 · 非全市场',select('pfQuarter','报告期',ds,ds[0]));
+ head('公募基金','主动权益基金样本 · '+ds.at(-1)+' 至 '+ds[0]+' · '+ds.length+' 期 · 非全市场',select('pfQuarter','报告期',ds,ds[0]));
  const stocks=Object.entries(p.stocks).sort((a,b)=>b[1].value-a[1].value);
  const prevDay=ds[ds.indexOf(d)+1],prev=p.changes?book[prevDay]:null,ratio=x=>100*x.value/x.nav;
  const breadth=stocks.filter(([,v])=>v.funds>=2).length;
  const strip=document.createElement('dl');strip.className='pf-readout';root.append(strip);
  for(const [label,value,note] of [
    ['前十大披露市值',fmt(p.value/yi)+' 亿','组合净值合计 '+fmt(p.nav/yi)+' 亿元'],
-   ['前十大占净值',fmt(ratio(p))+'%',prev?'较上季 '+sg(ratio(p)-ratio(prev))+' 个百分点':'首个已核验季度'],
+   ['前十大占净值',fmt(ratio(p))+'%',prev?'较上季 '+sg(ratio(p)-ratio(prev))+' 个百分点':'无同样本上季对照'],
    ['重合持股',breadth+' 只','至少两只基金同时列入前十'],
    ['样本覆盖',p.n+' 个组合','最晚公告日 '+p.published]
  ]){const box=document.createElement('div');box.innerHTML='<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd><small>'+esc(note)+'</small>';strip.append(box)}
@@ -870,7 +870,9 @@ views.publicFunds=()=>{
  const largest=stocks.slice(0,8).reverse();
  const c1=plot('重仓市值前八','亿元',{grid:{left:6,right:55,top:8,bottom:18,containLabel:true},legend:{show:false},xAxis:axis(''),yAxis:{type:'category',data:largest.map(([,v])=>v.name)},series:[{...bar('前十大内合计市值',largest.map(([,v])=>v.value/yi),'#4666ac'),label:{show:true,position:'right',formatter:o=>fmt(o.value)}}]},'仅加总进入各基金前十的部分。',254);
  const trend=ds.filter(x=>x<=d).reverse();
- const c2=plot('重仓集中度','前十大市值 / 样本净值',{legend:{show:false},xAxis:dateAxis(trend.map(x=>x.slice(0,4)+'Q'+Math.ceil(+x.slice(5,7)/3))),yAxis:axis('%'),series:[line('集中度',trend.map(x=>ratio(book[x])),'#b26c26',{showSymbol:true,symbolSize:8,label:{show:true,position:'top',formatter:o=>fmt(o.value)+'%'}})]},'按基金净值加权，不是各基金仓位的简单平均。',254);
+ const sizes=[...new Set(trend.map(x=>book[x].n))];
+ const curves=sizes.map(n=>line(n+'只组合',trend.map(x=>book[x].n===n?ratio(book[x]):null),n===p.n?'#b26c26':'#4666ac',{connectNulls:false,showSymbol:true,symbolSize:trend.length>10?4:8,label:{show:true,position:'top',formatter:o=>trend.length<=6||o.dataIndex===trend.length-1?fmt(o.value)+'%':''}}));
+ const c2=plot('重仓集中度','前十大市值 / 样本净值',{legend:{show:false},xAxis:dateAxis(trend.map(x=>x.slice(0,4)+'Q'+Math.ceil(+x.slice(5,7)/3))),yAxis:axis('%'),series:curves},sizes.length>1?'按净值加权。2018 年四季度起由 9 只增至 10 只，样本变化处分开绘制。':'按基金净值加权；不代表全部公募基金。',254);
  const duo=document.createElement('div');duo.className='pf-plots';const panel=c1.getDom().parentElement;panel.before(duo);duo.append(panel,c2.getDom().parentElement);c1.resize();c2.resize();
  chapter(2,'季度变化','同一批基金 · 相邻季度');
  if(p.changes){
@@ -881,7 +883,7 @@ views.publicFunds=()=>{
    const moves=changes.filter(([,x])=>x.enter||x.leave);
    if(moves.length)table('前十大名单进出',['股票','代码','上季（家）','本季（家）','净变化（家）','新进（家）','退出（家）','连续在榜（家）'],moves.map(([k,x])=>[x.name,k,x.stay+x.leave,x.stay+x.enter,x.enter-x.leave,x.enter,x.leave,x.stay]),['','','int','int','sign','int','int','int']).classList.add('pf-list');
    else signal('相邻两季的基金前十大名单完全相同。');
- }else signal('本期没有已核验的相邻上季样本，不计算季度变动。');
+ }else signal('无同样本的相邻上季，不计算进出及环比。');
  chapter(3,'境内行业配置','季报行业表 · 含前十以外股票');
  const sectors=Object.entries(p.industries).sort((a,b)=>b[1][1]-a[1][1]);
  const [,[secName,secVal]]=sectors[0];
@@ -942,7 +944,7 @@ function boardId(){const id=location.hash.split('/')[1];return etfParts.includes
 function render(){disposeMinuteRelay?.();disposeMinuteRelay=null;root.__boards?.destroy();charts.splice(0).forEach(c=>c.dispose());const redirect={'#riskHistory':'#risk/history','#boards/pledge':'#pledge','#boards/private':'#privateFunds','#boards/margin':'#marginStructure'};if(redirect[location.hash])history.replaceState(null,'',redirect[location.hash]);const hash=location.hash.slice(1).split('/')[0];tab=Object.hasOwn(tabs,hash)?hash:'overview';root.replaceChildren();$('#tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===(tab==='marginStructure'?'margin':tab))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('#kpis').hidden=tab!=='overview';views[tab]();if(tab==='overview'&&state.od)kpis(state.od)}
 if(local)$('#close-link').href=$('#home').href='https://telltellfish.github.io/';
 const coverage=[
- ['公募基金持仓分析',sorted(D.publicFunds||{})[0]||'未覆盖',last(sorted(D.publicFunds||{}))||'未覆盖','10只主动权益组合，按主代码去重。来源为iFinD公告目录及管理人季报原文，前十大披露非完整持仓，境内行业表为独立口径；不涵盖全部公募基金。'],
+ ['公募基金',sorted(D.publicFunds||{})[0]||'未覆盖',last(sorted(D.publicFunds||{}))||'未覆盖','近十年主动权益组合；各季只计已披露的独立组合，按主代码去重。来源为iFinD公告目录及管理人季报原文，前十大披露非完整持仓，境内行业表为独立口径；不涵盖全部公募基金。'],
  ['波动率指数',D.vixBreadth?.[0]?.[0],D.vixBreadth?.at(-1)?.[0],'iFinD 收盘；境内 ETF 按六类宽基去重，股指期权单列。境外不计入；公开仅展示升降数量。'],
  ['统计颗粒度','证券代码','指标原生单位','主力、融资、成交可查股票。减持、回购、解禁及持仓对应披露公司；质押本机可查每家公司的公告记录数，不等于存续合同数。ETF 申赎与两融对应基金，期指和期权对应合约，回购利率对应期限；不折算成未经观测的成分股买卖。'],
  ['主力资金流向',sorted(D.mainFlow)[0],last(sorted(D.mainFlow)),'iFinD 逐股按成交归类；申万一级和全样本均从同一份股票记录加总。行业标签为采集时点快照，北交所未披露部分不补零。'],
