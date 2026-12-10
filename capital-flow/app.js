@@ -3,8 +3,9 @@
 const D=window.FLOW,$=q=>document.querySelector(q),root=$('#body'),local=!!D?.detail;
 if(!D||!window.echarts){root.textContent='资金数据或图表组件未加载，请重新打开完整页面。';return}
 const tabs={overview:'资金总览',boards:'ETF 专题看板',etf:'宽基申赎',cross:'资金与盘面',minute:'ETF 成交分时',margin:'融资看盘',rates:'资金价格',basis:'期指基差',band:'指数波动带',risk:'雪球',week:'周度视角'};
-const navSections=[['总览与复盘',['overview','cross','week','rescue']],['ETF 资金',['boards','minute','etf','etfCost','activeETF']],['杠杆资金',['margin','stockMargin','marginHistory']],['市场交易',['mainFlow','concentration','rates']],['期货、期权与风险',['seats','basis','options','vix','band','risk']],['机构持仓与基金',['ownership','publicFunds','privateFunds']],['股东与股份供给',['pledge','unlocks','capitalActions']]];
-const icons={boards:'layout-dashboard',etf:'layers',minute:'activity',cross:'chart-column-increasing',margin:'landmark',rates:'coins',week:'calendar-days',basis:'chart-line',band:'chart-candlestick',risk:'gauge'};
+const navSections=[['总览与复盘',['overview','cross','week','rescue']],['ETF 资金',['boards','minute','etf','etfCost','indexReview','activeETF']],['杠杆资金',['margin','stockMargin','marginHistory']],['市场交易',['mainFlow','concentration','rates']],['期货、期权与风险',['seats','basis','options','vix','band','risk']],['机构持仓与基金',['ownership','publicFunds','privateFunds']],['股东与股份供给',['pledge','unlocks','capitalActions']]];
+tabs.indexReview='指数调样';
+const icons={indexReview:'calendar-days',boards:'layout-dashboard',etf:'layers',minute:'activity',cross:'chart-column-increasing',margin:'landmark',rates:'coins',week:'calendar-days',basis:'chart-line',band:'chart-candlestick',risk:'gauge'};
 const icon=k=>'<span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-'+(icons[k]||'layout-dashboard')+'"></use></svg></span>';
 const colors=['#227d72','#657fc3','#d77e4b','#996dad','#439cae','#b79949'],red='#c4524f',green='#28866e';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -945,7 +946,7 @@ function pfCrowding(book,dates){
  const ranked=names.slice().sort((a,b)=>cur.themes[b].rate-cur.themes[a].rate||cur.themes[b].weight-cur.themes[a].weight);
  const top=ranked[0],wide=cur.themes[top],sharedPeak=history.reduce((a,b)=>book[a].shared>=book[b].shared?a:b);
  const delta=(k,old,field='weight')=>old?cur.themes[k][field]-old.themes[k][field]:null;
- chapter(1,'主动权益基金抱团趋势',pfQuarter(d)+' · iFinD 全市场筛选 · 同一组合只计一次');
+ chapter(2,'主动权益基金抱团趋势',pfQuarter(d)+' · iFinD 全市场筛选 · 同一组合只计一次');
  pfReadout([
    ['纳入计算',num(cur.n)+' 只',num(cur.raw)+' 个份额代码合并去重'],
    ['参与最广 · '+top,fmt(wide.rate)+'%',num(wide.count)+' 只基金重仓'],
@@ -1069,7 +1070,7 @@ function pfDirectory(d,index,positions){
      e.preventDefault();open(a.hash.split('/').at(-1));
    });
  };
- chapter(2,'基金与季报原文',pfQuarter(d)+' · '+number(originalCount)+' 份当季原文链接',select('pfQuarter','目录报告期',ds,d));
+ chapter(3,'基金目录',pfQuarter(d)+' · '+number(originalCount)+' 份可查原文',select('pfQuarter','目录报告期',ds,d));
  const intro=document.createElement('p');intro.className='note pf-directory-note';
  intro.textContent='全部 '+number(metrics.total)+' 只候选基金，'+number(metrics.n)+' 只纳入抱团统计。原文链接来自同花顺公开公告，未匹配的保留定期报告目录。'+(local?'本机持仓取自 iFinD。':'官网只展示公开目录与跨基金汇总。');
  root.append(intro);
@@ -1116,7 +1117,7 @@ function pfDirectory(d,index,positions){
    el.classList.add('pf-list','pf-market','pf-directory');return el;
  },el=>jump(el,'fund',code=>{showFund(code);detail.scrollIntoView({block:'start'})}));
  if(positions)root.append(detail);
- chapter(3,'全市场重仓变化',number(metrics.assets)+' 只证券 · 名单进出仅比较连续披露的基金');
+ chapter(4,'全市场重仓变化',number(metrics.assets)+' 只证券 · 名单进出仅比较连续披露的基金');
  const comparable=!!metrics.common;
  const entries=sum(p.stocks.map(r=>r[4]||0)),exits=sum(p.stocks.map(r=>r[5]||0)),stays=sum(p.stocks.map(r=>r[6]||0));
  pfReadout([
@@ -1170,19 +1171,188 @@ function pfDirectory(d,index,positions){
  }
  if(positions)root.append(holders);
  signal('基金数和市值按当季全部纳入组合统计。新进、退出和持续只比较两季都有数据的基金，不能直接当作交易量。');
- chapter(4,'重仓行业分布','按重仓证券市值 · 非全部持股');
+ chapter(5,'重仓行业分布','按重仓证券市值 · 非全部持股');
  const prior=new Map(prev?.industries.map(r=>[r[0],r[3]])||[]);
  table('行业与上季对照',['行业','覆盖基金数','市值（亿元）','占重仓市值（%）','上季占比（%）','变化（百分点）'],
     p.industries.map(([name,n,v,rate])=>[name,n,v,rate,prior.get(name)??null,prior.has(name)?rate-prior.get(name):null]),
     ['','int','','','','sign']).classList.add('pf-market','pf-list');
  signal('境内股票按 2026-12-10 申万一级分类回看，港股及未匹配的证券单列。各行业的基金数有交集，不可相加。');
 }
+function studyPair(a,b){
+ const band=document.createElement('div');band.className='study-pair';
+ const panel=a.getDom().parentElement;panel.before(band);band.append(panel,b.getDom().parentElement);
+ a.resize();b.resize();
+}
+function studyNotes(rows){
+ const box=document.createElement('dl');box.className='pf-take study-notes';root.append(box);
+ for(const [k,v] of rows)box.insertAdjacentHTML('beforeend','<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>');
+}
+function fundStudy(day,dates){
+ const data=D.institutionStudy,x=data?.[day],p=data?.[dates.at(-2)];
+ chapter(1,'抱团是在加深，还是松动？',pfQuarter(day)+' · 持仓、业绩与申赎交叉验证');
+ if(!x){signal('当季的持仓分析尚未完成，以下仅显示已有的重仓统计。');return}
+ const change=k=>p?'环比 '+sg(x[k]-p[k])+' 个百分点':'首次观察';
+ const series=(k,name,c)=>line(name,dates.map(t=>data[t]?.[k]??null),c,{showSymbol:dates.length<5});
+ const sectors=x.sectors.slice().sort((a,b)=>b[1]-a[1]),best=x.buckets.at(-1),worst=x.buckets[0];
+ const signs=p?['cr50','cr100','gini'].map(k=>Math.sign(x[k]-p[k])):[];
+ const verdict=p?(signs.every(v=>v<0)?'重仓股集中度回落':signs.every(v=>v>0)?'重仓股集中度上升':'集中度指标出现分歧'):'重仓分布基线';
+ const rank=100*dates.filter(q=>data[q]?.cr50<=x.cr50).length/dates.filter(q=>data[q]).length;
+ signal(verdict+'。前 50 大重仓股占比'+(p?'从 '+fmt(p.cr50)+'% 变为 ':'为 ')+fmt(x.cr50)+'%，处于可见历史的 '+fmt(rank)+'% 分位。'+(p&&ok(best[5])?'上季收益前 10% 的基金，本季平均收益 '+sg(best[5])+'%；上季后 10% 为 '+sg(worst[5])+'%。':''));
+ pfReadout([
+  ['股票仓位',fmt(x.equity)+'%',change('equity')+' · '+fmt(x.equityN,0)+' 只'],
+  ['连续四季重仓同一行业',ok(x.steady)?fmt(x.steady)+'%':'未满四季',ok(x.steady)?fmt(x.persisting,0)+' / '+fmt(x.steadyN,0)+' 只 · 按规模加权':'以连续披露为准'],
+  ['季度收益中位数',sg(x.median)+'%',fmt(x.positive)+'% 取得正收益'],
+  ['净申购估算',ok(x.flow)?sg(x.flow)+' 亿':'覆盖不足',fmt(x.available,0)+' / '+fmt(x.n,0)+' 只 · 不含发行募集']
+ ]);
+ studyPair(
+  plot('重仓市值集中在哪里','占全部重仓市值 · %',{xAxis:pfAxis(dates),yAxis:axis('%',true),series:[series('cr50','前 50 大','#34549b'),series('cr100','前 100 大','#dc802c'),series('gini','基尼 × 100','#86548e')]},
+   '先合并相同股票，再按市值排序。基尼越高，分布越不均；仅比较当季出现的股票。',250),
+  plot('仓位与持续重仓','占样本净值 · %',{xAxis:pfAxis(dates),yAxis:axis('%'),series:[series('equity','股票仓位','#34549b'),series('steady','连续四季重仓','#b84d53')]},
+   '同一行业进入前十的市值达到整只基金股票市值的 20% 才算重仓。连续四季达标，按本季净值计一次。',250)
+ );
+ if(p&&x.repriced){
+  const order=sectors.filter(v=>ok(v[14])).sort((a,b)=>b[14]-a[14]);
+  const low=last(order),high=order[0];
+  studyNotes([['行业迁移',high[0]+'高于不调仓参照 '+fmt(high[14])+' 个百分点，'+low[0]+'低于参照 '+fmt(-low[14])+' 个百分点。上季重仓'+low[0]+'、本季不再达标的有 '+low[4]+' 只。'],
+   ['价格影响',low[0]+'上季占 '+fmt(low[11])+'%，按个股涨跌重估后为 '+fmt(low[12])+'%，实际为 '+fmt(low[13])+'%。差额还受申赎、前十名次和样本规模影响，不能直接当作买卖额。']]);
+  const pick=order.slice(0,5).concat(order.slice(-5)).reverse();
+  plot('哪些行业超出股价变动的解释','实际权重减去不调仓权重 · 百分点',{
+   yAxis:{type:'category',data:pick.map(a=>a[0]),axisTick:{show:false}},xAxis:axis('百分点'),
+   grid:{left:6,right:51,top:22,bottom:12,containLabel:true},legend:{show:false},
+   series:[{...bar('权重差',pick.map(r=>({value:r[14],label:{show:true,position:r[14]>=0?'right':'left',formatter:sg(r[14])}}))),barMaxWidth:13}]
+  },'两季可比 '+fmt(x.common,0)+' 只。仅计有申万分类和区间收益的境内重仓股，覆盖上季已分类重仓市值 '+fmt(x.repriced)+'%。三列分母分别为上期、重估、当期对应股票池的市值。',332);
+  table('行业配置拆解',['申万一级','上季（%）','不调仓（%）','本季（%）','超出涨跌影响（百分点）'],order.map(r=>[r[0],...r.slice(11)]),['','','','','sign'],null,8);
+ }
+ table('重仓门槛与去向',['行业','达标基金','占比（%）','新达标','不再达标','退出后新达标行业 · 只','同时重仓 · 只','上季重仓者本季收益（%）','收益样本','本季重仓者净申购（亿）','申赎样本'],
+   sectors.map(a=>[...a.slice(0,5),a[5]||'无记录',a[6]||'无记录',...a.slice(7,11)]),['','int','','int','int','','','sign','int','sign','int'],null,8);
+ signal('前十大重仓只能识别部分达到门槛的基金。进出仅比较连续披露者；去向、共同重仓各取前两项，可重叠。申赎是持有该行业的基金所获资金，不等于行业净买入。');
+ const bins=x.buckets.map(a=>'P'+a[0]);
+ studyPair(
+  plot('上季赢家本季还领先吗','本季平均收益 · %',{xAxis:dateAxis(bins),yAxis:axis('%'),
+   series:[bar('按本季排名',x.buckets.map(a=>a[2]),'#94aadc'),...(p?[line('按上季排名',x.buckets.map(a=>a[5]),'#c3522c',{showSymbol:true,symbolSize:6})]:[])]},
+   'P1 是最弱一成，P10 是最强一成。橙线按上季分组，跟踪同组基金本季表现；柱形按本季重新分组。',245),
+  plot('资金追逐哪些业绩组','本季净申购估算 · 亿元',{xAxis:dateAxis(bins),yAxis:axis('亿元'),
+    series:[bar('本季分组',x.buckets.map(a=>a[3]))],graphic:ok(x.flow)?[]:[{type:'text',left:'center',top:'middle',style:{text:'申赎覆盖不足 80%，不作估算'}}]},
+   '各份额单季申购减赎回，乘季末单位净值后合并。按当季业绩分组，不含收益缺失者。不是实际成交现金。',245)
+ );
+ table('业绩分组与反转',['分组','本季只数','本季均值（%）','净申购（亿）','申赎样本','上季该组本季均值（%）','跨季样本','进本季前 20%（只）'],
+   x.buckets.slice().reverse().map(a=>['P'+a[0],...a.slice(1,7),a[6]?a[7]:null]),['','int','sign','sign','int','sign','int','int']);
+ table('主动权益四类基金',['类型','组合数','规模（亿）','股票仓位（%）','平均收益（%）','净申购（亿）','申赎样本'],x.types,['','int','','','sign','sign','int']);
+ if(p){
+  plot('规模缩水等于赎回吗？','规模变化与渠道申赎 · 亿元',{
+   xAxis:pfAxis(dates),yAxis:axis('亿元'),series:[
+    bar('样本净值总额变化',dates.map((t,i)=>i&&data[t]&&data[dates[i-1]]?data[t].assets-data[dates[i-1]].assets:null),'#9aafd6'),
+    series('flow','净申购估算','#ba4e32')
+   ]},'规模变化按各季仓位可核组合计算，包含涨跌、新发和样本进出。净申购只用申赎字段齐全的组合，覆盖不足 80% 留空。二者不能直接相减推算投资收益。',255);
+ }
+ table('从主板到成长板块',['板块','上季重仓占比（%）','本季重仓占比（%）','变化（百分点）'],
+   ['主板','创业板','科创板','境外及其他'].map(k=>[k,p?.boards[k],x.boards[k],p?x.boards[k]-p.boards[k]:null]),['','','','sign']);
+ const trail=dates.map(t=>[pfQuarter(t),...['cr50','cr100','gini','equity','steady','median','flow','available'].map(k=>data[t]?.[k])]);
+ table('季度回溯',['季度','前 50（%）','前 100（%）','基尼 × 100','股票仓位（%）','连续重仓（%）','收益中位（%）','净申购（亿）','申赎覆盖（只）'],trail.reverse(),['','','','','','','sign','sign','int'],null,5);
+ signal('覆盖 '+fmt(x.n,0)+' 只组合，收益按同一代表份额两季末复权净值计算，覆盖 '+fmt(x.perfN,0)+' 只。四类统计限仓位可核样本；净值缺失或偏离超过 1% 时用股票市值与仓位反推。行业按现有申万分类回溯，可能遗漏退市、清盘或转型产品。');
+}
+
+function privateEnvironment(){
+ const dates=sorted(D.market).filter(t=>t<=D.asof&&ok(D.market[t][2])&&D.curve['000905.SH']?.[t]?.length&&D.curve['000852.SH']?.[t]?.length);
+ if(!dates.length)return;
+ const months=[...new Set(dates.map(t=>t.slice(0,7)))];
+ const monthly=months.map(m=>{
+   const days=dates.filter(t=>t.startsWith(m)),mean=arr=>sum(arr)/arr.length;
+   const b=code=>mean(days.map(t=>D.curve[code][t][0][2]));
+   return [m,days.length,mean(days.map(t=>D.market[t][2])),b('000905.SH'),b('000852.SH')];
+ });
+ const r=last(monthly);
+ chapter(1,'证券私募策略环境','截至 '+last(dates)+' · 仅统计三项同时可用的交易日');
+ signal(r[0]+' 日均上涨家数占比 '+fmt(r[2])+'%，IC 和 IM 近月平均基差率分别为 '+sg(r[3])+'%、'+sg(r[4])+'%。贴水越深，卖出期指对冲时的收敛成本通常越高。');
+ plot('选股环境与对冲压力','月均 · 非策略净值',{xAxis:dateAxis(months),yAxis:[axis('宽度 %'),axis('基差率 %')],
+  grid:{left:8,right:15,top:70,bottom:18,containLabel:true},
+  series:[bar('上涨占比',monthly.map(x=>x[2]),'#acc1df'),...['IC','IM'].map((k,i)=>line(k+' 近月',monthly.map(x=>x[3+i]),i?'#bf6425':'#34549b',{yAxisIndex:1,showSymbol:true}))]},
+  '近月基差率＝期货收盘价相对现货指数的溢折价，非年化。换月可能产生跳点。市场宽度不能代替私募胜率，月内数据不外推。',274);
+ table('策略环境月度对照',['月份','共同交易日','上涨占比（%）','IC 近月（%）','IM 近月（%）'],monthly.reverse(),['','int','','sign','sign']);
+}
+views.indexReview=()=>{
+ const b=D.indexReview;
+ if(!b){head('指数调样','暂无已核对的调样公告。');return}
+ const names=keys(b.indices),events=b.events,groups=new Map(),date=b.asof;
+ const urls={'上交所':'https://www.sse.com.cn/market/sseindex/diclosure/c/c_20261127_10839235.shtml','深交所':'https://www.szse.cn/disclosure/notice/t20261127_624123.html','中证':'https://oss-ch.csindex.com.cn/notice/20261127153013-附件：部分指数样本调整名单.pdf'};
+ for(const r of events){
+  if(!groups.has(r[1]))groups.set(r[1],[]);
+  groups.get(r[1]).push(r);
+ }
+ const net=Array.from(groups,([code,a])=>{
+   const buy=a.filter(r=>r[3]==='调入'),sell=a.filter(r=>r[3]==='调出');
+   const flow=arr=>sum(arr.map(r=>r[5])),total=flow(a),v=a.find(r=>ok(r[6]));
+   return [a[0][2],code,total,v?total*v[6]/Math.abs(v[5]):null,flow(buy),flow(sell),buy.map(r=>r[0]).join('、')||'无',sell.map(r=>r[0]).join('、')||'无'];
+ }).sort((a,b)=>Math.abs(b[2])-Math.abs(a[2]));
+ const rank=net.slice().sort((a,b)=>b[2]-a[2]),inc=rank[0],out=last(rank);
+ const clean=x=>String(x).toLowerCase();
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+ head('指数调样','ETF 资金 · '+names.length+' 个指数 · '+fmt(sum(names.map(n=>b.indices[n][2])),0)+' 只被动股票 ETF · 估算基准 '+date);
+ const when=document.createElement('ol');when.className='review-dates';root.append(when);
+ for(const [d,label,sub] of [[b.notice,'名单公告','中证、上交所、深交所'],[b.close,'收盘切换','上证及中证系列收市后生效'],[b.effective,'新样本交易','深市实施 · 按新名单交易']]){
+  const current=d<=today&&(d===b.effective||today<(d===b.close?b.effective:b.close));
+  when.insertAdjacentHTML('beforeend','<li'+(current?' class="current"':'')+'><strong>'+d+'</strong><b>'+label+'</b><small>'+sub+'</small></li>');
+ }
+ signal('公告调入 '+events.filter(x=>x[3]==='调入').length+' 条、调出 '+events.filter(x=>x[3]==='调出').length+' 条，涉及 '+groups.size+' 只股票。合并指数后，估算净调入最大为'+inc[0]+'（'+sg(inc[2])+' 亿元），净调出最大为'+out[0]+'（'+sg(out[2])+' 亿元）。');
+ chapter(1,'已公告 · 资金影响','正值为调入需求，负值为调出供给 · 估算，不是实际资金流');
+ const extremes=rank.slice(0,6).concat(rank.slice(-6)).reverse();
+ const summary=names.map(n=>{
+  const v=events.filter(r=>r[0]===n),[code,source,num,initial,size]=b.indices[n];
+  return [n,code,v.length/2,num,initial,size,sum(v.filter(r=>r[5]>0).map(r=>r[5])),sum(v.filter(r=>r[5]<0).map(r=>r[5])),source];
+ }).sort((a,b)=>b[5]-a[5]);
+ const horizontal=(title,subtitle,rows,series,note)=>plot(title,subtitle,{
+    xAxis:axis('亿元'),yAxis:{type:'category',data:rows.map(r=>r[0]),axisTick:{show:false},axisLabel:{interval:0}},
+    grid:{left:5,right:44,top:52,bottom:12,containLabel:true},series
+ },note,372);
+ const inv=summary.slice().reverse();
+ studyPair(horizontal('调样需求分布','按跟踪规模排序',inv,[bar('调入',inv.map(r=>r[6]),red),bar('调出',inv.map(r=>r[7]),green)],
+   '只统计进出名单，未计留存股再配，调入和调出不必相等。'),
+  horizontal('跨指数净影响','个股两端各 6 只',extremes,[bar('合并需求',extremes.map(r=>({value:r[2],label:{show:true,position:'right',formatter:sg(r[2]),fontSize:10,color:'#243852'}})))],
+   '先将同一股票在各指数中的需求相加。调出一个指数、调入另一个指数时，影响可能部分抵消。'));
+ studyNotes([['估算口径','境内被动股票 ETF 份额 × 当日单位净值 × 新旧权重差。各按公告日和 '+date+' 的自由流通市值，在调整前后样本内分别归一化。'],
+   ['偏差来源','不是官方权重。未复刻分档、限权、行业约束及现金仓位，未计增强、联接、场外和提前调仓；不能视为尾盘成交或价格预测。']]);
+ table('指数规模与公告',['指数','指数代码','换入 / 换出各（只）','ETF 数','公告日规模（亿）','测算日规模（亿）','调入（亿）','调出（亿）','原公告'],summary,
+  ['','','int','int','','','sign','sign'],(r,j)=>j===8?urls[r[8]]:null);
+ chapter(2,'查个股 · 看跨指数抵消','每只股票只计一次 · 成交占比按近 20 个交易日日均成交额');
+ const search=pfFilters('查调样股票','名称或六位代码',[['调样指数',['全部指数',...names]],['变动方向',['全部方向','调入','调出']]]);
+ const anchor=document.createElement('div');search.after(anchor);
+ function draw(){
+  const q=clean(search.firstChild.value.trim()),[k,h]=[...search.querySelectorAll('select')].map(s=>+s.value);
+  const match=events.filter(r=>(!k||r[0]===names[k-1])&&(!h||r[3]===['','调入','调出'][h])&&clean(r[1]+r[2]).includes(q)).sort((a,b)=>Math.abs(b[5])-Math.abs(a[5]));
+  const codes=new Set(match.map(r=>r[1]));
+  anchor.replaceChildren();
+  if(!match.length){anchor.textContent='没有匹配的调样记录。';return}
+  anchor.append(table('匹配股票 · 全部指数合并',['名称','代码','净需求（亿）','占日均成交（%）','调入（亿）','调出（亿）','调入指数','调出指数'],net.filter(r=>codes.has(r[1])),['','','sign','sign','sign','sign'],null,10));
+  anchor.append(table('公告明细 · 逐指数估算',['指数','代码','名称','方向',b.notice.slice(5)+'（亿）',date.slice(5)+'（亿）','占日均成交（%）','估算权重（%）'],match,['','','','','sign','sign'],null,12));
+ }
+ search.oninput=draw;draw();
+ chapter(3,'下次调样 · 规则预筛','科创50 看 2027 年 3 月，其他预筛指数看 6 月 · 不属于官方名单');
+ signal('以本轮公告调整后的样本为基准，用截至 '+date+' 的滚动数据预筛。只列可复算的 '+keys(b.watch).length+' 个指数，最终审核期尚未结束。优先区是排名条件，不代表入选概率。');
+ const batches=keys(b.watch).map(n=>{
+   const v=b.watch[n],list=why=>v.rows.filter(r=>why.includes(r[4])).slice(0,4).map(r=>r[1]).join('、')||'暂无';
+   return [n,n==='科创50'?'2027-03':'2027-06',v.inner,v.outer,list(['进入优先区']),list(['超保留线','流动性未过','样本池外'])];
+ });
+ table('优先关注名单',['指数','预计窗口','调入优先线','原样本保留线','调入前列 · 至多 4 只','可能调出 · 至多 4 只'],batches,['','','int','int']);
+ const watch=keys(b.watch),filters=pfFilters('搜索候选股票','名称或六位代码',[['预筛指数',['全部指数',...watch]],['候选方向',['全部方向','候选调入','调出观察']]]);
+ pfResults(filters,(q,k,h)=>{
+  const rows=watch.flatMap(n=>b.watch[n].rows.map(r=>[n,...r.slice(0,4),b.watch[n][r[2]==='候选调入'?'inner':'outer'],r[4],r[5]]))
+    .filter(r=>(!k||r[0]===watch[k-1])&&(!h||r[3]===['','候选调入','调出观察'][h])&&clean(r[1]+r[2]).includes(q));
+  return rows.length?table('边界观察 · 每侧截取样本数的 10%',['指数','代码','名称','观察方向','池内排名','对应界线','筛选结果','排序值（亿或名次）'],rows,['','','','','int','int'],null,12):null;
+ });
+ studyNotes([['沪深300','过去一年日均成交额前 50%，老样本前 60%；再按日均总市值排序。科创板、创业板上市满一年，其余约一季。'],
+  ['500 / 1000','排除上级指数样本及其调入优先候选、全市场日均市值前 300。成交额前 80%，老样本前 90%，再按年日均市值排序。三者优先线 / 保留线为样本数的 80% / 120%。'],
+  ['上证系列','科创50 以满一年或市值前五且超过三个月为近似样本，保留原成份参评，剔除成交额后 10%，按年日均市值排序。上证50 在上证180 新样本内，以年日均市值、成交额平均名次近似综合排名。'],
+  ['深市指数','深证成指、深证100、创业板指按半年成交额剔除后 10%，按半年日均总市值排序；创业板50 从创业板指中按半年日均成交额排序。界线为 70% / 130%。'],
+  ['观察边界','筛除 ST，上市期限推至 2027 年 4 月底（科创50 至 1 月底）。市值、成交额仍用当前滚动值；未完整纳入 ESG、合规、盈利、行业代表性、临时调整及停牌审核。保留区内不视为预计调出。']]);
+};
+
 views.publicFunds=()=>{
  const market=D.publicFundMarket||{},ds=sorted(market).reverse();
  if(!ds.length){head('公募基金','暂无可用的主动权益基金季度数据。');return}
  const d=choose('pfQuarter',ds[0],ds);
  head('公募基金','iFinD 商业接口 · '+pfQuarter(ds.at(-1))+' 至 '+pfQuarter(ds[0])+' · '+ds.length+' 期',
-   '<button type="button" class="pf-jump">基金与季报原文 '+icon('arrow-right')+'</button>'+select('pfQuarter','报告期',ds,d));
+   '<button type="button" class="pf-jump">基金目录 '+icon('arrow-right')+'</button>'+select('pfQuarter','报告期',ds,d));
+ fundStudy(d,pfTimeline(ds.at(-1),d));
  pfCrowding(market,pfTimeline(ds.at(-1),d));
  const anchor=document.createElement('div');anchor.className='pf-library';anchor.setAttribute('role','status');
  anchor.textContent='正在加载基金与季报目录…';root.append(anchor);
@@ -1208,7 +1378,8 @@ views.publicFunds=()=>{
    console.error(err);
  });
 };
-views.mainFlow=mainFlow;views.pledge=()=>mountBoard(['pledge'],'pledge');views.privateFunds=()=>mountBoard(['private'],'private');
+views.mainFlow=mainFlow;views.pledge=()=>mountBoard(['pledge'],'pledge');
+views.privateFunds=()=>{mountBoard(['private'],'private');privateEnvironment()};
 views.etfCost=()=>mountBoard(['cost'],'cost');views.rescue=()=>mountBoard(['rescue'],'rescue');
 tabs.marginStructure='两融看板';
 views.marginStructure=views.margin=()=>{const mode=location.hash==='#margin/index'?'index':'market';
