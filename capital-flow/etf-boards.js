@@ -78,7 +78,7 @@
       const means=regimes.map(g=>[g,prior.filter(r=>r.regime===g)]).filter(([,group])=>group.length);
       const choices=[...(hasMean?['近20日同刻均值']:[]),...means.map(([g])=>g+'日均值'),...prior.map(r=>r.day).reverse()];
       const comp=choices.length?select('base','对照基准',choices,choices[0]):null;
-      const link=el('a','当日 ETF 成交分时 →',toolbar);
+      const link=el('a','ETF盘中分时 →',toolbar);
       link.href=privateView?'../盘中试用/ETF成交分时.html':'index.html#minute';
       opt.minuteRefresh?.(body,replays.at(-1).day+' '+data.clock.at(-1));
       const avg=new Map(means.map(([g,group])=>[g,meanMinutes(group)]));

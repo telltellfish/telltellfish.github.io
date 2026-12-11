@@ -2,7 +2,7 @@
 (() => {
 const D=window.FLOW,$=q=>document.querySelector(q),root=$('#body'),local=!!D?.detail;
 if(!D||!window.echarts){root.textContent='资金数据或图表组件未加载，请重新打开完整页面。';return}
-const tabs={overview:'资金总览',boards:'ETF 盘后分析',etf:'宽基申赎',cross:'资金与盘面',minute:'当日 ETF 成交分时',margin:'融资看盘',rates:'资金价格',basis:'期指基差',band:'指数波动带',risk:'雪球',week:'周度视角'};
+const tabs={overview:'资金总览',boards:'ETF 盘后分析',etf:'宽基申赎',cross:'资金与盘面',minute:'ETF盘中分时',margin:'融资看盘',rates:'资金价格',basis:'期指基差',band:'指数波动带',risk:'雪球',week:'周度视角'};
 const navSections=[['总览与复盘',['overview','cross','week','rescue']],['ETF 资金',['minute','boards','etf','etfCost','indexReview','activeETF']],['杠杆资金',['margin','stockMargin','marginHistory']],['市场交易',['mainFlow','concentration','rates']],['期货、期权与风险',['seats','basis','options','vix','band','risk']],['机构持仓与基金',['ownership','publicFunds','privateFunds']],['股东与股份供给',['pledge','unlocks','capitalActions']]];
 tabs.indexReview='指数调样';
 const icons={indexReview:'calendar-days',boards:'layout-dashboard',etf:'layers',minute:'activity',cross:'chart-column-increasing',margin:'landmark',rates:'coins',week:'calendar-days',basis:'chart-line',band:'chart-candlestick',risk:'gauge'};
@@ -330,7 +330,7 @@ function minuteRanking(){
 }
 function relayView(mode){
  const demo=mode==='demo',title=demo?'模拟测试 · 非行情':'盘中汇总',clock=ETFBoards.tradingMinutes;
- head('当日 ETF 成交分时 · '+title,demo?'独立传输测试，数字全部为模拟值。':'20只 ETF 合计成交额与中证1000涨跌幅 · 北京时间',
+ head('ETF盘中分时 · '+title,demo?'独立传输测试，数字全部为模拟值。':'20只 ETF 合计成交额与中证1000涨跌幅 · 北京时间',
    '<button type="button" id="relay-check">立即刷新</button><button type="button" id="relay-pause" aria-pressed="false">暂停自动刷新</button>');
  const ret=document.createElement('a');ret.className='evidence-more';ret.href='index.html?minuteView=close#minute';ret.textContent='查看已核验收盘回放';root.append(ret);
  const stamp=document.createElement('p');stamp.className='reader-note';stamp.setAttribute('role','status');root.append(stamp);
@@ -410,7 +410,7 @@ function minute(){const q=new URLSearchParams(location.search),trial=q.get('minu
  ctrl+=select('single','成交范围',[['all','20只合计'],...groupOpts,...(local?D.detail[d].map(r=>[r[0],r[1]]):[])],'all');
  head('ETF 成交分时 · 收盘回放',local?'已核验收盘数据，当前回看 '+d+'。':'官网显示最近发布的收盘快照。当前回看 '+d+'。',ctrl);
  if(!local&&/^https?:$/.test(location.protocol))root.insertAdjacentHTML('beforeend','<a class="evidence-more" href="index.html?minuteTrial=live#minute">查看盘中一分钟汇总 →</a>');
- if(local){const a=document.createElement('a');a.className='evidence-more';a.href='../盘中试用/ETF成交分时.html';a.textContent='查看当日 ETF 成交分时 →';root.append(a)}
+ if(local){const a=document.createElement('a');a.className='evidence-more';a.href='../盘中试用/ETF成交分时.html';a.textContent='查看ETF盘中分时 →';root.append(a)}
  minuteRefresh(root,last(days)+' '+last(D.intraday[last(days)].times));
  const extract=(t)=>{const s=D.intraday[t];if(state.single==='all')return s.amount;if(state.single.startsWith('g:'))return s.groups[state.single.slice(2)]?.[1];return D.traces?.[t]?.[state.single]};
  const vs=extract(d);

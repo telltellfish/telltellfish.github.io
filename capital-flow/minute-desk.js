@@ -38,7 +38,7 @@
   }
   window.mountMinuteDesk=({root,head,plot,axis,dateAxis,bar,line,minuteEvidence,minuteRanking,fmt,sg})=>{
     const ticks=ETFBoards.tradingMinutes;
-    head('当日 ETF 成交分时','重点 ETF 二级市场成交额 · 北京时间 · 非资金净流入',
+    head('ETF盘中分时','重点 ETF 二级市场成交额 · 北京时间 · 非资金净流入',
       '<button type="button" id="relay-check">立即刷新</button><button type="button" id="relay-pause" aria-pressed="false">暂停自动刷新</button>');
     const tools=document.createElement('div');tools.className='minute-filters';
     tools.innerHTML='<label>ETF 样本 <select id="minute-sample"></select></label><label>叠加指数 <select id="minute-index"></select></label><div class="minute-measures" aria-label="成交口径"><button type="button" aria-pressed="true">分钟成交</button><button type="button" aria-pressed="false">累计成交</button></div><label><input type="checkbox" checked> 前两日同期</label><a class="evidence-more" href="index.html?minuteView=close#minute">查看已核验收盘回放</a>';
