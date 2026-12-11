@@ -2,8 +2,8 @@
 (() => {
   'use strict';
   const sections = [
-    ['minute','盘中分钟观测','ETF 看板'],['signals','大额申赎与成交放量','ETF 看板'],['daily','日度资金全景','ETF 看板'],
-    ['fundMargin','ETF 两融资金','ETF 看板'],['theme','主题分时','ETF 看板'],['margin','总量与结构','两融'],
+    ['daily','日度资金全景','ETF 盘后分析'],['signals','大额申赎与放量','ETF 盘后分析'],['minute','历史分时对照','ETF 盘后分析'],
+    ['theme','主题 ETF 分时','ETF 盘后分析'],['fundMargin','ETF 融资','ETF 盘后分析'],['margin','总量与结构','两融'],
     ['pledge','登记规模、结构与风险情景','股权质押'],['private','证券私募市场与业绩','私募基金'],['cost','宽基成本','ETF 资金'],['rescue','救市复盘','总览与复盘']
   ];
   const format=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}):'未披露';
@@ -22,7 +22,7 @@
     function select(key,label,values,def=values.at(-1)){
       const active=val(key,values,def),l=el('label',label,toolbar);const s=el('select',null,l);
       for(const v of values){const o=el('option',v,s);o.value=v;}
-      s.value=active;s.onchange=()=>{opts[key]=s.value;render();body.querySelector('[data-field="'+key+'"]')?.focus()};s.dataset.field=key;return active;
+      s.value=active;s.onchange=()=>{opts[key]=s.value;render();if(tab==='minute'&&(key==='d'||key==='regime'))opt.onViewChange?.('minute/'+(body.querySelector('[data-field="d"]')?.value||''));body.querySelector('[data-field="'+key+'"]')?.focus()};s.dataset.field=key;return active;
     }
     function note(text){el('p',text,body,'etfb-note')}
     function securities(title,heads,rows){
@@ -35,8 +35,8 @@
         for(const r of a.slice(30*page,30*page+30)){const tr=el('tr',null,tb);for(const v of r)el('td',typeof v==='number'?format(v):v??'未披露',tr)}}
       input.oninput=()=>{page=0;draw()};prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};draw()
     }
-    function table(title,heads,rows){
-      el('h3',title,body);const outer=el('div',null,body,'etfb-table'),t=el('table',null,outer),h=el('tr',null,el('thead',null,t)),tb=el('tbody',null,t);
+    function table(title,heads,rows,parent=body){
+      el('h3',title,parent);const outer=el('div',null,parent,'etfb-table'),t=el('table',null,outer),h=el('tr',null,el('thead',null,t)),tb=el('tbody',null,t);
       for(const v of heads)el('th',v,h).scope='col';
       for(const r of rows){const tr=el('tr',null,tb);for(const v of r){
         if(Array.isArray(v)){const td=el('td',null,tr),s=el('span',null,td,'etfb-spark'),max=Math.max(...v,1);
@@ -68,47 +68,39 @@
     const regimes=['大额净申购','大额净赎回','未达大额'];
     const replays=[...(data.caseMinutes||[]),...data.minutes].sort((a,b)=>a.day.localeCompare(b.day));
     function intraday(){
-      const newest=data.minutes.map(m=>m.day).sort().at(-1);
-      const liveLink=el('a',privateView?'本机一分钟行情':'官网一分钟行情',toolbar);
-      liveLink.href=privateView?'../盘中试用/ETF成交分时.html':'index.html?minuteTrial=live#minute';
-      opt.minuteRefresh?.(body,newest&&newest+' '+data.clock.at(-1));
-      if(!data.minutes.length){note('没有通过日成交核对的分钟数据。');return}
-      const ds=data.minutes.map(v=>v.day),d=select('d','交易日',ds),m=data.minutes.find(v=>v.day===d);
-      const mode=select('mm','成交口径',['分时','累计'],'分时');const others=replays.map(r=>r.day).filter(x=>x<d);
-      const baseline=window.FLOW?.intraday?.[d]?.baseline20,hasMean=baseline?.days===20&&baseline.mean?.length===m.amount.length;
-      const comp=select('base','对照',[...(hasMean?['近20日同刻均值']:[]),'无',...others,...regimes.map(k=>k+'日均值')],hasMean?'近20日同刻均值':'无');
-      const pool=replays.filter(v=>v.day<d&&(v.day===comp||v.regime+'日均值'===comp));
-      const arr=mode==='累计'?prefix(m.amount):m.amount;
-      const windows=minuteLens(data.clock,m.amount,m.indexReturn);
-      const s=[['20 只成交额',arr,'bar',0,{markArea:windowMarks(windows)}],['上证综指较昨收',m.indexReturn,'line',1]];
-      if(pool.length){const mean=m.amount.map((_,i)=>pool.every(v=>Number.isFinite(v.amount[i]))?pool.reduce((a,v)=>a+v.amount[i],0)/pool.length:null);s.push([comp,mode==='累计'?prefix(mean):mean]);}
-      if(comp==='近20日同刻均值'&&hasMean)s.push([comp,mode==='累计'?baseline.mean:baseline.mean.map((v,i)=>v-(baseline.mean[i-1]??0))]);
-      chart(d+' · 成交与指数',data.clock,s,['亿元','%']);
-      const pm=data.clock.indexOf('13:30');if(Number.isFinite(m.amount[pm]))note('13:30 · 20只 ETF 成交 '+format(m.amount[pm])+' 亿元；上证综指较昨收 '+format(m.indexReturn?.[pm])+'%。'+windowText(windows));
-      const cumulative=[['所选日累计',prefix(m.amount)]];
-      if(hasMean)cumulative.push(['此前20日同篮子均值',baseline.mean]);
-      for(const kind of regimes){
-        const pool=replays.filter(v=>v.day<d&&v.regime===kind),avg=meanMinutes(pool);
-        if(avg)cumulative.push([kind+'均值（'+pool.length+'日）',prefix(avg)]);
-      }
-      chart('20 只 ETF · 分钟累计成交额',data.clock,cumulative,['亿元']);
-      note('按此前 20 个交易日日均成交额滚动选出 20 只。'+(comp==='近20日同刻均值'?'同一篮子回看 '+baseline.start+' 至 '+baseline.end+'，共20个完整交易日。':comp==='无'?'未叠加对照。':pool.length?'对照使用相应历史日入选样本：'+pool.length+' 天。':'当前日期之前没有该类已核验样本，未画对照线。'));
+      if(!replays.length){note('没有通过日成交核对的分钟数据。');return}
+      const kind=select('regime','样本类型',['全部',...regimes],'全部');
+      const ds=replays.filter(r=>kind==='全部'||r.regime===kind).map(r=>r.day);
+      if(!ds.length){note('这类样本暂时没有可核验的分时。');return}
+      const d=select('d','回看日',ds),m=replays.find(r=>r.day===d),prior=replays.filter(r=>r.day<d);
+      const baseline=window.FLOW?.intraday?.[d]?.baseline20;
+      const hasMean=baseline?.days===20&&baseline.mean?.length===m.amount.length&&baseline.mean.every(Number.isFinite);
+      const means=regimes.map(g=>[g,prior.filter(r=>r.regime===g)]).filter(([,group])=>group.length);
+      const choices=[...(hasMean?['近20日同刻均值']:[]),...means.map(([g])=>g+'日均值'),...prior.map(r=>r.day).reverse()];
+      const comp=choices.length?select('base','对照基准',choices,choices[0]):null;
+      const link=el('a','当日 ETF 成交分时 →',toolbar);
+      link.href=privateView?'../盘中试用/ETF成交分时.html':'index.html#minute';
+      opt.minuteRefresh?.(body,replays.at(-1).day+' '+data.clock.at(-1));
+      const avg=new Map(means.map(([g,group])=>[g,meanMinutes(group)]));
+      const same=comp==='近20日同刻均值';
+      const ref=same?baseline.mean.map((v,i)=>v-(baseline.mean[i-1]??0)):prior.find(r=>r.day===comp)?.amount??avg.get(comp?.replace(/日均值$/,''));
+      const running=prefix(m.amount),last=running.at(-1),base=ref&&prefix(ref).at(-1);
+      const event=data.events.find(r=>r[0]===d);
+      note(d+' · '+m.regime+'。当日成交 '+format(last)+' 亿元'+(Number.isFinite(base)?'，较'+comp+(last>=base?'多':'少')+' '+format(Math.abs(last-base))+' 亿元':'')+'。'+(Number.isFinite(event?.[2])?'当日净申赎 '+format(event[2])+' 亿元。':''));
+      const spec=ref?[['高于 / 低于基准',m.amount.map((v,i)=>Number.isFinite(v)&&Number.isFinite(ref[i])?{value:v-ref[i],itemStyle:{color:v>=ref[i]?'#3e66ad':'#d78241'}}:null),'bar']]:[['所选日成交',m.amount,'bar']];
+      if(m.indexReturn)spec.push(['上证综指较昨收',m.indexReturn,'line',1]);
+      chart(ref?'每分钟成交额与基准的差额':'首个样本日 · 每分钟成交额',data.clock,spec,m.indexReturn?['亿元','%']:['亿元']);
+      note(same?'基准为同一篮子此前20个交易日的同一分钟成交均值，'+baseline.start+' 至 '+baseline.end+'。':ref?'历史对照按各交易日当时入选的20只 ETF，成分可能不同。':'此前没有可比交易日，不计算差额。');
+      const cumulative=[['所选日累计',running]];
+      if(same)cumulative.push([comp,baseline.mean]);
+      else if(prior.some(r=>r.day===comp))cumulative.push([comp,prefix(ref)]);
+      for(const [g,group] of means)cumulative.push([g+'均值（此前'+group.length+'日）',prefix(avg.get(g))]);
+      if(cumulative.length>1)chart('累计成交与不同申赎状态的历史均值',data.clock,cumulative,['亿元']);
       if(m.ranking){
         const traces=window.FLOW?.traces?.[d],times=window.FLOW?.intraday?.[d]?.times||[];
         const bin=k=>{const v=traces?.[k];if(!v)return null;const a=v.filter((_,i)=>times[i]!=='13:00');return a.length===241&&a.every(Number.isFinite)?Array.from({length:25},(_,i)=>a.slice(i*10,(i+1)*10).reduce((t,x)=>t+x,0)):null};
-        table('单只 ETF · 按成交额排序',['代码','名称','分类','成交额(亿)','日内成交','涨跌(%)','占比(%)','前一日(亿)','前二日(亿)','前20日均(亿)'],m.ranking.map(r=>[...r.slice(0,4),bin(r[0]),...r.slice(4)]));
-      }
-      else note('公开口径仅汇总；单只 ETF 排名仅在本机完整版显示。');
-      if(opt.heat&&window.FLOW){const D=window.FLOW;opt.heat([...(D.etfHistory?.rows||[]),...D.net].filter(r=>r[0]<=d).slice(-20),body)}
-      const wide=data.broadDaily;if(wide){const rows=wide.rows.filter(r=>r[0]<=d).slice(-20).reverse();
-        const grid=rows.map(([date,...vs])=>[date,vs.every(Number.isFinite)?vs.reduce((a,b)=>a+b,0):null,...vs]);
-        const heat=table('扩展宽基 · 近20交易日净申赎（亿元）',['交易日','合计',...wide.labels.map(s=>s==='科创创业50'?'双创50':s)],grid);
-        const maxima=grid[0]?.map((_,i)=>Math.max(.000001,...grid.map(r=>r[i]).filter(Number.isFinite).map(Math.abs)))||[];
-        for(let i=0;i<grid.length;i++)for(let j=1;j<grid[i].length;j++){
-          const v=grid[i][j];if(!Number.isFinite(v))continue;const td=heat.tBodies[0].rows[i].cells[j],s=Math.abs(v)/maxima[j];
-          td.textContent=(v>=.005?'+':'')+format(Math.abs(v)<.005?0:v);td.style.backgroundColor='rgba('+(v<0?'48,137,116':'202,80,81')+','+(s*.42)+')';td.style.color='#172c36';
-        }
-        note('扩展表按规模指数标签分组，双创50为科创创业50；其余规模指数只计入“其他”。勿与固定十类重复相加。');
+        const relative=m.ranking.map(r=>[r[0],r[1],r[2],r[8]>0?r[3]/r[8]:null,bin(r[0]),r[3],r[8],r[4],r[5]]).sort((a,b)=>(b[3]??-1)-(a[3]??-1));
+        table('单只 ETF · 按成交倍数排序',['代码','名称','分类','较前20日均值(倍)','日内分布','成交额(亿)','前20日均(亿)','涨跌(%)','占比(%)'],relative);
       }
     }
     function signals(){
@@ -117,36 +109,34 @@
       const volume=r=>data.turnRatios[r[0]]>=1.6;
       const all=data.events, rows=all.filter((r,i)=>mode==='全部'||mode===flow(r)||(mode==='成交放量'&&volume(r))||(mode==='异动与最近三日'&&(regimes.slice(0,2).includes(flow(r))||volume(r)||i>=all.length-3)));
       note('滚动 20 只：净申赎超过 +100 或低于 −100 亿元为大额申赎；二级成交额达到同一篮子此前 20 个交易日日均的 1.60 倍为成交放量。两种信号独立，可同时发生。');
-      const metric=(r,i)=>({value:r[i],itemStyle:{color:i===1?(volume(r)?'#315e99':'#8795aa'):(r[2]<0?'#28866e':'#b44c49')}});
-      chart('信号日与近期 · ETF 成交额',rows.map(r=>r[0]),[['日成交额',rows.map(r=>metric(r,1)),'bar']],['亿元']);
-      chart('信号日与近期 · ETF 净申赎',rows.map(r=>r[0]),[['日净申赎',rows.map(r=>metric(r,2)),'bar']],['亿元']);
-      for(const regime of regimes){
-        const ms=replays.filter(m=>m.regime===regime);
-        if(!ms.length){note(regime+'日：尚无可回放的完整分钟样本。');continue}
-        const d=select('sg'+regime,regime+'案例日',ms.map(m=>m.day)),m=ms.find(v=>v.day===d),sp=[['所选日成交',m.amount,'bar']];
-        for(const g of regimes){
-          const past=replays.filter(t=>t.regime===g&&t.day<d),avg=meanMinutes(past);
-          if(avg)sp.push([g+'均值（此前'+past.length+'日）',avg]);
-        }
-        chart(regime+'案例 · '+d+' 分钟成交',data.clock,sp,['亿元']);
+      const thresholds=levels=>({markLine:{silent:true,symbol:'none',label:{show:false},lineStyle:{type:'dashed',color:'#a66a2e'},data:levels.map(yAxis=>({yAxis}))}});
+      const dates=rows.map(r=>r[0]);
+      const ratios=rows.map(r=>Number.isFinite(data.turnRatios[r[0]])?{value:data.turnRatios[r[0]],itemStyle:{color:volume(r)?'#315e99':'#a3b4cb'}}:null);
+      chart('成交倍数 · 放量线 1.60 倍',dates,[['较前20日均值',ratios,'bar',0,thresholds([1.6])]],['倍']);
+      const flows=rows.map(r=>Number.isFinite(r[2])?{value:r[2],itemStyle:{color:r[2]<0?'#28866e':'#b44c49'}}:null);
+      chart('净申赎 · 大额分界 ±100 亿元',dates,[['日净申赎',flows,'bar',0,thresholds([-100,100])]],['亿元']);
+      const events=table('事件核对',['交易日','成交（亿）','净申赎（亿）','上证涨跌（%）','申赎状态','成交倍数','成交状态'],rows.slice().reverse().map(r=>[...r,flow(r),data.turnRatios[r[0]]??null,Number.isFinite(data.turnRatios[r[0]])?(volume(r)?'成交放量':'未放量'):'基准未齐']));
+      const available=new Set(replays.map(r=>r.day));
+      for(const tr of events.tBodies[0].rows){
+        const cell=tr.cells[0],day=cell.textContent;
+        if(!available.has(day))continue;
+        const link=el('a',day+' · 分时',null);link.href='#boards/minute/'+day;
+        cell.replaceChildren(link);
       }
-      table('事件核对',['交易日','成交（亿）','净申赎（亿）','上证涨跌（%）','申赎状态','成交倍数','成交状态'],rows.slice().reverse().map(r=>[...r,flow(r),data.turnRatios[r[0]]??null,Number.isFinite(data.turnRatios[r[0]])?(volume(r)?'成交放量':'未放量'):'基准未齐']));
     }
     function daily(){
-      const fixedLink=el('a','固定十类宽基申赎 →',toolbar);fixedLink.href='#etf';
       const periods={'近一周 · 5日':5,'近一月 · 20日':20,'近一年 · 250日':250,'全部已收录':Infinity};
-      const win=select('dailyWindow','观察区间',Object.keys(periods),'近一月 · 20日'),n=periods[win],ev=data.events.slice(-n),days=ev.map(r=>r[0]),ix=overlay('上证综指',days);
-      chart('20 只 ETF · 日成交额与上证综指',days,[['成交额',ev.map(r=>r[1]),'bar'],['上证综指',ix,'line',1]],['亿元',axisName]);
-      chart('20 只 ETF · 日净申赎与上证综指',days,[['净申赎',ev.map(r=>r[2]),'bar'],['上证综指',ix,'line',1]],['亿元',axisName]);
-      note('20只按前20日成交额滚动入选。两图覆盖 '+ev.length+' 个已核验交易日；指数与ETF按交易日对齐。');
-      const g=select('dailyBasket','宽基申赎',['全部宽基（分项堆叠）',...data.categories],'全部宽基（分项堆叠）');
-      const rr=[...(window.FLOW?.etfHistory?.rows||[]),...data.fixed].slice(-n),ds=rr.map(r=>r[0]),j=data.categories.indexOf(g);
-      if(j<0)chart('十类宽基 · 日净申赎构成',ds,data.categories.map((k,i)=>[k,rr.map(r=>r[i+1]),'bar',0,{stack:'flow'}]),['亿元']);
-      else{const a=rr.map(r=>r[j+1]);chart(g+' · 日净申赎与区间累计',ds,[['日净申赎',a,'bar'],['区间累计',prefix(a),'line',1]],['亿元','亿元'])}
-        const cc=Object.keys(X.classified);chart(X.dates.length+'日固定交集 · 分类申赎',X.dates,cc.map(k=>[k,X.series.map(d=>d.styles[k]),'bar']),['亿元']);
-        table('同日不同样本，不相加',['交易日','扩展样本净申购(亿)','其中十类(亿)','发生折算(只)'],X.series.map((r,i)=>[r.day,r.total,r.fixedControl,X.adjusted[i]]));
-        table('样本核对',['项目','只数'],[['映射表',X.mapping],['股票型名录',X.master],['代码交集',X.intersection],['全期可算的固定交集',X.eligible],...Object.entries(X.excluded)]);
-        note('扩展样本仅覆盖 '+X.dates[0]+' 至 '+X.dates.at(-1)+'。按市场类型标签分类，规模指数标签不等于全部宽基；折算按披露事件日处理。');
+      const win=select('dailyWindow','活跃样本区间',Object.keys(periods),'近一月 · 20日'),n=periods[win],ev=data.events.slice(-n),days=ev.map(r=>r[0]),ix=overlay('上证综指',days);
+      const fixedLink=el('a','固定十类与扩展宽基申赎 →',toolbar);fixedLink.href='#etf';
+      note('按此前20日成交额滚动选取20只 ETF。'+(days.length?days[0]+' 至 '+days.at(-1)+'，共 '+days.length+' 个交易日。':'')+'二级市场成交额不等于净申购。');
+      chart('活跃 20 只 · 日成交额与上证综指',days,[['成交额',ev.map(r=>r[1]),'bar'],['上证综指',ix,'line',1]],['亿元',axisName]);
+      chart('活跃 20 只 · 日净申赎与上证综指',days,[['净申赎',ev.map(r=>r[2]),'bar'],['上证综指',ix,'line',1]],['亿元',axisName]);
+      const cc=Object.keys(X.classified);
+      chart('股票 ETF · 分类净申赎',X.dates,cc.map(k=>[k,X.series.map(d=>d.styles[k]),'bar']),['亿元']);
+      note(X.dates[0]+' 至 '+X.dates.at(-1)+' · 仅含全期可算的 '+X.eligible+' 只。规模指数分类与固定十类不是同一篮子，不能相加。');
+      table('扩展样本与固定十类对照',['交易日','股票 ETF 净申赎(亿)','固定十类净申赎(亿)','发生折算(只)'],X.series.map((r,i)=>[r.day,r.total,r.fixedControl,X.adjusted[i]]));
+      const audit=el('details',null,body);el('summary','样本筛选与剔除明细',audit);
+      table('样本核对',['项目','只数'],[['映射表',X.mapping],['股票型名录',X.master],['代码交集',X.intersection],['全期可算的固定交集',X.eligible],...Object.entries(X.excluded)],audit);
     }
     function fundMargin(){
       const gs=[...new Set(data.etfMargin.map(r=>r[1]))];
@@ -283,9 +273,10 @@
       const five=opt.ids?.length===5&&opt.ids.every(id=>sections.slice(0,5).some(r=>r[0]===id));
       nav.classList.toggle('five-boards',!!five);
       for(const [id,title,group] of sections.filter(([id])=>!opt.ids||opt.ids.includes(id))){if(opt.ids?.length===1)break;const btn=el('button',null,nav);if(five)el('b',String(sections.findIndex(s=>s[0]===id)+1).padStart(2,'0'),btn);el('span',title,btn);btn.type='button';btn.title=group+' · '+title;btn.setAttribute('aria-pressed',String(id===tab));btn.onclick=()=>api.show(id);}
-      const item=sections.find(s=>s[0]===tab);el('small',five?'ETF 专题看板 · '+(sections.indexOf(item)+1)+' / 5':item[2],body);el('h2',item[1],body);toolbar=el('div',null,body,'etfb-controls');views[tab]();
+      const item=sections.find(s=>s[0]===tab);el('small',five?'ETF 盘后分析 · '+(sections.indexOf(item)+1)+' / 5':item[2],body);el('h2',item[1],body);toolbar=el('div',null,body,'etfb-controls');views[tab]();
     }
     const api={show(id){if(!Object.hasOwn(views,id))throw Error('未知看板');tab=id;render();opt.onViewChange?.(id);return api;},destroy(){alive=false;obs?.disconnect();for(const c of charts)c.dispose();charts=[];wrap.remove();delete root.__boards;}};
+    if(tab==='minute')opts.d=opt.replayDay;
     root.__boards=api;render();if(window.ResizeObserver){obs=new ResizeObserver(()=>charts.forEach(c=>c.resize()));obs.observe(root);}
     return api;
   }
