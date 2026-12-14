@@ -4,9 +4,47 @@
     (x>0?'+':'')+x.toFixed(digits)+unit : '未覆盖';
   const safe = x => String(x ?? '未覆盖').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const delta = (a,b) => finite(a)&&finite(b)?a-b:null;
-  function cell(label,value,other){
-    const shade=s=>String(s).match(/(^| )\+\d/)?'rise':String(s).match(/(^| )-\d/)?'fall':'';
-    return `<div><small>${label}</small><b class="${shade(value)}">${safe(value)}</b><span class="${shade(other)}">${safe(other)}</span></div>`;
+  const dial = document.querySelector('.large-gauge');
+  let lastScore;
+  function installDial(score,previous){
+    host.querySelector('.dial-slot').prepend(dial);
+    const from=lastScore??previous, pointer=dial.querySelector('.gauge-pointer');
+    pointer.getAnimations().forEach(a=>a.cancel());
+    if(finite(from)&&finite(score)&&from!==score&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      pointer.animate([{transform:'rotate('+((from-score)*1.8)+'deg)'},{transform:'rotate(0deg)'}],
+        {duration:550,easing:'cubic-bezier(.2,.7,.2,1)'});
+    }
+    lastScore=score;
+  }
+  const shade=v=>v>0?'rise':v<0?'fall':'';
+  function cell(label,value,other,tone=''){
+    return `<div><small>${label}</small><b class="${tone}">${safe(value)}</b><span>${safe(other)}</span></div>`;
+  }
+  function breadth(market,width){
+    const [a,b]=(market['个股宽度']?.value||'').replaceAll(',','').split('/').map(Number);
+    if(!finite(width)||!finite(a)||!finite(b)||a+b===0)return '';
+    return `<div class="breadth"><div><b>上涨 <strong>${a.toLocaleString('zh-CN')}</strong> 家</b>
+      <small>涨跌家数对比</small><b>下跌 <strong>${b.toLocaleString('zh-CN')}</strong> 家</b></div>
+      <div class="breadth-line"><i style="flex:${a}"></i><i style="flex:${b}"></i></div></div>`;
+  }
+  function boardStats(data){
+    const count=data.marketReview?.poolSize;
+    document.querySelectorAll('.block-grid .block-card').forEach((card,i)=>{
+      const item=data.blocks?.[i],v=item?.evidence;
+      const body=card.querySelector('.block-note');
+      if(!body||!v||!finite(count)||!finite(v.amountShare)||!finite(v.boardChange)||!finite(v.relativeChange))return;
+      const width=finite(v.breadth)&&v.breadth>=0&&v.breadth<=1?v.breadth*100:null;
+      const coverage=Array.isArray(item.stockCodes)?' · '+item.stockCodes.length+' 只':'';
+      const share=(v.amountShare*100).toFixed(2);
+      body.innerHTML=`<div class="board-return">
+        <span>${safe(v.board)} <b class="${shade(v.boardChange)}">${sign(v.boardChange)}</b></span>
+        <span>较全 A <strong class="${shade(v.relativeChange)}">${sign(v.relativeChange,'')}</strong> 个百分点</span>
+      </div>
+      <div class="board-breadth">板块上涨占比 <b>${finite(width)?width.toFixed(2)+'%':'未覆盖'}</b>
+      ${finite(width)?`<span class="breadth-track"><i style="width:${width}%"></i></span>`:''}</div>
+      <div class="board-tail"><span>成交前${count} 占 ${share}%${coverage}</span>
+      <span>${finite(v.coreMedian)?`核心股中位数 <b class="${shade(v.coreMedian)}">${sign(v.coreMedian)}</b>`:'未达到主线确认条件'}</span></div>`;
+    });
   }
 
   function study(key,r){
@@ -41,29 +79,51 @@
   }
   document.addEventListener('review:day', ({detail:{key,data}})=>{
     const r=rows[key];
-    if(!r){host.replaceChildren();document.getElementById('review-study').replaceChildren();return}
+    const audit=document.querySelector('[data-review-audit] summary');
+    audit?.querySelector('small')?.remove();
+    if(!r){
+      host.replaceChildren(dial);
+      document.getElementById('review-study').replaceChildren();
+      return;
+    }
     study(key,r);
+    boardStats(data);
     const prev={...rows[r.priorDay],board:null,...r.yesterday}, prior=rows[r.fiveAgo]||{};
     const step=prev.model===r.model?delta(r.score,prev.score):null;
     const dw=delta(r.width,prev.width);
     const five=prior.model===r.model?delta(r.score,prior.score):null;
     const mood=(data.sentimentV2?.displayAsPrimary?data.sentimentV2:data).mood||'';
     const path=/下探后修复|盘中回升/.test(data.summary)?'盘中回升':/靠近日内低位/.test(data.summary)?'收盘接近日内低点':mood;
-    const direction=step===null?'暂无同版前日对照':step===0?'温度与前日持平':'较前日'+(step>0?'升温':'降温')+' '+Math.abs(step)+' 分';
-    const check=prev.board?prev.board+' '+sign(prev.change)+' → '+sign(r.observed)+
-      (finite(r.observed)&&finite(prev.change)?'，'+(r.observed===0?'收平':r.observed>0?(prev.change>0?'延续上涨':'转涨'):(prev.change<0?'延续下跌':'转跌')):'，未判定'):'无可对照的代表板块';
-    const watch=r.board&&finite(r.rel)?r.board+'相对全 A '+sign(r.rel,' 个百分点')+'。观察下一交易日能否跑赢全 A、板块上涨家数能否超过下跌家数。':data.observation;
+    const change=finite(r.observed)&&finite(prev.change)?r.observed===0?'收平':r.observed>0?(prev.change>0?'延续上涨':'转涨'):(prev.change<0?'延续下跌':'转跌'):'未判定';
+    const check=prev.board?`<b>${safe(prev.board)}</b> <strong class="${shade(prev.change)}">${sign(prev.change)}</strong>
+      <span>→</span> <strong class="${shade(r.observed)}">${sign(r.observed)}</strong> ${change}`:'无可对照的代表板块';
+    const watch=r.board&&finite(r.rel)?`<b>${safe(r.board)}</b> 相对全 A <strong class="${shade(r.rel)}">${sign(r.rel,'')}</strong> 个百分点。观察能否跑赢全 A、板块涨多跌少。`:safe(data.observation||'暂无观察条件');
     const leverage=data.sentimentV2?.funddb?.proxyDetail?.ifindFactorDetail?.usedFactors?.find(f=>f.key==='leverage');
-    host.innerHTML=`<div class="verdict"><div><small>收盘判断 · ${key}</small>
-      <h2>${safe(path)}，${safe(direction)}</h2>
-      <p>${safe(finite(dw)?'上涨占比从 '+prev.width.toFixed(2)+'% 变为 '+r.width.toFixed(2)+'%。':'')}${safe(data.miniGauges?.[2]?.desc||'')}</p></div>
-      <aside><small>下一交易日验证</small><p>${safe(watch||'暂无观察条件')}</p></aside></div>
-      <div class="review-numbers">${cell('收盘温度',r.score+' 分 · '+mood,finite(five)?'较五日前 '+sign(five,' 分',0):'同版历史不足')}
-      ${cell('上涨占比',finite(r.width)?r.width.toFixed(2)+'%':null,finite(dw)?'较前日 '+sign(dw,' 个百分点'):'不含平盘')}
-      ${cell('涨跌幅中位数',r.median,'前日 '+(prev.median||'未覆盖'))}
-      ${cell('涨停 / 跌停',r.limits,'前日 '+(prev.limits||'未覆盖'))}</div>
-      <div class="checkline"><strong>昨日代表板块回看</strong><span>${safe(check)}</span>
-      <small>${leverage?.dateUsed?'温度中的融资因子：'+safe(leverage.dateUsed):'融资因子日期未记录'}</small></div>`;
+    const market=Object.fromEntries((data.marketData||[]).map(v=>[v.label,v]));
+    const amount=market['两市成交额'];
+    const ratio=String(r.limits||'').split('/').map(v=>v.trim());
+    const limits=ratio.length===2?`<div><small>涨停 / 跌停</small><b><em class="rise">${safe(ratio[0])}</em> / <em class="fall">${safe(ratio[1])}</em></b><span>前日 ${safe(prev.limits||'未覆盖')}</span></div>`:cell('涨停 / 跌停',r.limits,'前日 '+(prev.limits||'未覆盖'));
+    const state=step===null?'暂无同版前日对照':step===0?'温度与前日持平':`较前日<span class="${shade(step)}">${step>0?'升温':'降温'} ${Math.abs(step)} 分</span>`;
+    const tide=data.miniGauges?.[2]?.desc||'';
+    const detail=finite(dw)?'上涨占比从 '+prev.width.toFixed(2)+'% '+(dw<0?'降至 ':dw>0?'升至 ':'维持在 ')+r.width.toFixed(2)+'%。':'';
+    host.innerHTML=`<div class="pulse-deck">
+      <section class="dial-slot"><div class="dial-meta"><span>前日 <b>${finite(step)?prev.score+' 分':'未覆盖'}</b></span><span>近 5 日 <b class="${shade(five)}">${sign(five,' 分',0)}</b></span></div></section>
+      <section class="verdict"><div class="pulse-label"><i></i> 收盘判断 <time>${safe(key)}　${safe(data.closeTime||'15:00')}</time></div>
+       <h2>${safe(path||'收盘温度')}，${state}</h2>
+       <p>${safe(detail)}${safe(tide)}</p>
+       ${breadth(market,r.width)}
+       <div class="review-numbers">${cell('两市成交额',amount?.value||'未覆盖',amount?.change||'')}
+        ${cell('上涨占比',finite(r.width)?r.width.toFixed(2)+'%':null,finite(dw)?'较前日 '+sign(dw,' 个百分点'):'不含平盘')}
+        ${cell('涨跌幅中位数',r.median,'前日 '+(prev.median||'未覆盖'),shade(parseFloat(r.median)))}
+        ${limits}</div>
+      </section>
+    </div>
+    <div class="insight-strip">
+      <div><a href="#review-study">昨日回看</a><p>${check}</p></div>
+      <div><a href="#review-observe">次日验证</a><p>${watch}</p></div>
+    </div>`;
+    installDial(r.score,prev.score);
+    if(audit&&leverage?.dateUsed) audit.insertAdjacentHTML('beforeend',`<small>融资因子 ${safe(leverage.dateUsed)}</small>`);
     if(r.drivers?.length){
       const drivers=r.drivers.map(([name,score])=>`<span>${safe(name)} <b class="${score>0?'rise':score<0?'fall':''}">${sign(score,'')}</b></span>`);
       host.insertAdjacentHTML('beforeend',`<div class="drivers"><strong>原始分变化</strong>${drivers.join('')}<a href="#review-study">历史验证 →</a><small>按原权重拆分，未计分值映射和盘面修正。</small></div>`);

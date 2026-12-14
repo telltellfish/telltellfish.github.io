@@ -100,13 +100,31 @@ function table(title,headers,rows,formats=[],cellLink=null,pageSize=0){
 }
 const rangeOptions=[['5','近一周 · 5交易日'],['20','近一月 · 20交易日'],['250','近一年 · 250交易日'],['all','全部已收录']];
 function trail(a,k){if(state[k]==='all'||!a.length)return a;const n=Number(state[k]);if(k==='ir')return a.slice(-n);const date=r=>Array.isArray(r)?r[0]:r,end=date(last(a)),d=R.calendar.filter(x=>x<=end).slice(-n)[0];return d?a.filter(r=>date(r)>=d):[]}
-function spark(a,col){const min=Math.min(...a),m=Math.max(...a)-min||1;return '<svg aria-hidden="true" viewBox="0 0 64 25"><polyline fill="none" stroke="'+col+'" stroke-width="1.7" points="'+a.map((x,i)=>(i*63/Math.max(1,a.length-1)).toFixed(1)+','+(23-21*(x-min)/m).toFixed(1)).join(' ')+'"/></svg>'}
+function spark(a,key,dates){
+ const low=Math.min(...a),high=Math.max(...a),spread=high-low;
+ const y=v=>spread?5+36*(high-v)/spread:22;
+ const path=a.map((v,i)=>(i?'L':'M')+(i*176/(a.length-1)+2).toFixed(1)+' '+y(v).toFixed(1)).join('');
+ const id='chart-fill-'+key;
+ const zero=low<0&&high>0?`<path d="M0 ${y(0)}H180" stroke="#fff" stroke-opacity=".22" stroke-dasharray="3 3"/>`:'';
+ return `<svg viewBox="0 0 180 48" preserveAspectRatio="none" role="img" aria-label="${dates[0]} 至 ${last(dates)}，最低 ${fmt(low)}，最高 ${fmt(high)}">
+  <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+  <path d="${path}V48H2Z" fill="url(#${id})"/>${zero}
+  <path d="${path}" stroke="currentColor" stroke-width="2.1" vector-effect="non-scaling-stroke" stroke-linejoin="round" fill="none"/>
+  <circle cx="178" cy="${y(last(a))}" r="2.5" fill="currentColor"/></svg>`;
+}
 function kpis(day){
- const ds=R.calendar.filter(d=>d<=day).slice(-18),fin=new Map(D.margin['沪深京'].map(r=>[r[0],r[2]])),etfs=new Map(D.net.map(r=>[r[0],r.slice(1).every(ok)?sum(r.slice(1)):null]));
+ const ds=R.calendar.filter(d=>d<=day).slice(-20),fin=new Map(D.margin['沪深京'].map(r=>[r[0],r[2]])),etfs=new Map(D.net.map(r=>[r[0],r.slice(1).every(ok)?sum(r.slice(1)):null]));
  const seats=d=>{const rr=Object.values(D.derivatives[d]?.f||{}).map(r=>r[3]).filter(Boolean);return rr.length?sum(rr.map(r=>r[2]-r[3])):null};
  const fields={margin:['沪深京融资净买入','亿元',d=>fin.get(d)],etf:['宽基 ETF 净申赎','亿元',d=>etfs.get(d)],mainFlow:['逐股主力净流向','亿元',d=>D.mainFlow[d]?.net],seats:['上榜多空增减差','手',seats],options:['中证1000 · 30天隐波','%',d=>D.derivatives[d]?.research?.MO?.iv30]};
  $('#kpis').innerHTML=overviewOrder.map(([key])=>{const [title,unit,get]=fields[key],v=get(day),a=ds.map(get),signed=key!=='options';
-   return '<a class="kpi" '+(ok(v)?'href="#'+key+'"':'aria-disabled="true"')+' data-topic="'+key+'"><header>'+esc(title)+'</header><div class="value"><div><strong class="'+(ok(v)&&signed?(v<0?'down':'up'):'neutral')+'">'+(ok(v)?(signed?sg(v,key==='seats'?0:2):fmt(v)):'暂无')+'</strong><em>'+unit+'</em></div>'+(a.length>1&&a.every(ok)?spark(a,signed?(v<0?green:red):colors[1]):'')+'</div><small>'+day+' · '+(key==='options'?'年化':key==='seats'?window.Research.coverage(D,day):'收盘口径')+'</small></a>'
+   const tone=signed&&ok(v)&&v!==0?(v<0?'down':'up'):'neutral';
+   const segment=a.slice(a.findLastIndex(n=>!ok(n))+1);
+   const chart=segment.length>=2?spark(segment,key,ds.slice(-segment.length)):'<span class="spark-empty">历史不足</span>';
+   const tag=key==='options'?'年化':key==='seats'?window.Research.coverage(D,day):'收盘口径';
+   return `<a class="kpi ${tone}" ${ok(v)?'href="#'+key+'"':'aria-disabled="true"'} data-topic="${key}">
+     <header>${esc(title)}</header>
+     <div class="value"><strong>${ok(v)?(signed?sg(v,key==='seats'?0:2):fmt(v)):'暂无'}</strong><em>${unit}</em></div>
+     ${chart}<small><span class="kpi-day">${day} · </span>${tag}${segment.length>1?' · '+segment.length+'日':''}</small></a>`;
  }).join('');$('#kpis').querySelectorAll('a').forEach(a=>a.onclick=()=>{Object.assign(state,{ed:day,derDay:day,fd:day,sd:day,fw:'1',fg:'全部行业'})})
 }
 const overviewOrder=[['margin','融资'],['etf','宽基 ETF'],['mainFlow','主力资金'],['seats','股指期货'],['options','指数期权']];
@@ -175,6 +193,7 @@ function overview(){
  const lead=window.Research.headline(D,d);
  if(lead)main.append(lead);
  root.append($('#kpis'));
+ const meta=document.createElement('div');meta.className='brief-context';meta.append(cov,p);root.append(meta);
  const study=window.Research.analysis(D,R.calendar,d);
  if(study){
    root.append(window.Research.matrix(study));
@@ -182,7 +201,7 @@ function overview(){
    if(vintage?.ready){
      const receipt=document.createElement('div');receipt.className='time-note';
      receipt.textContent='三项均有上线记录：'+vintage.ready+(vintage.ready>d+' 15:00'?' · 披露后回看':'');
-     main.append(receipt);
+     meta.append(receipt);
    }
    const watch=document.createElement('p');
    watch.className='next-check';

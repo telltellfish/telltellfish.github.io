@@ -2813,7 +2813,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="assets/decision.css?v=56b6f670a6">
+  <link rel="stylesheet" href="assets/decision.css?v=f749b981b5">
 </head>
 <body>
   <div class="app-loading-screen" role="status" aria-live="polite">
@@ -2833,12 +2833,11 @@
         <div class="badge">5月28日收盘版 / 真实数据</div>
         <button class="history-button" type="button" data-history-open>查看历史</button>
       </div>
-    </header>
-
     <nav class="desk-switch" aria-label="复盘啦工作台">
       <div class="desk-item desk-close" aria-current="page"><span class="desk-code" aria-hidden="true">01</span><div><b>收盘复盘</b><small>温度 · 板块 · 个股</small></div></div>
       <a class="desk-item desk-funds" href="capital-flow/index.html"><span class="desk-code" aria-hidden="true">02</span><div><b>资金面跟踪</b><small>ETF · 融资 · 衍生品</small></div></a>
     </nav>
+    </header>
     <div class="review-workbench" data-workbench></div>
     <section id="decision" aria-label="收盘判断"></section>
     <details class="review-audit" data-review-audit></details>
@@ -2851,35 +2850,34 @@
         <div class="section-subtitle">示意分值综合指数强弱、市场温度与外部信号</div>
 
         <div class="large-gauge" data-score="67" aria-label="当前温度指数 67，偏热">
-          <svg viewBox="0 0 620 390" role="img" aria-hidden="true">
+          <svg viewBox="-14 -40 648 400" role="img" aria-hidden="true">
             <defs>
-              <linearGradient id="mainArc" x1="78" y1="282" x2="542" y2="282" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#2d7ff9"></stop>
-                <stop offset="47%" stop-color="#7c5bc6"></stop>
-                <stop offset="100%" stop-color="#ff2d46"></stop>
+              <linearGradient id="mainArc" x1="80" y1="282" x2="540" y2="282" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#39caff"/>
+                <stop offset=".22" stop-color="#528bff"/>
+                <stop offset=".44" stop-color="#9475ff"/>
+                <stop offset=".62" stop-color="#ee63be"/>
+                <stop offset=".81" stop-color="#ff4262"/>
+                <stop offset="1" stop-color="#ff8a46"/>
               </linearGradient>
-              <linearGradient id="needleGrad" x1="310" y1="282" x2="435" y2="72" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#ff2d46"></stop>
-                <stop offset="100%" stop-color="#ff657a"></stop>
-              </linearGradient>
+              <filter id="arcGlow" x="-35%" y="-60%" width="170%" height="220%">
+                <feGaussianBlur stdDeviation="15"/>
+              </filter>
             </defs>
+            <path d="M82 282 A228 228 0 0 1 538 282" fill="none" stroke="url(#mainArc)" opacity=".48" filter="url(#arcGlow)" stroke-width="30"/>
+            <path d="M82 282 A228 228 0 0 1 538 282" fill="none" stroke="url(#mainArc)" stroke-width="36" pathLength="100" stroke-dasharray="19.7 .375"/>
             <g class="tick-layer"></g>
-            <path d="M82 282 A228 228 0 0 1 538 282" fill="none" stroke="url(#mainArc)" stroke-width="28" stroke-linecap="butt"></path>
-            <path d="M205 282 A105 105 0 0 1 415 282" fill="none" stroke="#ff2d46" stroke-width="14" stroke-linecap="butt"></path>
-            <line class="needle" x1="310" y1="282" x2="435" y2="72" stroke="url(#needleGrad)" stroke-width="5" stroke-linecap="square"></line>
-            <circle class="needle-dot" cx="435" cy="72" r="15" fill="#ff2d46"></circle>
+            <g class="gauge-pointer">
+              <line class="needle" x1="310" y1="282" x2="310" y2="38" stroke="#fff" stroke-width="6" stroke-dasharray="66 1000" stroke-dashoffset="-178" stroke-linecap="round"/>
+              <circle class="needle-dot" cx="310" cy="38" r="12" fill="#101522" stroke="#fff" stroke-width="6"></circle>
+            </g>
+            <g font-size="21" font-weight="650" text-anchor="middle">
+              <text x="82" y="324" fill="#67ceff">冰点</text>
+              <text x="538" y="324" fill="#ff9262">亢奋</text>
+            </g>
           </svg>
-          <div class="score-center">
-            <strong>67</strong>
-            <span>偏积极</span>
-          </div>
+          <div class="score-center"><small>收盘温度</small><strong>67</strong><span>偏热</span></div>
         </div>
-
-        <div class="gauge-labels">
-          <span>冰点</span>
-          <span>亢奋</span>
-        </div>
-
         <section class="history-trend" data-history-trend aria-label="温度指数与核心市场历史走势">
           <div class="history-trend-head">
             <div>
@@ -3310,26 +3308,27 @@
     (function drawMainTicks() {
       const svg = document.querySelector(".large-gauge svg");
       const layer = svg.querySelector(".tick-layer");
-      const cx = 310;
-      const cy = 282;
-      const inner = 224;
-      const outer = 270;
-
-      for (let index = 0; index <= 10; index += 1) {
-        const angle = Math.PI - (Math.PI * index / 10);
-        const x1 = cx + Math.cos(angle) * inner;
-        const y1 = cy - Math.sin(angle) * inner;
-        const x2 = cx + Math.cos(angle) * outer;
-        const y2 = cy - Math.sin(angle) * outer;
-        const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        tick.setAttribute("x1", x1.toFixed(2));
-        tick.setAttribute("y1", y1.toFixed(2));
-        tick.setAttribute("x2", x2.toFixed(2));
-        tick.setAttribute("y2", y2.toFixed(2));
-        tick.setAttribute("stroke", "#ffb9c4");
-        tick.setAttribute("stroke-width", "3");
-        tick.setAttribute("stroke-linecap", "square");
-        layer.appendChild(tick);
+      for (let n = 0; n <= 100; n++) {
+        const angle = Math.PI * (1 - n / 100);
+        const at = radius => [310 + radius * Math.cos(angle), 282 - radius * Math.sin(angle)];
+        const major = n % 10 === 0;
+        const [x1,y1] = at(256), [x2,y2] = at(major ? 273 : n%5===0 ? 268 : 263);
+        const tick = document.createElementNS(svg.namespaceURI, "line");
+        for (const [key,value] of Object.entries({x1,y1,x2,y2,stroke:major?"#dce2ef":"#657282","stroke-width":major?2.6:1.5})) {
+          tick.setAttribute(key,value);
+        }
+        layer.append(tick);
+        if (n % 20 === 0) {
+          const [x,y] = at(295);
+          const label = document.createElementNS(svg.namespaceURI, "text");
+          label.setAttribute("x", x);
+          label.setAttribute("y", y+6);
+          label.setAttribute("fill", "#c0c9d9");
+          label.setAttribute("font-size", "19");
+          label.setAttribute("text-anchor", "middle");
+          label.textContent=n;
+          layer.append(label);
+        }
       }
     })();
   </script>
@@ -5698,7 +5697,7 @@
   <script src="assets/workbench.js?v=10d6b35e6a"></script>
   <script src="assets/rotation-replay.js?v=43a1e82037"></script>
   <script src="data/research.js?v=b141ac83b9f8"></script>
-  <script src="assets/decision.js?v=b50fe24bde"></script>
+  <script src="assets/decision.js?v=5329b07549"></script>
   <script>
     (function setupHistoryViewer() {
       const latestData = window.MARKET_SENTIMENT_DATA;
