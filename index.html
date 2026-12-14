@@ -2813,6 +2813,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="assets/decision.css?v=56b6f670a6">
 </head>
 <body>
   <div class="app-loading-screen" role="status" aria-live="polite">
@@ -2839,6 +2840,7 @@
       <a class="desk-item desk-funds" href="capital-flow/index.html"><span class="desk-code" aria-hidden="true">02</span><div><b>资金面跟踪</b><small>ETF · 融资 · 衍生品</small></div></a>
     </nav>
     <div class="review-workbench" data-workbench></div>
+    <section id="decision" aria-label="收盘判断"></section>
     <details class="review-audit" data-review-audit></details>
 
     <div class="bar-title">A股收盘温度指数</div>
@@ -3286,6 +3288,7 @@
       </div>
     </section>
 
+    <section id="review-study" class="review-anchor" aria-label="历史验证"></section>
     <section class="observe" aria-label="次日观察">
       <h2>次日观察</h2>
       <div class="observe-box">观察重点：科技主线明日能否继续放量、电力抱团是否松动、指数修复能否继续转向个股扩散。</div>
@@ -3338,7 +3341,7 @@
         if (loadingPromise) return loadingPromise;
         loadingPromise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = `data/stock_daily_web.js?v=20261211164747`;
+          script.src = `data/stock_daily_web.js?v=20261214121213`;
           script.onload = () => resolve(window.STOCK_DAILY_REPORTS || {});
           script.onerror = () => reject(new Error("个股日报加载失败"));
           document.head.appendChild(script);
@@ -3364,7 +3367,7 @@
         if (!window.STOCK_DAILY_CONTEXTS) {
           if (!manifestPromise) manifestPromise = new Promise((resolve, reject) => {
             const script = document.createElement("script");
-            script.src = `data/stock_daily_contexts_web.js?v=20261211164747`;
+            script.src = `data/stock_daily_contexts_web.js?v=20261214121213`;
             script.onload = () => resolve(window.STOCK_DAILY_CONTEXTS || {});
             script.onerror = () => {
               script.remove();
@@ -3966,7 +3969,7 @@
         if (loadingPromise) return loadingPromise;
         loadingPromise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = `data/rotation_constituents.js?v=20261211164747`;
+          script.src = `data/rotation_constituents.js?v=20261214121213`;
           script.onload = () => resolve(window.ROTATION_CONSTITUENTS || {});
           script.onerror = () => reject(new Error("板块个股明细加载失败"));
           document.head.appendChild(script);
@@ -3982,7 +3985,7 @@
         if (loadingPromise) return loadingPromise;
         loadingPromise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = `data/rotation_datasets.js?v=20261211164747`;
+          script.src = `data/rotation_datasets.js?v=20261214121213`;
           script.onload = () => resolve(window.ROTATION_DATASETS || {});
           script.onerror = () => reject(new Error("板块轮动榜单加载失败"));
           document.head.appendChild(script);
@@ -5296,7 +5299,8 @@
         return card;
       };
       const renderBullBear = () => {
-        const current = bondEquityData.current || {};
+        const snapshot = bondEquityData.current || {};
+        const current = dateKey(snapshot) <= reviewCutoff ? snapshot : {};
         const score = finiteScore(current.percentile);
         const rounded = Number.isFinite(score) ? Math.round(clamp(score)) : NaN;
         const mood = Number.isFinite(rounded) ? bullBearMood(rounded) : "暂无数据";
@@ -5311,7 +5315,7 @@
           {
             title: "十年均值",
             badge: current.fedAverage || "--",
-            value: bondEquityData.current?.rangeText || "近十年区间",
+            value: current.rangeText || "近十年区间",
             desc: "当前溢价与长期均值比较",
             score: 50,
             tone: "neutral",
@@ -5573,9 +5577,11 @@
           }));
         });
       };
+      let reviewCutoff = dateKey(latestData);
       const render = () => {
-        const allA = allASeries();
-        const primaryRaw = seriesFor(state.metric);
+        const asOf = point => dateKey(point) <= reviewCutoff;
+        const allA = allASeries().filter(asOf);
+        const primaryRaw = seriesFor(state.metric).filter(asOf);
         const endDate = state.metric === "sentiment" ? latestDate(primaryRaw) : latestDate(primaryRaw, allA);
         const requestedStart = rangeStart(state.range, endDate);
         const sentimentStart = state.metric === "sentiment" ? firstValidDate(primaryRaw) : null;
@@ -5677,11 +5683,22 @@
         });
       });
       setTrendView("history");
+      window.reviewTrend = day => {
+        reviewCutoff = day;
+        state.selectedDate = null;
+        render();
+        if (state.view === "bullbear") renderBullBear();
+        else if (subEl) subEl.textContent = "虚线为同花顺全A参照 · 截至 " + day;
+      };
       render();
     })();
 
   </script>
-  <script src="assets/workbench.js?v=f515863ef4"></script>
+  <link rel="alternate" id="archive-src" href="data/replay.js?v=af29f89411f5" type="application/javascript">
+  <script src="assets/workbench.js?v=10d6b35e6a"></script>
+  <script src="assets/rotation-replay.js?v=43a1e82037"></script>
+  <script src="data/research.js?v=b141ac83b9f8"></script>
+  <script src="assets/decision.js?v=b50fe24bde"></script>
   <script>
     (function setupHistoryViewer() {
       const latestData = window.MARKET_SENTIMENT_DATA;
@@ -6284,7 +6301,8 @@
       }
 
       window.renderMarketSentiment = renderDashboard;
-      if (latestData) renderDashboard(latestData);
+      const wanted = new URLSearchParams(location.search).get("date")?.replaceAll("-", ".");
+      if (latestData) renderDashboard(getHistoryItems().find(row => row.tradeDate === wanted) || latestData);
 
       document.querySelector("[data-history-open]")?.addEventListener("click", openHistory);
       document.querySelector("[data-history-close]")?.addEventListener("click", closeHistory);

@@ -5,6 +5,7 @@ if(!D||!window.echarts){root.textContent='资金数据或图表组件未加载�
 const tabs={overview:'资金总览',boards:'ETF 盘后分析',etf:'宽基申赎',cross:'资金与盘面',minute:'ETF盘中分时',margin:'融资看盘',rates:'资金价格',basis:'期指基差',band:'指数波动带',risk:'雪球',week:'周度视角'};
 const navSections=[['总览与复盘',['overview','cross','week','rescue']],['ETF 资金',['minute','boards','etf','etfCost','indexReview','activeETF']],['杠杆资金',['margin','stockMargin','marginHistory']],['市场交易',['mainFlow','concentration','rates']],['期货、期权与风险',['seats','basis','options','vix','band','risk']],['机构持仓与基金',['ownership','publicFunds','privateFunds']],['股东与股份供给',['pledge','unlocks','capitalActions']]];
 tabs.indexReview='指数调样';
+tabs.terminal='行业与个股';navSections[0][1].splice(1,0,'terminal');
 const icons={indexReview:'calendar-days',boards:'layout-dashboard',etf:'layers',minute:'activity',cross:'chart-column-increasing',margin:'landmark',rates:'coins',week:'calendar-days',basis:'chart-line',band:'chart-candlestick',risk:'gauge'};
 const icon=k=>'<span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-'+(icons[k]||'layout-dashboard')+'"></use></svg></span>';
 const colors=['#227d72','#657fc3','#d77e4b','#996dad','#439cae','#b79949'],red='#c4524f',green='#28866e';
@@ -12,6 +13,31 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ok=x=>typeof x==='number'&&Number.isFinite(x),fmt=(v,k=2)=>ok(v)?v.toLocaleString('zh-CN',{minimumFractionDigits:k===0?0:2,maximumFractionDigits:k===0?0:2}):'暂无',sg=(v,k=2)=>ok(v)?(v>=(k===0?.5:.005)?'+':'')+fmt(Math.abs(v)<(k===0?.5:.005)?0:v,k):'暂无';
 const sum=a=>a.reduce((s,x)=>s+x,0),last=a=>a[a.length-1],keys=Object.keys,sorted=o=>keys(o).sort(),ls=a=>a.map(v=>typeof v==='string'?[v,v]:v);
 const state={},charts=[],refs={};let serial=0,tab='';
+const dayKeys=new Set(['od','ed','derDay','fd','sd','bd','td','cd','rd','studyDay']);
+function selectedDate(){
+ const v=new URLSearchParams(location.search).get('date');
+ return /^\d{4}-\d\d-\d\d$/.test(v)?v:null;
+}
+function pinDate(day){
+ const u=new URL(location.href);
+ if(day)u.searchParams.set('date',day);else u.searchParams.delete('date');
+ history.replaceState(null,'',u);
+ for(const k of dayKeys)delete state[k];
+}
+function dateStatus(){
+ const day=selectedDate(),control=[...root.querySelectorAll('select[data-key]')].find(s=>dayKeys.has(s.dataset.key));
+ const actual=control?.value;
+ const back=local?(window.LOCAL_REVIEW_URL||'https://telltellfish.github.io/'):location.protocol==='file:'&&/\/public\//.test(location.pathname)?'https://telltellfish.github.io/':'../index.html';
+ $('#close-link').href=$('#home').href=back+(day?'?date='+day:'');
+ $('#stamp').textContent=actual?'观察日 '+actual:'行情截至 '+D.asof;
+ if(!day)return;
+ if(actual===day||(!actual&&day===D.asof))return;
+ const warn=document.createElement('div');
+ warn.className='date-note';
+ warn.textContent=actual?day+' 无同日记录，当前显示 '+actual+'。':day+' 为复盘基准日，本专题独立更新，以各项标注日期为准。';
+ const reset=document.createElement('button');reset.textContent='返回最新';reset.onclick=()=>{pinDate(null);render()};
+ warn.append(' ',reset);root.prepend(warn);
+}
 Object.assign(tabs,{seats:'期指持仓',options:'指数期权'});
 tabs.vix='波动率指数 · VIX';icons.vix='activity';
 Object.assign(icons,{seats:'chart-column-increasing',options:'layers'});
@@ -23,7 +49,13 @@ tabs.activeETF='主动 ETF';icons.activeETF='layers';
 tabs.publicFunds='公募基金';icons.publicFunds='layers';
 icons['arrow-right']='arrow-right';
 const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>';
-function choose(k,def,options){let v=state[k]??def;if(!ls(options).some(x=>String(x[0])===String(v)))v=def;state[k]=String(v);return String(v)}
+function choose(k,def,options){
+ const dates=dayKeys.has(k)&&selectedDate();
+ const list=ls(options).map(o=>String(o[0]));
+ let v=dates||state[k]||def;
+ if(!list.includes(String(v)))v=dates?list.filter(d=>d<=dates).sort().at(-1)??def:def;
+ return state[k]=String(v);
+}
 function select(k,title,opts,def){const v=choose(k,def,opts);return '<label>'+esc(title)+'<select data-key="'+esc(k)+'" aria-label="'+esc(title)+'">'+ls(opts).map(([a,b])=>'<option value="'+esc(a)+'" '+(String(a)===v?'selected':'')+'>'+esc(b)+'</option>').join('')+'</select></label>'}
 function head(title,sub,ctrl=''){root.insertAdjacentHTML('beforeend','<div class="sectionhead"><div><h2>'+esc(title)+'</h2><p class="sub">'+esc(sub)+'</p></div><div class="ctrl">'+ctrl+'</div></div>')}
 function chapter(n,title,meta='',ctrl=''){
@@ -74,7 +106,7 @@ function kpis(day){
  const seats=d=>{const rr=Object.values(D.derivatives[d]?.f||{}).map(r=>r[3]).filter(Boolean);return rr.length?sum(rr.map(r=>r[2]-r[3])):null};
  const fields={margin:['沪深京融资净买入','亿元',d=>fin.get(d)],etf:['宽基 ETF 净申赎','亿元',d=>etfs.get(d)],mainFlow:['逐股主力净流向','亿元',d=>D.mainFlow[d]?.net],seats:['上榜多空增减差','手',seats],options:['中证1000 · 30天隐波','%',d=>D.derivatives[d]?.research?.MO?.iv30]};
  $('#kpis').innerHTML=overviewOrder.map(([key])=>{const [title,unit,get]=fields[key],v=get(day),a=ds.map(get),signed=key!=='options';
-   return '<a class="kpi" '+(ok(v)?'href="#'+key+'"':'aria-disabled="true"')+' data-topic="'+key+'"><header>'+esc(title)+'</header><div class="value"><div><strong class="'+(ok(v)&&signed?(v<0?'down':'up'):'neutral')+'">'+(ok(v)?(signed?sg(v,key==='seats'?0:2):fmt(v)):'暂无')+'</strong><em>'+unit+'</em></div>'+(a.length>1&&a.every(ok)?spark(a,signed?(v<0?green:red):colors[1]):'')+'</div><small>'+day+' · '+(key==='options'?'年化':key==='seats'?'完整双榜':'收盘口径')+'</small></a>'
+   return '<a class="kpi" '+(ok(v)?'href="#'+key+'"':'aria-disabled="true"')+' data-topic="'+key+'"><header>'+esc(title)+'</header><div class="value"><div><strong class="'+(ok(v)&&signed?(v<0?'down':'up'):'neutral')+'">'+(ok(v)?(signed?sg(v,key==='seats'?0:2):fmt(v)):'暂无')+'</strong><em>'+unit+'</em></div>'+(a.length>1&&a.every(ok)?spark(a,signed?(v<0?green:red):colors[1]):'')+'</div><small>'+day+' · '+(key==='options'?'年化':key==='seats'?window.Research.coverage(D,day):'收盘口径')+'</small></a>'
  }).join('');$('#kpis').querySelectorAll('a').forEach(a=>a.onclick=()=>{Object.assign(state,{ed:day,derDay:day,fd:day,sd:day,fw:'1',fg:'全部行业'})})
 }
 const overviewOrder=[['margin','融资'],['etf','宽基 ETF'],['mainFlow','主力资金'],['seats','股指期货'],['options','指数期权']];
@@ -140,7 +172,23 @@ function overview(){
  const main=intro.firstChild,p=document.createElement('p');p.textContent=mf&&ok(mg)&&mf.net*mg<0?'融资净额与主力订单流方向相反，不能据此判断资金全面回流。':'申赎、融资和主力订单流各有口径，不合计为市场净流入。';main.append(p);
  const cov=document.createElement('p');cov.className='note';cov.textContent=[coverage('融资',ok(mg),[...fin].filter(x=>ok(x[1])).map(x=>x[0])),coverage('ETF 申赎',!!row,[...etfs.keys()]),coverage('主力订单流',ok(mf?.net),keys(D.mainFlow).filter(t=>ok(D.mainFlow[t].net)))].join('　|　');main.append(cov);
  const cross=document.createElement('a');cross.href='#cross';cross.textContent='同日盘面与温度 →';cross.onclick=()=>{state.cd=d};main.append(cross);root.append(intro);
- absorptionLead(d);
+ const lead=window.Research.headline(D,d);
+ if(lead)main.append(lead);
+ root.append($('#kpis'));
+ const study=window.Research.analysis(D,R.calendar,d);
+ if(study){
+   root.append(window.Research.matrix(study));
+   const vintage=window.FLOW_VINTAGE?.[d];
+   if(vintage?.ready){
+     const receipt=document.createElement('div');receipt.className='time-note';
+     receipt.textContent='三项均有上线记录：'+vintage.ready+(vintage.ready>d+' 15:00'?' · 披露后回看':'');
+     main.append(receipt);
+   }
+   const watch=document.createElement('p');
+   watch.className='next-check';
+   watch.textContent=ok(net)&&ok(mg)&&net*mg<0?'下一日验证：宽基申赎与融资能否同向，主力净额是否同步转强。':'下一日验证：关注融资和宽基申赎能否延续，以及净流入个股是否过半。';
+   main.append(watch);
+ }
  const conclusions={...desk.overview(d),margin:ok(mg)?'沪深京融资净买入 '+sg(mg)+' 亿元'+(ok(pm)?'，上日 '+sg(pm)+' 亿元。':'。'):'当日融资未通过本站核验，不代入上一日数值。',
    etf:row?'十类宽基合计净申赎 '+sg(net)+' 亿元，'+pos+' / '+dirs.length+' 类净申购。':'当日固定篮子申赎未齐。',
    mainFlow:mf?'逐股净额 '+sg(mf.net)+' 亿元，'+mf.positive+' / '+mf.n+' 只净流入。最高行业：'+Object.entries(mf.groups).sort((a,b)=>b[1][0]-a[1][0])[0][0]+'。':'尚无同日逐股核验结果。'};
@@ -158,6 +206,9 @@ function overview(){
    const jump=document.createElement('button');jump.type='button';jump.textContent=no+' '+name;jump.title='查看'+name+'图表';jump.onclick=()=>{title.focus({preventScroll:true});title.scrollIntoView({block:'start'})};
    const dt=document.createElement('dt'),dd=document.createElement('dd');dt.append(jump);dd.textContent=conclusions[key];container.append(dt,dd);summary.append(container);
    root.append(title);evidence[key]();
+   if(key==='etf')absorptionLead(d);
+   if(key==='mainFlow'&&study)root.append(window.Research.migration(study));
+   if(key==='options')root.append(window.Research.historyPanel(d));
    const available={margin:ok(mg),etf:!!row,mainFlow:!!mf,seats:!!D.derivatives[d],options:!!D.derivatives[d]};
    if(available[key]){const a=document.createElement('a');a.className='evidence-more';a.href='#'+key;a.textContent=name+'明细 →';a.onclick=()=>{Object.assign(state,{ed:d,derDay:d,fd:d,sd:d,fw:'1',fg:'全部行业'})};root.append(a)}
  }
@@ -921,6 +972,12 @@ function activeETF(){
  }
 }
 views.activeETF=activeETF;
+views.terminal=()=>{
+ const days=sorted(D.mainFlow).reverse();
+ if(!days.length){head('行业与个股','尚无逐股数据');return}
+ head('行业与个股','逐股交易按所选日，持仓与公告按各自的披露截止日。',select('studyDay','观察日',days,days[0]));
+ window.Research.terminal({root,D,R,day:state.studyDay,local,loadFunds:()=>pfScript(pfIndexURL)});
+};
 const pfQuarter=d=>d.slice(0,4)+'Q'+Math.ceil(+d.slice(5,7)/3);
 const pfAxis=dates=>{
  const x=dateAxis(dates.map(pfQuarter));
@@ -1443,7 +1500,7 @@ views.marginStructure=views.margin=()=>{const mode=location.hash==='#margin/inde
 const etfParts=['daily','signals','minute','theme','fundMargin'];
 views.boards=()=>mountBoard(etfParts,boardId());
 function boardId(){const id=location.hash.split('/')[1];return etfParts.includes(id)?id:etfParts[0]}
-function render(){disposeMinuteRelay?.();disposeMinuteRelay=null;root.__boards?.destroy();charts.splice(0).forEach(c=>c.dispose());const redirect={'#riskHistory':'#risk/history','#boards/pledge':'#pledge','#boards/private':'#privateFunds','#boards/margin':'#marginStructure'};if(redirect[location.hash])history.replaceState(null,'',redirect[location.hash]);const hash=location.hash.slice(1).split('/')[0];tab=Object.hasOwn(tabs,hash)?hash:'overview';root.replaceChildren();$('#tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===(tab==='marginStructure'?'margin':tab))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('#kpis').hidden=tab!=='overview';views[tab]();if(tab==='overview'&&state.od)kpis(state.od)}
+function render(){disposeMinuteRelay?.();disposeMinuteRelay=null;root.__boards?.destroy();charts.splice(0).forEach(c=>c.dispose());const redirect={'#riskHistory':'#risk/history','#boards/pledge':'#pledge','#boards/private':'#privateFunds','#boards/margin':'#marginStructure'};if(redirect[location.hash])history.replaceState(null,'',redirect[location.hash]);const hash=location.hash.slice(1).split('/')[0];tab=Object.hasOwn(tabs,hash)?hash:'overview';$('.workspace').before($('#kpis'));root.replaceChildren();$('#tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===(tab==='marginStructure'?'margin':tab))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('#kpis').hidden=tab!=='overview';views[tab]();if(tab==='overview'&&state.od)kpis(state.od);dateStatus()}
 if(local)$('#close-link').href=$('#home').href='https://telltellfish.github.io/';
 const coverage=[
  ['公募基金',sorted(D.publicFundMarket||{})[0]||'未覆盖',last(sorted(D.publicFundMarket||{}))||'未覆盖','iFinD 主动权益四类基金全市场筛选。按管理人和基金合同名称合并份额，回溯可查询的季度重仓，不保证覆盖历史清盘和转型产品。原文来自同花顺公开公告目录，按基金代码及报告期匹配，未逐份审阅。'],
@@ -1470,6 +1527,7 @@ $('#tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)openTab
  const key=e.target.dataset.key;if(!key)return;
  if(key==='pfQuarter'&&e.target.closest('.reading-chapter'))state.pfJump=true;
  const restore=e.target.closest('.reading-chapter'),top=e.target.getBoundingClientRect().top;
+ if(dayKeys.has(key))pinDate(e.target.value);
  state[key]=e.target.value;render();
  if(restore){const next=root.querySelector('[data-key="'+CSS.escape(key)+'"]');if(next){next.focus({preventScroll:true});window.scrollBy(0,next.getBoundingClientRect().top-top)}}
 };

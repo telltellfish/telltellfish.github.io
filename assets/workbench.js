@@ -63,6 +63,21 @@
     trendSubtitle.append(doc.createTextNode(` · 走势截至 ${root.MARKET_SENTIMENT_DATA.tradeDate}`));
   }
   let currentData, currentPool = [], sortKey = "rank", sortDirection = 1;
+  let archiveLoading = false;
+  function requestArchive() {
+    if (root.FUPAN_ARCHIVE || archiveLoading) return;
+    archiveLoading = true;
+    const script = make("script");
+    script.src = doc.getElementById("archive-src").href;
+    script.onload = () => {
+      if (currentData && toolbar.dataset.mode === "history" && root.FUPAN_ARCHIVE) root.renderMarketSentiment(currentData);
+    };
+    script.onerror = () => {
+      archiveLoading = false;
+      if (toolbar.dataset.mode === "history") dateStatus.textContent = "历史榜单未加载 · 仅展示存档";
+    };
+    doc.head.append(script);
+  }
   const calendar = make("div", "review-calendar");
   const label = make("label", "review-date-label", "复盘日期");
   const dateSelect = make("select", "review-date-select");
@@ -78,15 +93,17 @@
   const nav = make("nav", "review-nav"); nav.setAttribute("aria-label", "复盘栏目");
   toolbar.append(calendar, nav);
   const entries = [
+    ["decision", "收盘判断", "#decision", "blue"],
     ["temperature", "温度与行情", ".overview", "rose"], ["factors", "多空因子", ".factor-grid", "amber"],
     ["themes", "主线板块", ".blocks", "violet"], ["structure", "盘面结构", ".market-structure", "teal"],
     ["leaders", "成交前排", "[data-leaders-section]", "blue"], ["rotation", "板块轮动", ".rotation", "teal"],
-    ["daily", "个股日报", ".stock-daily", "violet"], ["observe", "次日观察", ".observe", "amber"],
+    ["daily", "个股日报", ".stock-daily", "violet"], ["study", "历史验证", "#review-study", "blue"], ["observe", "次日观察", ".observe", "amber"],
   ].map(([id, title, selector, tone]) => {
     const section = doc.querySelector(selector);
     const target = section?.previousElementSibling?.classList.contains("bar-title") ? section.previousElementSibling : section;
     if (!section || !target) return null;
-    target.id = `review-${id}`; target.classList.add("review-anchor");
+    if (!target.id || id!=="decision") target.id = `review-${id}`;
+    target.classList.add("review-anchor");
     const link = make("a", "review-nav-link", title); link.href = `#${target.id}`; link.dataset.accent = tone;
     link.addEventListener("click", () => { target.tabIndex = -1; target.focus({ preventScroll: true }); });
     nav.append(link); return { section, target, link };
@@ -170,7 +187,14 @@
       [item.rank, item.code, item.name, finite(item.pct) ? `${item.pct > 0 ? "+" : ""}${item.pct.toFixed(2)}%` : "—", item.amount || (finite(item.amountValue) ? `${(item.amountValue / 1e8).toFixed(2)}亿` : "—"), item.industry || "—"].forEach((text, index) => {
         const cell = make("td", "", text);
         if (index === 3) cell.className = finite(item.pct) ? item.pct > 0 ? "leader-up" : item.pct < 0 ? "leader-down" : "" : "";
-        if (index === 2) cell.className = "leader-name";
+        if (index === 2) {
+          cell.className = "leader-name";
+          const link = make("a","",text);
+          link.href = "capital-flow/index.html?date=" + dateSelect.value.replaceAll(".","-") +
+            "&stock=" + encodeURIComponent(item.code.split(".")[0]) + "#terminal";
+          link.title = "查看该股的资金与持仓";
+          cell.replaceChildren(link);
+        }
         tr.append(cell);
       }); body.append(tr);
     });
@@ -200,15 +224,37 @@
     dateSelect.value = key; prev.disabled = dateSelect.selectedIndex <= 0;
     next.disabled = dateSelect.selectedIndex < 0 || dateSelect.selectedIndex === items.length - 1;
     const isLatest = key === dateKey(root.MARKET_SENTIMENT_DATA?.tradeDate);
+    if (!isLatest) requestArchive();
     toolbar.dataset.mode = isLatest ? "latest" : "history";
     dateStatus.textContent = isLatest ? "最新已缓存收盘" : "正在查看历史"; latestButton.hidden = isLatest;
-    currentPool = leaders(data); search.value = ""; sortKey = "rank"; sortDirection = 1;
+    const url = new URL(location.href);
+    const iso = key.replaceAll(".", "-");
+    const invalid = url.searchParams.get("date");
+    if (invalid && !items.some(item => dateKey(item.tradeDate) === dateKey(invalid))) {
+      dateStatus.textContent = "所选日无收盘记录 · 当前 " + iso;
+    }
+    if (!isLatest || invalid) {
+      url.searchParams.set("date", iso);
+      root.history.replaceState(null, "", url);
+    }
+    const funds = doc.querySelector(".desk-funds");
+    if (funds) funds.href = "capital-flow/index.html?date=" + iso;
+    root.reviewTrend?.(key);
+    const archive = root.FUPAN_ARCHIVE?.leaders;
+    const full = archive?.[iso] || archive?.[key];
+    currentPool = leaders(full ? {turnoverLeaders:full} : data);
+    search.value = ""; sortKey = "rank"; sortDirection = 1;
     industry.replaceChildren(make("option", "", "全部行业")); industry.firstChild.value = "";
     [...new Set(currentPool.map(topIndustry))].sort((a, b) => a.localeCompare(b, "zh-CN")).forEach(name => {
       const option = make("option", "", name); option.value = name; industry.append(option);
     });
     const up = currentPool.filter(item => finite(item.pct) && item.pct > 0).length, down = currentPool.filter(item => finite(item.pct) && item.pct < 0).length;
-    poolSummary.textContent = currentPool.length ? `${data.tradeDate} · 全市场成交排名前200，已缓存 ${currentPool.length} 只 · 上涨 ${up} / 下跌 ${down}` : `${data.tradeDate} · 暂无该日名单`;
+    const complete = currentPool.length === 200 && currentPool.every((x,i)=>x.rank===i+1);
+    const scope = complete ? "全市场成交前200 · "+(full?.[0]?.source==="同日全市场成交重建"?"同日全市场成交重建":"已缓存 200 只") : "历史节选 " + currentPool.length + " / 200 只 · 仅统计留存样本";
+    poolSummary.textContent = currentPool.length ? `${data.tradeDate} · ${scope} · 上涨 ${up} / 下跌 ${down}` : `${data.tradeDate} · 暂无该日名单`;
+    const title = doc.querySelector("[data-leaders-section] h2");
+    if (title) title.textContent = complete ? "全市场成交前排" : "成交前排 · 历史留存";
+    doc.dispatchEvent(new CustomEvent("review:day", {detail:{data,key,items}}));
     renderPool(); renderAudit(data); entries.forEach(item => { item.link.hidden = item.section.hidden; }); updateActiveSection();
   };
   root.addEventListener("stock-daily-ready", () => { if (currentData) renderAudit(currentData); });

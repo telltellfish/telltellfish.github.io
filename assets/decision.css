@@ -1,0 +1,88 @@
+body { background:#f4f7fa; color:#172840;letter-spacing:0 }
+.page{max-width:1440px;padding:0 26px 40px;margin:auto;font-variant-numeric:tabular-nums}
+.page .topbar{display:flex;align-items:center;gap:10px;padding:14px 0;margin:0}
+.page .topbar h1{font-size:26px;letter-spacing:0}
+.page .subtitle,.page .desk-code,.desk-item small{display:none}
+.page .top-actions{display:flex;align-items:center;gap:14px;flex-direction:row;margin-left:auto}
+.page .badge{background:none;color:#51637b;font-size:13px;padding:0}
+.topbar .history-button{height:32px;box-shadow:none;padding:4px 12px;border-radius:5px}
+.page .desk-switch{display:flex;background:white;gap:24px;border-bottom:1px solid #dae3ed;padding:0 18px;margin:0}
+.page .desk-switch .desk-item{display:block;background:none;color:#415676;min-height:0;padding:12px 6px;border-radius:0;border:0;box-shadow:none}
+.page .desk-switch .desk-item b{font-size:16px}
+.page .desk-switch .desk-close{border-bottom:3px solid #2854c8;color:#2854c8}
+.page .desk-switch .desk-funds:after{display:none}
+.page .review-workbench{background:#fff;margin:0 0 14px;padding:6px 14px}
+.page .review-nav{margin:0}
+.page .review-nav-link[aria-current]{color:#244fc1;border-color:#244fc1}
+#decision{display:grid;gap:12px;line-height:1.6}
+.verdict{display:grid;grid-template-columns:1.7fr 1fr;align-items:center;padding:18px 22px;background:#edf3ff;border:1px solid #cedbf4;border-left:4px solid #2854c8;border-radius:7px;gap:22px}
+.verdict aside{border-left:1px solid #c4d4ec;padding-left:22px}
+.verdict small{font-size:13px;color:#2449b0;font-weight:700}
+.verdict h2{font-size:24px;line-height:1.45;margin:5px 0;text-wrap:balance}
+.verdict p{font-size:14px;color:#41536b;margin:4px 0 0;line-height:1.7}
+.review-numbers,.checkline{display:flex;align-items:center;background:white;padding:15px 0;border:1px solid #dfe6ef;border-radius:7px}
+.review-numbers>div{display:grid;padding:0 20px;flex:1;border-right:1px solid #e2e8f0}
+.review-numbers>div:last-child{border:0}
+.review-numbers b{font-size:25px}
+.leader-name a{color:#244caf;text-decoration:none}.leader-name a:hover{text-decoration:underline}
+@media(min-width:1180px){
+ .page .review-workbench{display:flex;align-items:center;gap:22px;justify-content:space-between}
+ .page .review-calendar{min-height:40px;flex-wrap:nowrap;flex-shrink:0}
+ .page .review-nav{overflow-x:auto}.page .review-date-status{max-width:116px}
+ .page .review-workbench .review-nav-link{white-space:nowrap}
+}
+.review-numbers .rise{color:#c52d42}.review-numbers .fall{color:#007968}
+.page .rise{color:#bf3444}.page .fall{color:#047460}
+.drivers{display:flex;flex-wrap:wrap;color:#445c74;gap:6px 20px;font-size:13px;align-items:center}
+.drivers a,#review-study a{color:#234dc1}
+.drivers small{font-size:12px;color:#5e7183}
+#review-study{padding:20px;margin:18px 0;border:1px solid #dfe6ef;border-radius:7px;background:#fff;line-height:1.65;font-size:14px}
+#review-study h2{font-size:19px;margin:0;display:flex;justify-content:space-between}
+#review-study h3{font-size:16px;color:#244586;margin:18px 0 4px}
+#review-study p{margin:4px 0;color:#455a71}
+#review-study small{font-size:12px;color:#576a81;font-weight:400}
+.summary-strip{display:flex;gap:8px;background:#eef4ff;padding:12px;margin:12px 0}
+.summary-strip>div{display:grid;flex:1;padding:0 8px}
+.summary-strip b{font-size:16px}
+.study-table{overflow:auto;margin:8px 0}
+.study-table table{width:100%;font-size:14px;border-collapse:collapse;white-space:nowrap}
+.study-table :is(th,td){padding:8px;text-align:right;border-bottom:1px solid #e7edf3}
+.study-table thead{background:#f3f6fb}
+.study-table th:first-child{text-align:left}
+@media(max-width:700px){
+ #review-study{padding:12px}.summary-strip{display:grid}
+ .summary-strip>div{padding:0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+ .summary-strip b{font-size:14px}.study-table table{font-size:12px}
+ .drivers{gap:4px 12px}.study-table th:first-child{position:sticky;left:0;background:#fff}
+}
+.page .topbar h1{display:flex;align-items:center;gap:8px}
+.page .topbar h1:before{content:"";width:29px;height:29px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='32' height='32' rx='7' fill='%23df415a'/%3E%3Cpath d='M3 18h6l4-10 6 16 4-12 2 6h4' stroke='white' stroke-width='2.4' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E")}
+.review-numbers span,.review-numbers small,.checkline small{font-size:13px;color:#566a82}
+.checkline{padding:10px 18px;gap:12px;flex-wrap:wrap;font-size:14px}
+.checkline strong{color:#2146ad}
+.checkline small{margin-left:auto}
+.page .review-audit{margin:12px 0;padding:4px 12px}
+.page .bar-title{font-size:17px;border-left:4px solid #345cca;padding:9px 12px;background:#e9eff7;margin:18px 0 8px;line-height:1.4}
+.page .overview{background:white;align-items:start;grid-template-columns:1.3fr 1fr;gap:22px;padding:16px;border:1px solid #dfe6ef;border-radius:7px}
+.overview .large-gauge,.overview .gauge-labels,.overview .section-title,.overview .section-subtitle,.status-panel .status-head,.status-panel .status-value,.status-panel .date-row{display:none}
+.page .gauge-panel,.page .status-panel,.gauge-panel .history-trend{padding:0;margin:0;min-width:0}
+.page .history-trend-title,.page .market-card h3,.page .blocks h2,.page .factor-grid h2{font-size:18px}
+.page .blocks>h2{display:none}
+.page .mini-gauges{gap:6px;margin:0}
+.page .mini-gauge{min-width:0}
+.page .mini-gauge svg{max-height:75px}
+.page .mini-gauge .mini-label{font-size:14px}
+.page .factor-grid,.page .blocks,.page .market-structure,.page .rotation,.page .stock-daily,.page .observe{background:#fff;padding:16px}
+@media(max-width:960px){.page .overview{grid-template-columns:1fr}.page{padding:0 14px 30px}.review-numbers>div{padding:0 11px}}
+@media(max-width:700px){
+ .page{padding:0 10px 24px}.page .topbar{padding:9px 0;flex-direction:row}.page .topbar h1{font-size:21px}.page .badge{display:none}
+ .page .desk-switch{justify-content:space-around;gap:12px}.page .desk-switch .desk-item{padding:8px}
+ .page .review-workbench{padding:5px 8px;margin-bottom:9px}.page .review-calendar{margin:0;gap:5px}
+ .verdict{display:block;padding:12px 14px}.verdict aside{border:0;padding:7px 0 0;margin-top:8px;border-top:1px solid #c6d5ef}
+ .verdict aside p{display:inline;margin-left:6px}.verdict h2{font-size:20px}
+ .review-numbers{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0}.review-numbers>div{padding:10px 8px}
+ .review-numbers>div:nth-child(-n+2){border-bottom:1px solid #dfe6ef}.review-numbers>div:nth-child(even){border-right:0}
+ .review-numbers b{font-size:20px}.review-numbers span{font-size:12px}
+ .checkline{display:grid;gap:3px;padding:10px 12px}.checkline small{margin:0}
+ .page .overview,.page .factor-grid,.page .blocks,.page .market-structure,.page .rotation,.page .stock-daily,.page .observe{padding:10px}
+}
