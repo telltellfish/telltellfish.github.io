@@ -3419,7 +3419,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         if (loadingPromise) return loadingPromise;
         loadingPromise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = `data/stock_daily_web.js?v=20261214121213`;
+          script.src = `data/stock_daily_web.js?v=20261214171629`;
           script.onload = () => resolve(window.STOCK_DAILY_REPORTS || {});
           script.onerror = () => reject(new Error("个股日报加载失败"));
           document.head.appendChild(script);
@@ -3445,7 +3445,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         if (!window.STOCK_DAILY_CONTEXTS) {
           if (!manifestPromise) manifestPromise = new Promise((resolve, reject) => {
             const script = document.createElement("script");
-            script.src = `data/stock_daily_contexts_web.js?v=20261214121213`;
+            script.src = `data/stock_daily_contexts_web.js?v=20261214171629`;
             script.onload = () => resolve(window.STOCK_DAILY_CONTEXTS || {});
             script.onerror = () => {
               script.remove();
@@ -4037,8 +4037,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
       };
     })();
   </script>
-  <script src="data/trend.js?v=20261211"></script>
-  <script src="data/latest_web.js?v=20261211-20493460d2" onerror="document.querySelector('[data-loading-text]').textContent='最新数据加载失败，请刷新后重试。'"></script>
+  <script src="data/trend.js?v=20261214"></script>
+  <script src="data/latest_web.js?v=20261214-8bbe2b4b46" onerror="document.querySelector('[data-loading-text]').textContent='最新数据加载失败，请刷新后重试。'"></script>
   <script>
     window.ensureRotationConstituents = (() => {
       let loadingPromise = null;
@@ -4047,7 +4047,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         if (loadingPromise) return loadingPromise;
         loadingPromise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = `data/rotation_constituents.js?v=20261214121213`;
+          script.src = `data/rotation_constituents.js?v=20261214171629`;
           script.onload = () => resolve(window.ROTATION_CONSTITUENTS || {});
           script.onerror = () => reject(new Error("板块个股明细加载失败"));
           document.head.appendChild(script);
@@ -4063,7 +4063,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         if (loadingPromise) return loadingPromise;
         loadingPromise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = `data/rotation_datasets.js?v=20261214121213`;
+          script.src = `data/rotation_datasets.js?v=20261214171629`;
           script.onload = () => resolve(window.ROTATION_DATASETS || {});
           script.onerror = () => reject(new Error("板块轮动榜单加载失败"));
           document.head.appendChild(script);
@@ -5012,8 +5012,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
       if (loadingScreen) loadingScreen.hidden = true;
     })();
   </script>
-  <script src="data/history.js?v=20261211-87b0ef3ed7"></script>
-  <script src="data/bond_equity_value.js?v=20261211"></script>
+  <script src="data/history.js?v=20261214-52c7a3e637"></script>
+  <script src="data/bond_equity_value.js?v=20261214"></script>
   <script>
     (function setupHistoryTrendPanel() {
       const latestData = window.MARKET_SENTIMENT_DATA || {};
@@ -5772,10 +5772,10 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
     })();
 
   </script>
-  <link rel="alternate" id="archive-src" href="data/replay.js?v=af29f89411f5" type="application/javascript">
+  <link rel="alternate" id="archive-src" href="data/replay.js?v=832104f1d3ed" type="application/javascript">
   <script src="assets/workbench.js?v=8698fd6142"></script>
   <script src="assets/rotation-replay.js?v=43a1e82037"></script>
-  <script src="data/research.js?v=b141ac83b9f8"></script>
+  <script src="data/research.js?v=a5068b831530"></script>
   <script src="assets/decision.js?v=e07c92a022"></script>
   <script>
     (function setupHistoryViewer() {
