@@ -80,7 +80,7 @@
   document.addEventListener('review:day', ({detail:{key,data}})=>{
     const r=rows[key];
     const audit=document.querySelector('[data-review-audit] summary');
-    audit?.querySelector('small')?.remove();
+    audit?.querySelectorAll('small').forEach(x=>x.remove());
     if(!r){
       host.replaceChildren(dial);
       document.getElementById('review-study').replaceChildren();
@@ -123,10 +123,32 @@
       <div><a href="#review-observe">次日验证</a><p>${watch}</p></div>
     </div>`;
     installDial(r.score,prev.score);
+    // The summary follows the same order as the market and structure sections.
+    const anchors=['temperature','temperature','temperature','structure'];
+    host.querySelectorAll('.review-numbers>div').forEach((item,i)=>{
+      const link=document.createElement('a');
+      const id=anchors[i]==='structure' && !data.marketStructure?'temperature':anchors[i];
+      link.href='#review-'+id;
+      link.title=id==='structure'?'查看涨停接力':'查看行情与历史走势';
+      link.append(...item.childNodes);item.append(link);
+    });
     if(audit&&leverage?.dateUsed) audit.insertAdjacentHTML('beforeend',`<small>融资因子 ${safe(leverage.dateUsed)}</small>`);
     if(r.drivers?.length){
-      const drivers=r.drivers.map(([name,score])=>`<span>${safe(name)} <b class="${score>0?'rise':score<0?'fall':''}">${sign(score,'')}</b></span>`);
-      host.insertAdjacentHTML('beforeend',`<div class="drivers"><strong>原始分变化</strong>${drivers.join('')}<a href="#review-study">历史验证 →</a><small>按原权重拆分，未计分值映射和盘面修正。</small></div>`);
+      const max=Math.max(...r.drivers.map(([,v])=>Math.abs(v)),1);
+      const target={'指数表现':'temperature','主线结构':'themes','恐贪风险':'audit',
+        '盘面宽度':'temperature','流动性':'leaders'};
+      const drivers=r.drivers.map(([name,value])=>{
+        const anchor=target[name]||'factors';
+        const width=50*Math.abs(value)/max;
+        return `<a href="#review-${anchor}" class="source-driver"><span>${safe(name)}</span>
+          <b class="${shade(value)}">${sign(value,'')}</b>
+          <span class="delta-rail"><i class="${shade(value)}" style="width:${width}%"></i></span></a>`;
+      });
+      host.insertAdjacentHTML('beforeend',`<section class="drivers"><div><strong>温度变化拆解</strong><small>原始分贡献 · 分</small></div>${drivers.join('')}</section>`);
+      const auditPanel=document.querySelector('[data-review-audit]');
+      auditPanel.id='review-audit';
+      host.querySelector('a[href="#review-audit"]')?.addEventListener('click',()=>{auditPanel.open=true});
+      host.querySelector('.drivers').insertAdjacentHTML('beforeend','<small class="weight-hint">各项为加权原始分变化，未计入映射与盘面修正，合计不等于温度变化。</small>');
     }
   });
 })();

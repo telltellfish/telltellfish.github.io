@@ -1,0 +1,108 @@
+/* Shared display scale for the close and capital desks. */
+:root{
+ --ink:#16263e;--sub:#53647b;--muted:#586b84;--rule:#dee6f0;
+ --paper:#fff;--tint:#f3f7fc;--action:#265aca;--hot:#cc2943;--cold:#007964;
+ --edge:32px;--rail:176px;--gutter:32px;--bar:68px;--shell:1584px
+}
+body{background:var(--paper);color:var(--ink);font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums}
+main.page,.brandbar .mast,body>main{max-width:var(--shell);padding-inline:var(--edge);margin-inline:auto;width:100%;box-sizing:border-box}
+.page .topbar,.brandbar{position:sticky;top:0;z-index:30;background:#fff;border:0;border-bottom:1px solid var(--rule)}
+.page .topbar{display:flex;align-items:center;min-height:var(--bar);margin:0;padding:0;box-shadow:0 0 0 100vmax white;clip-path:inset(0 -100vmax)}
+.brandbar .mast{height:var(--bar)}
+.page .topbar,.brandbar .mast{gap:32px}
+.page .topbar h1,.brandbar .mast #home{display:flex;align-items:center;gap:9px;font-size:24px;line-height:1.2;letter-spacing:0;white-space:nowrap;color:var(--ink);font-weight:800}
+.mast i,.page .subtitle,.page .desk-code,.page .desk-item small,.page .topbar .badge,.page .desk-switch .desk-funds:after{display:none}
+.mast #home svg{width:29px;height:29px;background:#df415a}
+.page .desk-switch{display:flex;gap:32px;align-self:stretch;margin:0}
+.page .desk-switch .desk-item,.brandbar .mast :is(.sibling,.current-desk){
+ display:flex;align-items:center;background:none;color:var(--sub);min-height:0;padding:0 4px;border-radius:0;
+ border:0;border-bottom:3px solid transparent;box-shadow:none;white-space:nowrap;font-size:16px;font-weight:700
+}
+.page .desk-switch .desk-item b{font-size:inherit}
+.page .desk-switch .desk-close,.brandbar .mast .current-desk{border-color:#e93958;color:var(--ink)}
+.page .desk-switch .desk-funds:hover,.brandbar .mast .sibling:hover{color:var(--action);border-bottom-color:var(--action)}
+.mast #mode{color:var(--muted);font-size:13px;font-weight:500;border:0;background:none}
+.page .top-actions{display:flex;align-items:center;gap:14px;flex-direction:row;margin-left:auto;order:3}
+.topbar .history-button{height:34px;padding:4px 13px;box-shadow:none;border-radius:5px;font-size:13px;border:1px solid #cfdbed;color:var(--action);background:#fff}
+.page .review-calendar{min-height:42px;flex-wrap:nowrap;flex-shrink:0}
+.page .review-date-status{max-width:110px;color:var(--muted)}
+.page .review-layout,main .workspace{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);gap:var(--gutter);align-items:start;margin:0;padding-top:22px}
+.review-body,.workspace>article,.workspace #body{min-width:0}
+.page .review-workbench,.workspace .side{
+ position:sticky;top:calc(var(--bar) + 18px);display:block;margin:0;padding:0 12px 18px 0;background:white;
+ border:0;border-right:1px solid var(--rule);max-height:calc(100vh - var(--bar) - 30px);overflow:auto;
+ box-shadow:none;scrollbar-width:thin;scrollbar-color:#dae1eb transparent
+}
+.page .review-nav{display:block;overflow:visible;margin:0;padding:0;border:0}
+.page .review-nav .review-nav-link[hidden],.review-body>[hidden],.review-calendar [hidden]{display:none}
+.review-layout .side-heading,.workspace .side-heading{font-size:16px;color:var(--ink);padding:4px 10px 12px;line-height:1.5;border:0;border-bottom:1px solid var(--rule);font-weight:750}
+#tabs .nav-group{padding:0;border:none}
+.review-nav .nav-caption,#tabs .nav-caption{border:0;padding:0;margin:19px 0 6px 11px;color:var(--muted);font-size:12px;font-weight:600;line-height:18px}
+.page .review-nav .review-nav-link,#tabs button{
+ display:flex;align-items:center;gap:9px;box-sizing:border-box;text-decoration:none;white-space:nowrap;
+ width:100%;min-height:38px;font-size:14px;font-weight:550;line-height:20px;color:#344761;
+ padding:8px 9px;margin:2px 0;border:0;background:none;border-radius:5px
+}
+.nav-symbol{display:inline-flex;flex:none}
+.nav-symbol svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.page .review-nav .review-nav-link:hover,#tabs button:hover{color:var(--action);background:var(--tint)}
+.page .review-nav .review-nav-link[aria-current],#tabs button[aria-current=page]{color:#1c53c3;background:#e9f0ff;font-weight:700;box-shadow:inset 3px 0 var(--action)}
+/* One heading rhythm, from the overall view to each evidence section. */
+.page .bar-title,.page #review-study h2,.page .observe>h2,#body .evidence-heading,#body .sectionhead h2{
+ font-size:21px;color:var(--ink);font-weight:750;line-height:1.45;background:none;padding:0;border:0;letter-spacing:0
+}
+.page .bar-title,.page #review-study h2,.page .observe>h2{display:flex;align-items:center;gap:10px;justify-content:flex-start;margin:36px 0 14px;padding-top:22px;border-top:1px solid var(--rule)}
+.page #review-study h2 small{margin-left:auto}
+.page .bar-title:before,.page #review-study h2:before,.page .observe>h2:before,#body .sectionhead h2:before{
+ content:"";display:inline-block;width:5px;height:18px;flex:none;vertical-align:-1px;background:#3566d6;border-radius:1px
+}
+#body .sectionhead h2:before{margin-right:10px}
+.page .review-body :is(.overview,.factor-grid,.blocks,.market-structure,.rotation,.stock-daily,.observe,#review-study,.leaders),
+#body :is(.plot,.matrix,.reading-chapter){padding:0;border:0;border-radius:0;box-shadow:none;background:none}
+.review-body :is(.leaders-head,.rotation-head,.stock-daily-head) h2{display:none}
+.page .review-body :is(.market-card h3,.history-trend-title,.mini-label),#body .plothead h3,#body .matrix h3{font-size:16px;font-weight:700;color:var(--ink)}
+.page .review-body .mini-label{font-size:14px}
+#body .matrix,#body .plot{margin:19px 0 24px}
+#body .plothead,#body .matrix h3{border:0;background:none;padding:0}
+#body .plothead small,#body .matrix small,.page .review-body .desc{color:var(--muted)}
+.page .review-body thead th,#body :is(.t-scroll,.scroll,.wrap) thead th{background:var(--tint);color:#40536d}
+.review-body :is(select,input),.workspace :is(select,input),.review-calendar select{border-color:#ced8e6;border-radius:5px;color:var(--ink);background-color:#fff}
+body :is(a,button,input,select,summary):focus-visible{outline:2px solid var(--action);outline-offset:2px}
+@media(max-width:1240px){
+ :root{--edge:20px;--rail:164px;--gutter:20px}
+ .page .topbar,.brandbar .mast,.page .desk-switch{gap:20px}
+ .page .review-workbench,.workspace .side{padding-right:8px}
+}
+@media(max-width:1024px){
+ :root{--edge:16px;--bar:60px}
+ .page .topbar,.brandbar{position:relative;z-index:10}
+ .page .review-layout,main .workspace{display:block;padding-top:0}
+ .workspace .side{position:static;max-height:none;overflow:visible;border:none;padding:0}
+ .workspace .side #tabs,.workspace .side-heading,.review-workbench .side-heading,.review-nav .nav-caption,.review-nav .nav-symbol{display:none}
+ main .mobile-directory{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-block:10px}
+ .page .review-workbench{position:sticky;top:0;z-index:15;max-height:none;padding:0;margin:0 0 10px;overflow:visible;border:0;border-bottom:1px solid var(--rule);box-shadow:0 0 0 100vmax white;clip-path:inset(0 -100vmax)}
+ .page .review-calendar{padding:6px 0;gap:5px;flex-wrap:wrap}
+ .page .review-nav{display:flex;gap:6px;overflow:auto;scrollbar-width:none}
+ .page .review-nav .review-nav-link{margin:3px 0 6px;width:auto;min-height:32px;flex-shrink:0;padding:5px 9px;font-size:13px}
+ .page .review-nav .review-nav-link[aria-current]{box-shadow:none}
+}
+@media(max-width:720px){
+ :root{--edge:13px;--bar:54px}
+ .page .topbar,.brandbar .mast,.page .desk-switch{gap:13px;flex-direction:row;flex-wrap:nowrap}
+ .page .topbar h1,.brandbar .mast #home{font-size:19px;gap:5px}
+ .brandbar .mast #home svg,.page .topbar h1:before{width:23px;height:23px}
+ .page .desk-switch .desk-item,.brandbar .mast :is(.sibling,.current-desk){font-size:14px;padding:0}
+ .page .top-actions{width:auto}
+ .page .history-button{font-size:12px;padding:2px 7px;height:30px}
+ .mast #mode{display:none}
+ .page .review-date-label{font-size:12px}.page .review-day-arrow{width:28px}
+ .page .review-date-status{font-size:11px}
+ .page .bar-title,.page #review-study h2,.page .observe>h2,#body .evidence-heading,#body .sectionhead h2{font-size:18px}
+ .page .bar-title,.page #review-study h2,.page .observe>h2{margin:24px 0 10px;padding-top:14px}
+}
+@media(max-width:374px){
+ :root{--edge:10px}
+ .page .topbar,.brandbar .mast,.page .desk-switch{gap:8px}
+ .page .desk-switch .desk-item,.brandbar .mast :is(.sibling,.current-desk){font-size:13px}
+ .page .history-button{border:none;padding:0 2px}
+}

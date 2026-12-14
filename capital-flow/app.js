@@ -62,7 +62,11 @@ function chapter(n,title,meta='',ctrl=''){
  const el=document.createElement('header');el.className='reading-chapter';
  el.innerHTML='<span class="chapter-number">'+String(n).padStart(2,'0')+'</span><h3>'+esc(title)+'</h3>'+(meta?'<small>'+esc(meta)+'</small>':'')+(ctrl?'<div class="ctrl">'+ctrl+'</div>':'');root.append(el);
 }
-function signal(txt){root.insertAdjacentHTML('beforeend','<p class="signal">'+esc(txt)+'</p>')}
+function signal(txt){
+ const text=String(txt),i=text.indexOf('｜');
+ const copy=i>0&&i<=10?'<strong>'+esc(text.slice(0,i))+'</strong>'+esc(text.slice(i+1)):esc(text);
+ root.insertAdjacentHTML('beforeend','<p class="signal">'+copy+'</p>');
+}
 function section(title,tag=''){const el=document.createElement('section');el.className='plot';el.innerHTML='<div class="plothead"><h3>'+esc(title)+'</h3><span class="pill">'+esc(tag)+'</span></div>';root.append(el);return el}
 function plot(title,tag,opt,note='',height=0){const el=section(title,tag),ch=document.createElement('div');ch.className='chart';if(height)ch.style.height=height+'px';ch.setAttribute('role','img');ch.setAttribute('aria-label',title+'。'+tag);el.append(ch);
 const chart=echarts.init(ch,null,{renderer:'canvas'});if(note){const p=document.createElement('p');p.className='note';p.textContent=note;el.append(p)}
@@ -105,7 +109,7 @@ function spark(a,key,dates){
  const y=v=>spread?5+36*(high-v)/spread:22;
  const path=a.map((v,i)=>(i?'L':'M')+(i*176/(a.length-1)+2).toFixed(1)+' '+y(v).toFixed(1)).join('');
  const id='chart-fill-'+key;
- const zero=low<0&&high>0?`<path d="M0 ${y(0)}H180" stroke="#fff" stroke-opacity=".22" stroke-dasharray="3 3"/>`:'';
+ const zero=low<0&&high>0?`<path d="M0 ${y(0)}H180" stroke="#8497b0" stroke-opacity=".65" stroke-dasharray="3 3"/>`:'';
  return `<svg viewBox="0 0 180 48" preserveAspectRatio="none" role="img" aria-label="${dates[0]} 至 ${last(dates)}，最低 ${fmt(low)}，最高 ${fmt(high)}">
   <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
   <path d="${path}V48H2Z" fill="url(#${id})"/>${zero}
@@ -218,18 +222,18 @@ function overview(){
    const ranks=dirs.slice().reverse();
  plot('资金流向了哪些宽基','固定十类 · 亿元',{grid:{left:8,right:44,top:25,bottom:15,containLabel:true},xAxis:{...axis('亿元'),min:v=>Math.min(0,v.min)-Math.max(v.max-v.min,1)*.19,max:v=>Math.max(0,v.max)+Math.max(v.max-v.min,1)*.18},yAxis:{type:'category',data:ranks.map(r=>r[0]),axisLabel:{interval:0,color:'#364950'}},series:[{name:'净申赎',type:'bar',barMaxWidth:14,data:ranks.map(r=>({value:r[1],itemStyle:{color:r[1]<0?green:red},label:{show:true,position:r[1]<0?'left':'right',color:'#394b51',formatter:()=>sg(r[1],1)}}))}]},'净申赎按可比份额变化乘当日单位净值估算。',330);
    },mainFlow:()=>flowBrief(d),seats:()=>desk.overviewCharts(d,'seats'),options:()=>desk.overviewCharts(d,'options')};
- const summary=document.createElement('dl');summary.className='judgment';root.append(summary);
  for(const [i,[key,name]] of overviewOrder.entries()){
+   const summary=document.createElement('dl');summary.className='judgment';root.append(summary);
    const no=String(i+1).padStart(2,'0'),container=document.createElement('div');container.dataset.topic=key;
-   const title=document.createElement('h3');title.className='evidence-heading';title.tabIndex=-1;title.textContent=no+'　'+name;title.id='evidence-'+key;
-   const jump=document.createElement('button');jump.type='button';jump.textContent=no+' '+name;jump.title='查看'+name+'图表';jump.onclick=()=>{title.focus({preventScroll:true});title.scrollIntoView({block:'start'})};
-   const dt=document.createElement('dt'),dd=document.createElement('dd');dt.append(jump);dd.textContent=conclusions[key];container.append(dt,dd);summary.append(container);
-   root.append(title);evidence[key]();
+   const title=document.createElement('dt');title.className='evidence-heading';title.tabIndex=-1;title.id='evidence-'+key;
+   const jump=document.createElement('button');jump.type='button';jump.dataset.number=no;jump.textContent=name;jump.title='定位到'+name+'图表';jump.onclick=()=>{title.focus({preventScroll:true});title.scrollIntoView({block:'start'})};
+   const dd=document.createElement('dd');title.append(jump);dd.textContent=conclusions[key];container.append(title,dd);summary.append(container);
+   evidence[key]();
    if(key==='etf')absorptionLead(d);
    if(key==='mainFlow'&&study)root.append(window.Research.migration(study));
    if(key==='options')root.append(window.Research.historyPanel(d));
    const available={margin:ok(mg),etf:!!row,mainFlow:!!mf,seats:!!D.derivatives[d],options:!!D.derivatives[d]};
-   if(available[key]){const a=document.createElement('a');a.className='evidence-more';a.href='#'+key;a.textContent=name+'明细 →';a.onclick=()=>{Object.assign(state,{ed:d,derDay:d,fd:d,sd:d,fw:'1',fg:'全部行业'})};root.append(a)}
+   if(available[key]){const a=document.createElement('a');a.className='evidence-more';a.href='#'+key;a.textContent=name+'明细 →';a.onclick=()=>{Object.assign(state,{ed:d,derDay:d,fd:d,sd:d,fw:'1',fg:'全部行业'})};title.append(a)}
  }
 }
 function flowBrief(day){
@@ -1567,6 +1571,12 @@ const menu=mobileNav.querySelector('select');menu.onchange=()=>openTab(menu.valu
    history.replaceState(null,'','#activeETF');
  }
  render();menu.value=tab==='marginStructure'?'margin':tab;
+ const active=$('#tabs button[aria-current]'),rail=$('.workspace .side');
+ if(active?.offsetWidth){
+   const item=active.getBoundingClientRect(),bounds=rail.getBoundingClientRect();
+   if(item.bottom>bounds.bottom)rail.scrollTop+=item.bottom-bounds.bottom+32;
+   else if(item.top<bounds.top)rail.scrollTop+=item.top-bounds.top-46;
+ }
  const target={'#etf/absorption':'#etf-absorption','#concentration/crowding':'#industry-crowding'}[location.hash];
  if(target)root.querySelector(target)?.scrollIntoView({block:'start'});
  else if(location.hash.startsWith('#boards/minute/'))root.scrollIntoView({block:'start'});

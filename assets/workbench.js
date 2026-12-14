@@ -91,7 +91,16 @@
   const dateStatus = make("span", "review-date-status"); dateStatus.setAttribute("role", "status");
   calendar.append(label, prev, dateSelect, next, dateStatus, latestButton);
   const nav = make("nav", "review-nav"); nav.setAttribute("aria-label", "复盘栏目");
-  toolbar.append(calendar, nav);
+  const sideHeading = make("div", "side-heading", "观测目录");
+  toolbar.append(sideHeading, nav);
+  const desktop=matchMedia("(min-width: 1025px)");
+  const placeCalendar=()=> (desktop.matches ? doc.querySelector(".top-actions") : toolbar).prepend(calendar);
+  desktop.addEventListener("change", placeCalendar);
+  placeCalendar();
+  const groups={decision:"市场概况",themes:"板块与交易",daily:"研究与验证"};
+  const glyphs={decision:"gauge",temperature:"activity",factors:"chart-no-axes-combined",themes:"layers",
+    structure:"grid-2x2",leaders:"chart-column-increasing",rotation:"chart-candlestick",
+    daily:"list-filter",study:"chart-line",observe:"calendar-days"};
   const entries = [
     ["decision", "收盘判断", "#decision", "blue"],
     ["temperature", "温度与行情", ".overview", "rose"], ["factors", "多空因子", ".factor-grid", "amber"],
@@ -106,17 +115,27 @@
     target.classList.add("review-anchor");
     const link = make("a", "review-nav-link", title); link.href = `#${target.id}`; link.dataset.accent = tone;
     link.addEventListener("click", () => { target.tabIndex = -1; target.focus({ preventScroll: true }); });
+    if(groups[id])nav.append(make("div", "nav-caption", groups[id]));
+    const icon=make("span","nav-symbol");
+    icon.setAttribute("aria-hidden","true");
+    icon.innerHTML=`<svg viewBox="0 0 24 24"><use href="#i-${glyphs[id]}"></use></svg>`;
+    link.prepend(icon);
     nav.append(link); return { section, target, link };
   }).filter(Boolean);
   function updateActiveSection() {
     const visible = entries.filter(item => !item.section.hidden);
-    const offset = toolbar.getBoundingClientRect().height + 18;
-    const selected = visible.filter(item => item.target.getBoundingClientRect().top <= offset).at(-1) || visible[0];
+    const offset = desktop.matches ? 96 : toolbar.getBoundingClientRect().height + 18;
+    const end = root.scrollY + root.innerHeight >= doc.documentElement.scrollHeight - 2;
+    const selected = end ? visible.at(-1) : visible.filter(item => item.target.getBoundingClientRect().top <= offset).at(-1) || visible[0];
     visible.forEach(item => {
       if (item === selected) {
         if (!item.link.hasAttribute("aria-current")) {
           const bounds = item.link.getBoundingClientRect(), container = nav.getBoundingClientRect();
-          if (bounds.left < container.left) nav.scrollLeft += bounds.left - container.left;
+          if (desktop.matches) {
+            const rail=toolbar.getBoundingClientRect();
+            if(bounds.top<rail.top)toolbar.scrollTop+=bounds.top-rail.top-12;
+            else if(bounds.bottom>rail.bottom)toolbar.scrollTop+=bounds.bottom-rail.bottom+12;
+          } else if (bounds.left < container.left) nav.scrollLeft += bounds.left - container.left;
           else if (bounds.right > container.right) nav.scrollLeft += bounds.right - container.right;
         }
         item.link.setAttribute("aria-current", "location");
@@ -130,7 +149,7 @@
     frame = root.requestAnimationFrame(() => { frame = null; updateActiveSection(); });
   }, { passive: true });
   const resize = new ResizeObserver(() => {
-    doc.documentElement.style.setProperty("--review-offset", `${toolbar.offsetHeight + 12}px`); updateActiveSection();
+    doc.documentElement.style.setProperty("--review-offset", `${desktop.matches ? 84 : toolbar.offsetHeight + 12}px`); updateActiveSection();
   });
   resize.observe(toolbar);
   const audit = doc.querySelector("[data-review-audit]");
