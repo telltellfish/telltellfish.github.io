@@ -586,7 +586,17 @@ function week(){
  weekRanks('ETF 净申赎 · 行业配置估算',tag(a),largest,'按估算金额绝对值列前6。使用披露行业权重分配申赎，不是实际买股；现金及未映射部分不分摊，行业分类不与申万强行对齐。',colors[1]);
  weekDetail('ETF 披露配置穿透',['披露行业','估算额（亿元）'],all,['','sign'])}
  if(f){const all=ranked(f),parts=all.filter(r=>['主动权益','纯被动指数权益','增强指数权益'].includes(r[0])),agg=all.find(r=>r[0]==='权益合计');
- weekRanks('新成立权益基金 · 募集结构',tag(f),parts,'本统计窗权益合计 '+(agg?fmt(agg[1])+' 亿元':'未披露')+'。图中只列互斥子项，合计不再画成一项；成立募集不等于即时入市。',colors[5]);
+ const history=(f[3]||[]).slice(innerWidth<600?-6:-12);
+ if(history.length>1){
+  const groups=['主动权益','纯被动指数权益','增强指数权益'];
+  const layers=groups.map((label,i)=>({...bar(label,history.map(r=>r[i+1]),[colors[1],colors[4],colors[2]][i]),stack:'发行',barMaxWidth:42}));
+  layers[2].label={show:true,position:'top',fontSize:11,formatter:p=>fmt(history[p.dataIndex][4])};
+  plot('新成立权益基金 · 每周募集额',history.length+' 周 · 亿元',{
+   grid:{top:66,left:10,right:14,bottom:16,containLabel:true},legend:{type:'scroll',selectedMode:false,top:0,left:0,itemWidth:14,textStyle:{fontSize:11}},
+   xAxis:{...dateAxis(history.map(r=>r[0])),axisLabel:{interval:0,rotate:innerWidth<600?35:0,formatter:v=>v.slice(5)}},
+   yAxis:{...axis('亿元'),max:x=>Math.max(10,Math.ceil(x.max*1.18/10)*10),axisLabel:{showMaxLabel:false,hideOverlap:true,color:'#577071'}},series:layers
+  },'截至 '+f[1]+' 当周共募集 '+fmt(agg[1])+' 亿元。按合同成立周统计净认购金额，剔除老基金新增份额，不代表即时入市。');
+ }else weekRanks('新成立权益基金 · 募集结构',tag(f),parts,'本统计窗权益合计 '+(agg?fmt(agg[1])+' 亿元':'未披露')+'。成立募集不等于即时入市。',colors[5]);
  weekDetail('权益基金新成立募集',['类型','募集（亿元）'],all,['',''])}
 }
 function cross(){

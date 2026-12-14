@@ -7,6 +7,12 @@
   const num=Number.isFinite,pos=v=>num(v)&&v>=0,code=k=>/^\d{6}\.(?:SZ|SH)$/.test(k);
   const total=vs=>vs.reduce((a,b)=>a+b,0),cum=vs=>{let s=0;return vs.map(v=>s=num(v)&&s!==null?s+v:null)};
   const last=a=>a.at(-1),vec=(a,n,f)=>Array.isArray(a)&&a.length===n&&a.every(f);
+  const slot=(type,day,time)=>base+type+'/'+day.replaceAll('-','')+'/'+time.replace(':','')+'.json';
+  function latestMinute(ticks){
+    const date=new Date(Date.now()-75000).toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'});
+    const day=date.slice(0,10),end=ticks.findLast(t=>t<=date.slice(11,16));
+    return end&&new Date(day+'T00:00:00Z').getUTCDay()%6!==0?{day,end}:null;
+  }
   const nullable=v=>v===null||num(v),label=v=>typeof v==='string'&&v.length>0&&v.length<=80;
   function checkDesk(d){
     const s=d?.summary,n=s?.times?.length,ticks=window.ETFBoards.tradingMinutes;
@@ -59,7 +65,9 @@
       if(!desk){stamp.textContent=notice||'正在读取最近一次已核验分钟…';return}
       const s=desk.summary,end=last(s.times),now=clock(),hm=now.slice(11,16);
       const stage=s.day<now.slice(0,10)?'历史快照':end==='15:00'?'已收盘':end==='11:30'&&hm<'13:01'?'午休':Date.now()-Date.parse(s.day+'T'+end+':00+08:00')>240000?'数据滞后':'盘中';
-      stamp.textContent=[stage+' · '+key,src,s.times.length+' 个时点',notice].filter(Boolean).join(' · ');
+      const [idx,curve]=desk.indices[index.value],at=curve.findLastIndex(num);
+      const limit=at<0?idx+' 暂无报价':at<curve.length-1?idx+' 截至 '+s.times[at]:'';
+      stamp.textContent=[stage+' · '+key,src,s.times.length+' 个时点',limit,notice].filter(Boolean).join(' · ');
       siteStamp.textContent='分时截至 '+key;
     }
     function choices(d){
@@ -103,18 +111,61 @@
     function accept(d,r,source){
       checkDesk(d);if(r)checkRef(r,d);const next=d.summary.day+' '+last(d.summary.times);
       if(closed||next<key||(next===key&&src==='分钟中继'&&source!=='分钟中继'))return;
-      if(key!==next||src!==source){
+      if(key!==next||src!==source||desk!==d){
         if(referenceKey!==d.ref){ref=null;referenceKey=d.ref}
         desk=d;key=next;src=source;choices(d);
       }
       if(r)ref=r;draw();
     }
     async function get(url,signal){const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal});if(!r.ok)throw Error('读取失败');return r.json()}
+    // During the transition an older sender only has immutable totals and rankings.
+    // Join by exact minute and code. The other six indices never inherit a stale price.
+    async function extend(d,end,signal){
+      const s=d.summary,day=s.day,tail=ticks.slice(s.times.length,ticks.indexOf(end)+1);
+      if(!tail.length||tail.length>6||d.full)return d;
+      const summary=await get(slot('slots',day,end),signal);
+      const ranks=await Promise.all(tail.map(t=>get(slot('ranks',day,t),signal)));
+      if(summary.day!==day||last(summary.times)!==end||s.amount.some((v,i)=>v!==summary.amount[i]||s.pct[i]!==summary.pct[i]))throw Error('分钟不连续');
+      const next=structuredClone(d);
+      next.summary=summary;next.ranking=last(ranks);
+      for(const [i,r] of ranks.entries()){
+        const values=new Map(r.rows.map(row=>[row.code,row.last]));
+        if(r.day!==day||r.time!==tail[i]||values.size!==20||r.rows.length!==20||
+          !r.rows.every(row=>next.funds[row.code]&&pos(row.last))||
+          Math.abs(total([...values.values()])-summary.amount[s.times.length+i])>.00002)throw Error('排名时点或金额不符');
+        for(const [k,a] of Object.entries(next.funds))a[1].push(values.get(k));
+        for(const [key,series] of Object.entries(next.groups)){
+          series.push(key==='all'?summary.amount[s.times.length+i]:
+            total(Object.entries(next.funds).filter(([,a])=>'g:'+a[0]===key).map(([k])=>values.get(k))));
+        }
+        for(const [k,a] of Object.entries(next.indices))a[1].push(k==='000852.SH'?summary.pct[s.times.length+i]:null);
+      }
+      return checkDesk(next);
+    }
+    async function latest(signal){
+      const when=latestMinute(ticks);
+      if(when){
+        try{
+          const d=checkDesk(await get(slot('desks',when.day,when.end),signal));
+          if(d.summary.day===when.day&&last(d.summary.times)===when.end)return d;
+        }catch(e){if(signal.aborted)throw e}
+      }
+      const d=checkDesk(await get(base+'desk.json',signal));
+      if(when&&d.summary.day===when.day&&last(d.summary.times)<when.end){
+        const baseDesk=desk&&desk.summary.day===when.day&&desk.summary.times.length>d.summary.times.length?desk:d;
+        const i=ticks.indexOf(when.end);
+        for(const end of [when.end,ticks[i-1]]){
+          if(!end||last(baseDesk.summary.times)>=end)break;
+          try{return await extend(baseDesk,end,signal)}catch(e){if(signal.aborted)throw e}
+        }
+      }
+      return d;
+    }
     async function poll(){
       if(closed||busy||document.hidden)return;const ctl=new AbortController();busy=ctl;check.disabled=true;
       const timer=setTimeout(()=>ctl.abort(),14000);
       try{
-        const d=await get(base+'desk.json?t='+Date.now(),ctl.signal);if(closed)return;
+        const d=await latest(ctl.signal);if(closed)return;
         notice='';accept(d,null,'分钟中继');
         if(d.ref===referenceKey&&!ref){const r=await get(base+'refs/'+d.ref+'.json',ctl.signal);if(!closed)accept(d,r,'分钟中继')}
         if(!closed){notice='核对于 '+clock().slice(11,19);status()}
@@ -125,7 +176,12 @@
     check.onclick=poll;pause.onclick=()=>{paused=!paused;pause.setAttribute('aria-pressed',String(paused));pause.textContent=paused?'恢复自动刷新':'暂停自动刷新';if(!paused)poll()};
     status();closingSnapshot().then(p=>{if(p&&!closed)accept(p.desk,p.reference,'随站收盘快照')}).catch(()=>{if(!closed&&!desk){notice='随站快照暂不可用';status()}});
     const auto=()=>{if(!paused)poll()};if(location.protocol!=='file:'||location.search.includes('minuteTrial=live'))poll();
-    const id=setInterval(auto,60000);document.addEventListener('visibilitychange',auto);
-    return ()=>{closed=true;busy?.abort();clearInterval(id);document.removeEventListener('visibilitychange',auto);siteStamp.textContent=previousStamp};
+    // Poll just after the collector's usual :05 to :15 delivery, not at page-load phase.
+    let id;
+    function schedule(){
+      id=setTimeout(()=>{auto();schedule()},60000-(Date.now()+40000)%60000);
+    }
+    schedule();document.addEventListener('visibilitychange',auto);
+    return ()=>{closed=true;busy?.abort();clearTimeout(id);document.removeEventListener('visibilitychange',auto);siteStamp.textContent=previousStamp};
   };
 })();
