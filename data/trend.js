@@ -1,6 +1,6 @@
 window.MARKET_TREND_DATA = {
-  "tradeDate": "2026.12.14",
-  "generatedAt": "2026-12-14T17:07:19+08:00",
+  "tradeDate": "2026.12.15",
+  "generatedAt": "2026-12-15T17:10:02+08:00",
   "historyChart": {
     "referenceCode": "883957.TI",
     "rangeOptions": [
@@ -26,12 +26,6 @@ window.MARKET_TREND_DATA = {
         "code": "000001.SH",
         "label": "上证指数",
         "points": [
-          {
-            "date": "2025.12.09",
-            "value": 3909.522,
-            "change": -0.3709,
-            "amount": 781160399409.0
-          },
           {
             "date": "2025.12.10",
             "value": 3900.496,
@@ -1500,7 +1494,13 @@ window.MARKET_TREND_DATA = {
             "date": "2026.12.14",
             "value": 3632.585,
             "change": 0.0961,
-            "amount": 714433498461.6
+            "amount": 714433498462.0
+          },
+          {
+            "date": "2026.12.15",
+            "value": 3627.564,
+            "change": -0.1382,
+            "amount": 649506498289.5
           }
         ]
       },
@@ -1508,12 +1508,6 @@ window.MARKET_TREND_DATA = {
         "code": "399001.SZ",
         "label": "深证成指",
         "points": [
-          {
-            "date": "2025.12.09",
-            "value": 13277.363,
-            "change": -0.3948,
-            "amount": 1122792903262.7
-          },
           {
             "date": "2025.12.10",
             "value": 13316.424,
@@ -2983,6 +2977,12 @@ window.MARKET_TREND_DATA = {
             "value": 10748.878,
             "change": 0.6039,
             "amount": 775112689866.74
+          },
+          {
+            "date": "2026.12.15",
+            "value": 10771.869,
+            "change": 0.2139,
+            "amount": 702039323837.88
           }
         ]
       },
@@ -2990,12 +2990,6 @@ window.MARKET_TREND_DATA = {
         "code": "399006.SZ",
         "label": "创业板指",
         "points": [
-          {
-            "date": "2025.12.09",
-            "value": 3209.603,
-            "change": 0.606,
-            "amount": 535033737881.84
-          },
           {
             "date": "2025.12.10",
             "value": 3209.004,
@@ -4465,6 +4459,12 @@ window.MARKET_TREND_DATA = {
             "value": 2322.641,
             "change": 0.2453,
             "amount": 336521891522.19
+          },
+          {
+            "date": "2026.12.15",
+            "value": 2329.159,
+            "change": 0.2806,
+            "amount": 313659020332.62
           }
         ]
       },
@@ -4472,12 +4472,6 @@ window.MARKET_TREND_DATA = {
         "code": "000688.SH",
         "label": "科创50",
         "points": [
-          {
-            "date": "2025.12.09",
-            "value": 1347.105,
-            "change": -0.2732,
-            "amount": 54818699080.0
-          },
           {
             "date": "2025.12.10",
             "value": 1346.703,
@@ -5946,7 +5940,13 @@ window.MARKET_TREND_DATA = {
             "date": "2026.12.14",
             "value": 1333.124,
             "change": -1.1016,
-            "amount": 99817284828.6
+            "amount": 99817284829.0
+          },
+          {
+            "date": "2026.12.15",
+            "value": 1343.804,
+            "change": 0.8011,
+            "amount": 82276309568.6
           }
         ]
       },
@@ -5954,12 +5954,6 @@ window.MARKET_TREND_DATA = {
         "code": "883957.TI",
         "label": "同花顺全A",
         "points": [
-          {
-            "date": "2025.12.09",
-            "value": 1871.411,
-            "change": -0.7165,
-            "amount": 1917598700000.0
-          },
           {
             "date": "2025.12.10",
             "value": 1872.341,
@@ -7429,6 +7423,12 @@ window.MARKET_TREND_DATA = {
             "value": 1631.284,
             "change": 0.7533,
             "amount": 1498965200000.0
+          },
+          {
+            "date": "2026.12.15",
+            "value": 1626.116,
+            "change": -0.3168,
+            "amount": 1360499400000.0
           }
         ]
       }
@@ -7437,11 +7437,6 @@ window.MARKET_TREND_DATA = {
       "turnover": {
         "label": "两市成交额",
         "points": [
-          {
-            "date": "2025.12.09",
-            "value": 1903953302671.7,
-            "display": "1.90万亿"
-          },
           {
             "date": "2025.12.10",
             "value": 1778504883972.8,
@@ -8664,8 +8659,13 @@ window.MARKET_TREND_DATA = {
           },
           {
             "date": "2026.12.14",
-            "value": 1489546188328.34,
+            "value": 1489546188328.74,
             "display": "1.49万亿"
+          },
+          {
+            "date": "2026.12.15",
+            "value": 1351545822127.38,
+            "display": "1.35万亿"
           }
         ]
       },
@@ -10609,15 +10609,17 @@ window.MARKET_TREND_DATA = {
             "count": 5603,
             "dailyValue": 0.6664,
             "dailyDisplay": "+0.67%"
+          },
+          {
+            "date": "2026.12.15",
+            "value": -21.6383,
+            "display": "-21.64%",
+            "count": 5603,
+            "dailyValue": -0.3686,
+            "dailyDisplay": "-0.37%"
           }
         ],
         "dailyPoints": [
-          {
-            "date": "2025.12.09",
-            "value": -0.9952,
-            "display": "-1.00%",
-            "count": 5434
-          },
           {
             "date": "2025.12.10",
             "value": -0.1351,
@@ -12086,6 +12088,12 @@ window.MARKET_TREND_DATA = {
             "date": "2026.12.14",
             "value": 0.6664,
             "display": "+0.67%",
+            "count": 5578
+          },
+          {
+            "date": "2026.12.15",
+            "value": -0.3686,
+            "display": "-0.37%",
             "count": 5578
           }
         ],
@@ -14026,6 +14034,14 @@ window.MARKET_TREND_DATA = {
               "count": 5603,
               "dailyValue": 0.6664,
               "dailyDisplay": "+0.67%"
+            },
+            {
+              "date": "2026.12.15",
+              "value": -21.6383,
+              "display": "-21.64%",
+              "count": 5603,
+              "dailyValue": -0.3686,
+              "dailyDisplay": "-0.37%"
             }
           ],
           "ytd": [
@@ -15860,6 +15876,14 @@ window.MARKET_TREND_DATA = {
               "count": 5603,
               "dailyValue": 0.6664,
               "dailyDisplay": "+0.67%"
+            },
+            {
+              "date": "2026.12.15",
+              "value": -23.5449,
+              "display": "-23.54%",
+              "count": 5603,
+              "dailyValue": -0.3686,
+              "dailyDisplay": "-0.37%"
             }
           ],
           "1m": [
@@ -16030,56 +16054,64 @@ window.MARKET_TREND_DATA = {
               "count": 5582,
               "dailyValue": 0.6664,
               "dailyDisplay": "+0.67%"
+            },
+            {
+              "date": "2026.12.15",
+              "value": -4.918,
+              "display": "-4.92%",
+              "count": 5582,
+              "dailyValue": -0.3686,
+              "dailyDisplay": "-0.37%"
             }
           ],
           "1w": [
             {
-              "date": "2026.12.07",
-              "value": -1.6039,
-              "display": "-1.60%",
-              "count": 5578,
-              "dailyValue": -1.6039,
-              "dailyDisplay": "-1.60%"
-            },
-            {
               "date": "2026.12.08",
-              "value": 1.8868,
-              "display": "+1.89%",
-              "count": 5580,
+              "value": 3.4131,
+              "display": "+3.41%",
+              "count": 5579,
               "dailyValue": 3.4131,
               "dailyDisplay": "+3.41%"
             },
             {
               "date": "2026.12.09",
-              "value": 0.5703,
-              "display": "+0.57%",
+              "value": 1.9391,
+              "display": "+1.94%",
               "count": 5580,
               "dailyValue": -1.4085,
               "dailyDisplay": "-1.41%"
             },
             {
               "date": "2026.12.10",
-              "value": 1.9707,
-              "display": "+1.97%",
+              "value": 3.4947,
+              "display": "+3.49%",
               "count": 5580,
               "dailyValue": 1.2775,
               "dailyDisplay": "+1.28%"
             },
             {
               "date": "2026.12.11",
-              "value": 2.381,
-              "display": "+2.38%",
+              "value": 3.6827,
+              "display": "+3.68%",
               "count": 5581,
               "dailyValue": 0.1724,
               "dailyDisplay": "+0.17%"
             },
             {
               "date": "2026.12.14",
-              "value": 3.2938,
-              "display": "+3.29%",
+              "value": 4.48,
+              "display": "+4.48%",
               "count": 5581,
               "dailyValue": 0.6664,
               "dailyDisplay": "+0.67%"
+            },
+            {
+              "date": "2026.12.15",
+              "value": 4.2008,
+              "display": "+4.20%",
+              "count": 5581,
+              "dailyValue": -0.3686,
+              "dailyDisplay": "-0.37%"
             }
           ]
         }
@@ -16087,14 +16119,6 @@ window.MARKET_TREND_DATA = {
       "breadth": {
         "label": "个股宽度",
         "points": [
-          {
-            "date": "2025.12.09",
-            "value": 24.3657,
-            "display": "1306 / 4054",
-            "up": 1306,
-            "down": 4054,
-            "flat": 74
-          },
           {
             "date": "2025.12.10",
             "value": 46.1495,
@@ -18054,19 +18078,20 @@ window.MARKET_TREND_DATA = {
             "up": 3743,
             "down": 1673,
             "flat": 162
+          },
+          {
+            "date": "2026.12.15",
+            "value": 39.6893,
+            "display": "2146 / 3261",
+            "up": 2146,
+            "down": 3261,
+            "flat": 171
           }
         ]
       },
       "limitUp": {
         "label": "涨停 / 跌停",
         "points": [
-          {
-            "date": "2025.12.09",
-            "value": 54,
-            "display": "54 / 12",
-            "limitUp": 54,
-            "limitDown": 12
-          },
           {
             "date": "2025.12.10",
             "value": 59,
@@ -19781,6 +19806,13 @@ window.MARKET_TREND_DATA = {
             "display": "52 / 16",
             "limitUp": 52,
             "limitDown": 16
+          },
+          {
+            "date": "2026.12.15",
+            "value": 42,
+            "display": "42 / 42",
+            "limitUp": 42,
+            "limitDown": 42
           }
         ]
       }
