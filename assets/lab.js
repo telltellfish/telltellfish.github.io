@@ -79,22 +79,15 @@
 
   function renderBoard(days, today) {
     const totals = aggregate(days,"next");
-    const title = head("涨停质量",`<small>次日结果 · ${totals.days} 个兑现日</small>`);
+    const title = head("次日接力验证",`<small>按验证日统计 · ${totals.days} 个有效日</small>`);
     if (!today) return title+missing(missingDate);
-    let dist = missing("当日涨停表尚无可核对的分类。");
-    if (today.board) {
-      const [sealed,failed,one,turn,open,conflict,other] = today.board;
-      const marks = [["一字封板",one,"#234295"],["换手封板",turn,"#4c81de"],["触板未封",open,"#df8129"],["待核",conflict,"#b14b62"],["表外",other,"#a3b3c8"]];
-      const share = marks.map(([,n,c])=>`<i style="flex:${n};background:${c}"></i>`).join("");
-      const legend = marks.map(([s,n,c])=>`<span><i style="--mark:${c}"></i>${s}<b>${n}</b></span>`).join("");
-      dist = `<p class="lab-intro">全市场触板 <strong>${sealed+failed}</strong> 只，收盘封住 <strong>${sealed}</strong> 只，封板率 <strong>${ratio(sealed,sealed+failed)}</strong>。</p>
-        <div class="lab-band" aria-hidden="true">${share}</div><div class="lab-chips">${legend}</div>`;
-    }
-    const v = totals.sums;
-    const compareNext = totals.days ? bars([["一字板",v[0],v[1],"#234295"],["换手板",v[2],v[3],"#4c81de"],["未封板",v[4],v[5],"#df8129"]]) : missing("区间内没有已收盘的次日样本。");
-    return title + `<div class="lab-columns">${section(short(current)+" · 触板构成",dist)}
-      ${section("上一交易日触板后，次日收盘涨停率",compareNext)}</div>`
-      +foot("收盘以行情为准。待核为表内分类与行情不一致，表外为行情触板但分类表未收录。次日比较只用分类一致且次日限价有效的样本，一字板不代表可成交。");
+    const v=totals.sums;
+    const graph=totals.days ? bars([["一字板",v[0],v[1],"#234295"],["换手板",v[2],v[3],"#4c81de"],["触板未封",v[4],v[5],"#df8129"]]) : missing("区间内没有已收盘的次日样本。");
+    return title+`<div class="lab-columns">${section("上一交易日触板后，次日收盘涨停率",graph)}
+      ${section("截至 "+short(current)+" · 上一批触板股",today.next?
+       `<div class="lab-split">${count(today.next[0]+" / "+today.next[1],"一字续板")}${count(today.next[2]+" / "+today.next[3],"换手续板")}${count(today.next[4]+" / "+today.next[5],"未封后涨停")}</div>`
+       : missing("未取得前一交易日的完整分类。"))}</div>`
+       +foot('<a href="#review-structure">查看当日封板质量与原因</a> · 只统计原表与收盘一致、次日限价有效的样本，一字板不代表可成交。');
   }
 
   function renderCross(days, today) {

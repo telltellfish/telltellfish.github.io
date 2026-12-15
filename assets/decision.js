@@ -47,13 +47,46 @@
     });
   }
 
+  const validPair=(up,down)=>finite(up)&&finite(down)&&up+down>0;
+  function outcome(row){
+    const [,,,margin,up,down,pass,, ,change,ref]=row;
+    const faster=finite(change)&&finite(ref)?change>ref:finite(margin)?margin>0:null;
+    const wider=validPair(up,down)?up>down:null;
+    const why=pass==null?"数据不全":pass?"两项通过":!faster&&!wider?"两项均未通过":!faster?"未跑赢全 A":"上涨家数未占优";
+    return {faster,wider,why};
+  }
+  const state=v=>v===null?"尚缺数据":v?"通过":"未通过";
+  const color=v=>v===null?"":v?"test-pass":"test-miss";
+  function reviewPair(row){
+    const [start,end,name,margin,up,down,hit,live,,change,ref,rel]=row;
+    const {faster,wider,why}=outcome(row);
+    const dialog=document.createElement("dialog");
+    dialog.className="pair-review";
+    dialog.setAttribute("aria-labelledby","pair-title");
+    const target=(d,anchor)=>"?date="+d.replaceAll(".","-")+"#review-"+anchor;
+    dialog.innerHTML=`<form method="dialog"><button aria-label="关闭回看" title="关闭">×</button></form>
+      <small>${live?"事前留档 · 收盘时已记录":"历史回看 · 用当日存档按同一规则复算，不是当时发出的预测"}</small>
+      <h2 id="pair-title">${safe(name)} · ${why}</h2>
+      <p><b>${start} 观察</b>　当日首个有可比数据的代表板块为 ${safe(name)}，相对全 A ${sign(rel," 个百分点")}。观察下一交易日能否同时跑赢全 A、涨多跌少。</p>
+      <p><b>${end} 验证</b></p>
+      <div class="test-pair"><b class="${color(faster)}">强度 · ${state(faster)}</b>
+       <span>板块 ${sign(change)}，全 A ${sign(ref)}。${finite(margin)?"相差 "+sign(margin," 个百分点")+"。":""}</span></div>
+      <div class="test-pair"><b class="${color(wider)}">宽度 · ${state(wider)}</b>
+       <span>${validPair(up,down)?`上涨 ${up} 家，下跌 ${down} 家。平盘不参与比较。`:"未取得有效涨跌家数。"}</span></div>
+      <footer><a href="${target(start,"observe")}">打开观察日复盘</a><a href="${target(end,"study")}">打开验证日复盘</a></footer>`;
+    dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+    dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});
+    dialog.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>dialog.close()));
+    document.body.append(dialog);
+    dialog.showModal();
+  }
   function study(key,r){
     const box=document.getElementById('review-study');
-    const peers=r.peers||[],choices=r.checks||[],samples=(r.counts||[]).map(([pass,valid,missing],i)=>
-      `<div><small>${i?'事前留档':'历史规则回看'}</small><b>${valid?pass+' / '+valid+' 次满足':'暂无到期有效记录'}</b><small>${missing} 次缺数据，不计分母</small></div>`).join('');
+    const peers=r.peers||[],choices=(r.verification||r.checks||[]).slice().reverse(),samples=(r.counts||[]).map(([pass,valid,missing],i)=>
+      `<div><small>${i?'事前留档':'历史规则回看'}</small><b>${valid?pass+' / '+valid+' 次通过':'暂无到期有效记录'}</b><small>${missing} 次缺数据，不计分母</small></div>`).join('');
     const table=(labels,body)=>`<div class="study-table"><table><thead><tr>${labels.map(k=>'<th>'+k+'</th>').join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
     const pct=v=>finite(v)?`<b class="${v>0?'rise':v<0?'fall':''}">${sign(v)}</b>`:'未到期或缺值';
-    const mark=r.board&&finite(r.rel)?'本日观察：'+safe(r.board)+' · 待下一交易日验证':'本日无可量化行业条件';
+    const mark=r.board&&finite(r.rel)?'本日观察：'+safe(r.board)+' · 待下一交易日验证':'本日无可量化板块条件';
     const intervals=[1,5,20].map((h,i)=>{
       const values=peers.map(p=>p[i+4]).filter(finite).sort((a,b)=>a-b);
       const n=values.length,mid=n?(values[(n-1)>>1]+values[n>>1])/2:null;
@@ -61,21 +94,40 @@
         <b>${n?'中位数 '+sign(mid):'暂无结果'}</b>
         <small>${n>=5?'全 A 上涨比例 '+(100*values.filter(v=>v>0).length/n).toFixed(2)+'%':'不足 5 例，不列比例'}</small></div>`;
     }).join('');
-    const trail=choices.slice().reverse().map(([start,end,name,relative,up,down,hit,live])=>
-      `<tr><th>${safe(name)}</th><td>${start.slice(5)} → ${end.slice(5)}</td><td>${sign(relative,'')}</td>
-      <td>${finite(up)&&finite(down)?up+' / '+down:'未覆盖'}</td><td>${hit==null?'缺数据':hit?'满足':'未满足'}</td>
-      <td>${live?'事前':'回看'}</td></tr>`).join('');
+    const trail=choices.map((row,i)=>{
+      const [start,end,name,margin,up,down,hit,live]=row;
+      const {faster,wider,why}=outcome(row);
+      return `<tr data-verdict="${hit===null?'missing':hit?'yes':'no'}">
+       <th>${safe(name)}</th><td>${start.slice(5)} → ${end.slice(5)}</td>
+       <td class="${color(faster)}">${sign(margin,"")} · ${state(faster)}</td>
+       <td class="${color(wider)}">${validPair(up,down)?up+" / "+down+" · "+state(wider):"缺数据"}</td>
+       <td class="${color(hit)}">${why}</td>
+       <td>${live?"事前留档":"历史复算"}　<button type="button" data-recall="${i}">回看详情</button></td></tr>`;
+    }).join("");
     const content=peers.length?`<div class="summary-strip">${intervals}</div>`+
       table(['相似日','温度','上涨占比','距离','后 1 日','后 5 日','后 20 日'],peers.map(([date,t,width,gap,...ret])=>
         `<tr><th><a href="?date=${date.replaceAll('.','-')}#review-study">${date}</a></th><td>${t}</td><td>${width.toFixed(2)}%</td><td>${gap.toFixed(2)}</td>${ret.map(v=>'<td>'+pct(v)+'</td>').join('')}</tr>`).join('')):
       `<p>${r.eligible?'所选日之前暂无满足距离条件的样本。':'模型版本、当日生成时间或因子记录不满足回看要求，不作类比。'}</p>`;
     box.innerHTML=`<h2>历史验证 <small>截至 ${key}</small></h2><h3>次日观察兑现情况</h3>
-      <p>${mark}。判据：代表板块跑赢同花顺全 A，且上涨家数多于下跌家数。历史规则回看不等于事前预测。</p>
+      <p>${mark}。</p><p><b>两项同时通过才算兑现：</b>① 下一交易日板块涨幅高于同花顺全 A；② 板块内上涨家数多于下跌家数。持平不通过，缺数据不计。</p>
       <div class="summary-strip">${samples}</div>
-      ${trail?table(['代表板块','观察 → 验证','相对全 A（百分点）','涨 / 跌','结果','记录'],trail):''}
+      ${trail?`<div class="verify-filters" role="group" aria-label="验证结果筛选">
+        ${[["all","全部"],["yes","两项通过"],["no","未通过"],["missing","缺数据"]].map(([v,t])=>`<button type="button" data-verdict-filter="${v}" aria-pressed="${v==="all"}">${t} ${choices.filter(a=>v==="all"||v===(a[6]===null?"missing":a[6]?"yes":"no")).length}</button>`).join("")}
+      </div><div class="verify-rows">${table(['代表板块','观察日 → 验证日','① 相对全 A（百分点）','② 上涨 / 下跌','验证结论','记录与依据'],trail)}</div>`:'<p>暂无同版已到验证日的观察记录。</p>'}
       <h3>相似交易日 · 同花顺全 A 后续表现</h3>
       <p>${finite(r.rank)?'温度高于或等于同版前 '+r.pool+' 个有效交易日中 '+r.rank.toFixed(2)+'% 的记录。':''}${peers.length?'相似日 '+peers.length+' 个。':''}</p>${content}
       <small>只用此前 250 个交易日内同版、当日留档且因子日期合规的记录。按温度分差与上涨占比百分点差的欧氏距离，取 25 以内最近 10 例。以相似日收盘为基准，未到期不计；区间可能重叠，不是独立试验或交易收益。</small>`;
+    box.querySelectorAll("[data-recall]").forEach(button=>button.onclick=()=>reviewPair(choices[Number(button.dataset.recall)]));
+    const filters=box.querySelectorAll("[data-verdict-filter]");
+    filters.forEach(button=>{
+      const key=button.dataset.verdictFilter;
+      button.disabled=key!=="all"&&!box.querySelector('[data-verdict="'+key+'"]');
+      button.onclick=()=>{
+        filters.forEach(el=>el.setAttribute("aria-pressed",String(button===el)));
+        box.querySelectorAll("[data-verdict]").forEach(el=>el.hidden=key!=="all"&&el.dataset.verdict!==key);
+        box.querySelector(".verify-rows .study-table").scrollTop=0;
+      };
+    });
   }
   document.addEventListener('review:day', ({detail:{key,data}})=>{
     const r=rows[key];

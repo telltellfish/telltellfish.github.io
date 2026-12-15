@@ -2816,6 +2816,7 @@
   <link rel="stylesheet" href="assets/decision.css?v=2c7f22a449">
   <link rel="stylesheet" href="assets/desk.css?v=89ff45b59f">
   <link rel="stylesheet" href="assets/lab.css?v=958c2851f8">
+  <link rel="stylesheet" href="assets/reading.css?v=b245511e85">
   <script defer src="assets/thermal-3d.min.js?v=71fc924218"></script>
 </head>
 <body>
@@ -3259,9 +3260,10 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
     <div class="bar-title" data-structure-bar hidden>盘面结构</div>
     <section class="market-structure" aria-label="盘面结构" data-market-structure hidden>
       <div data-structure-ladder hidden>
-        <h3>涨停接力</h3>
+        <h3>涨停接力与封板质量</h3>
         <dl class="structure-metrics" data-structure-metrics></dl>
         <div class="structure-caption" data-structure-sample></div>
+        <div id="limit-insights"></div>
       </div>
       <div class="structure-themes" data-structure-themes hidden>
         <h3>主线切换</h3>
@@ -3282,8 +3284,12 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         <div class="leaders-summary" data-leaders-summary></div>
       </div></div>
       <div class="leader-controls">
-        <input type="search" data-leaders-search aria-label="搜索成交前排个股" placeholder="代码、名称、行业或概念" autocomplete="off">
+        <input type="search" data-leaders-search aria-label="搜索成交前排个股" placeholder="代码、名称、行业、题材或原因" autocomplete="off">
         <select data-leaders-industry aria-label="成交前排行业筛选"></select>
+        <select data-leaders-filter aria-label="成交排名与触板筛选">
+          <option value="">全部状态</option><option value="jump">跃升至少 50 名</option><option value="new">新进前 200</option>
+          <option value="touch">盘中触板</option><option value="sealed">收盘涨停</option><option value="open">触板未封</option>
+        </select>
         <button class="leader-reset" type="button" data-leaders-reset hidden>重置</button>
         <span class="leader-count" data-leaders-count role="status"></span>
       </div>
@@ -3370,6 +3376,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
       <div class="observe-box">观察重点：科技主线明日能否继续放量、电力抱团是否松动、指数修复能否继续转向个股扩散。</div>
       <div class="note">注：该指数为基于公开市场数据整理的示意型多空情绪值，不代表官方发布口径。</div>
     </section>
+    <section id="review-reading" class="fpl-lab" aria-label="晨报与宝典"></section>
     <section id="review-lab" class="fpl-lab" aria-label="试验田 · 晨报兑现"></section>
     <section id="review-quality" class="fpl-lab" aria-label="涨停质量"></section>
     <section id="review-cross" class="fpl-lab" aria-label="宝典对照"></section>
@@ -5777,12 +5784,14 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
   </script>
   <link rel="alternate" id="archive-src" href="data/replay.js?v=832104f1d3ed" type="application/javascript">
-  <script src="assets/workbench.js?v=6de9b51c92"></script>
+  <script src="data/market_details.js?v=1874b178937e"></script>
+  <script src="assets/workbench.js?v=a152087995"></script>
   <script src="assets/rotation-replay.js?v=43a1e82037"></script>
-  <script src="data/research.js?v=a5068b831530"></script>
-  <script src="assets/decision.js?v=e07c92a022"></script>
+  <script src="data/research.js?v=3a2a3376eee8"></script>
+  <script src="assets/decision.js?v=51667417ad"></script>
   <script src="data/lab.js?v=1195413d8702"></script>
-  <script src="assets/lab.js?v=d225d9b3fd"></script>
+  <script src="assets/lab.js?v=135822f7e1"></script>
+  <script src="assets/reading.js?v=de1e2258a7"></script>
   <script>
     (function setupHistoryViewer() {
       const latestData = window.MARKET_SENTIMENT_DATA;

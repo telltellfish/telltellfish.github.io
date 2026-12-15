@@ -35,7 +35,7 @@
   function filterLeaders(items, query, key = "rank", direction = 1) {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return items.filter(item => {
-      const text = [item.code, item.name, item.industry, item.concept].join(" ").toLowerCase();
+      const text = [item.code, item.name, item.industry, item.concept, item.reason].join(" ").toLowerCase();
       return terms.every(term => text.includes(term));
     }).sort((a, b) => {
       const av = a[key], bv = b[key];
@@ -45,7 +45,16 @@
       return delta * direction || a.rank - b.rank;
     });
   }
-  const api = { dateKey, snapshots, factorRows, leaders, filterLeaders };
+  function withRanks(pool, details) {
+    return pool.map(item=>{
+      const [previous,week] = details?.ranks?.[item.code] || [];
+      const [state,reason] = details?.touch?.[item.code] || [];
+      const movement = rank=>finite(rank) && rank>0 ? rank-item.rank : null;
+      return {...item, previous, week, gain:movement(previous), gain5:movement(week),
+        entrant:previous===0 || previous>200, state, reason};
+    });
+  }
+  const api = { dateKey, snapshots, factorRows, leaders, filterLeaders, withRanks };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (!root.document) return;
   root.FupanWorkbench = api;
@@ -97,18 +106,19 @@
   const placeCalendar=()=> (desktop.matches ? doc.querySelector(".top-actions") : toolbar).prepend(calendar);
   desktop.addEventListener("change", placeCalendar);
   placeCalendar();
-  const groups={decision:"市场概况",themes:"板块与交易",daily:"研究与验证",lab:"试验田"};
+  const groups={decision:"市场概况",themes:"板块与交易",daily:"研究与验证",reading:"试验田"};
   const glyphs={decision:"gauge",temperature:"activity",factors:"chart-no-axes-combined",themes:"layers",
     structure:"grid-2x2",leaders:"chart-column-increasing",rotation:"chart-candlestick",
     daily:"list-filter",study:"chart-line",observe:"calendar-days",
-    lab:"layout-dashboard",quality:"chart-column-increasing",cross:"layers"};
+    reading:"list-filter",lab:"layout-dashboard",quality:"chart-column-increasing",cross:"layers"};
   const entries = [
     ["decision", "收盘判断", "#decision", "blue"],
     ["temperature", "温度与行情", ".overview", "rose"], ["factors", "多空因子", ".factor-grid", "amber"],
     ["themes", "主线板块", ".blocks", "violet"], ["structure", "盘面结构", ".market-structure", "teal"],
     ["leaders", "成交前排", "[data-leaders-section]", "blue"], ["rotation", "板块轮动", ".rotation", "teal"],
     ["daily", "个股日报", ".stock-daily", "violet"], ["study", "历史验证", "#review-study", "blue"], ["observe", "次日观察", ".observe", "amber"],
-    ["lab", "晨报兑现", "#review-lab", "blue"], ["quality", "涨停质量", "#review-quality", "rose"],
+    ["reading", "晨报与宝典", "#review-reading", "blue"],
+    ["lab", "晨报兑现", "#review-lab", "blue"], ["quality", "次日接力验证", "#review-quality", "rose"],
     ["cross", "宝典对照", "#review-cross", "amber"],
   ].map(([id, title, selector, tone]) => {
     const section = doc.querySelector(selector);
@@ -190,25 +200,44 @@
   const search = poolSection.querySelector("[data-leaders-search]"), industry = poolSection.querySelector("[data-leaders-industry]");
   const body = poolSection.querySelector("tbody"), poolSummary = poolSection.querySelector("[data-leaders-summary]");
   const reset = poolSection.querySelector("[data-leaders-reset]"), count = poolSection.querySelector("[data-leaders-count]"), empty = poolSection.querySelector("[data-leaders-empty]");
-  const headers = [["rank", "全市场排名"], ["code", "代码"], ["name", "名称"], ["pct", "涨跌幅"], ["amountValue", "成交额"], ["industry", "行业"]].map(([key, text]) => {
+  const statusFilter=poolSection.querySelector("[data-leaders-filter]");
+  const headers = [["rank", "排名"], ["code", "代码"], ["name", "名称"], ["gain","较昨日"], ["gain5","较5日前"], ["pct", "涨跌幅"], ["amountValue", "成交额"], ["industry", "行业"], ["state", "触板与原因线索"]].map(([key, text]) => {
     const th = make("th"); th.scope = "col";
     const button = make("button", "leader-sort", text); button.type = "button";
     const indicator = make("span", "sort-indicator"); indicator.setAttribute("aria-hidden", "true"); button.append(indicator);
     button.addEventListener("click", () => {
-      sortDirection = sortKey === key ? -sortDirection : ["pct", "amountValue"].includes(key) ? -1 : 1;
+      sortDirection = sortKey === key ? -sortDirection : ["pct", "amountValue","gain","gain5","state"].includes(key) ? -1 : 1;
       sortKey = key; renderPool();
     });
     th.append(button); poolSection.querySelector("thead tr").append(th); return { th, indicator, key };
   });
   const topIndustry = item => String(item.industry || "").split("-")[0] || "未分类";
+  const statusFilters = {
+    jump:x=>x.gain>=50, new:x=>x.entrant, touch:x=>finite(x.state),
+    sealed:x=>x.state===1, open:x=>x.state===0
+  };
+  const rankDelta=(gain,rank)=>rank===0?"榜外":!finite(gain)?"—":gain===0?"持平":(gain>0?"↑":"↓")+Math.abs(gain).toLocaleString("zh-CN");
   function renderPool() {
-    const filtered = filterLeaders(currentPool.filter(item => !industry.value || topIndustry(item) === industry.value), search.value, sortKey, sortDirection);
+    const allowed=statusFilters[statusFilter.value]||(()=>true);
+    const filtered = filterLeaders(currentPool.filter(item => allowed(item)&&(!industry.value || topIndustry(item) === industry.value)), search.value, sortKey, sortDirection);
     body.replaceChildren();
     filtered.forEach(item => {
       const tr = make("tr");
-      [item.rank, item.code, item.name, finite(item.pct) ? `${item.pct > 0 ? "+" : ""}${item.pct.toFixed(2)}%` : "—", item.amount || (finite(item.amountValue) ? `${(item.amountValue / 1e8).toFixed(2)}亿` : "—"), item.industry || "—"].forEach((text, index) => {
+      [item.rank, item.code.split(".")[0], item.name, rankDelta(item.gain,item.previous),rankDelta(item.gain5,item.week),
+       finite(item.pct) ? `${item.pct > 0 ? "+" : ""}${item.pct.toFixed(2)}%` : "—", item.amount || (finite(item.amountValue) ? `${(item.amountValue / 1e8).toFixed(2)}亿` : "—"), topIndustry(item), "—"].forEach((text, index) => {
         const cell = make("td", "", text);
-        if (index === 3) cell.className = finite(item.pct) ? item.pct > 0 ? "leader-up" : item.pct < 0 ? "leader-down" : "" : "";
+        if (index === 5) cell.className = finite(item.pct) ? item.pct > 0 ? "leader-up" : item.pct < 0 ? "leader-down" : "" : "";
+        if (index===3 || index===4) {
+          const [gain,prior]=index===3?[item.gain,item.previous]:[item.gain5,item.week];
+          cell.className=gain>0?"rank-up":gain<0?"rank-down":"";
+          if (prior>0) cell.append(make("small","rank-prior","原 "+prior+" 名"));
+          if (index===3 && item.entrant) cell.append(make("small","rank-new","新进前200"));
+        }
+        if (index===7) cell.title=item.industry || "";
+        if (index===8 && finite(item.state)) {
+          cell.replaceChildren(make("b",item.state?"board-sealed":"board-open",item.state?"封板":"未封"),
+            make("span","",item.reason||"未归类"));
+        }
         if (index === 2) {
           cell.className = "leader-name";
           const link = make("a","",text);
@@ -225,11 +254,16 @@
       item.indicator.textContent = item.key === sortKey ? sortDirection === 1 ? " ↑" : " ↓" : " ↕";
     });
     count.textContent = `显示 ${filtered.length} / ${currentPool.length} 只`;
-    reset.hidden = !search.value && !industry.value && sortKey === "rank" && sortDirection === 1;
+    reset.hidden = !search.value && !industry.value && !statusFilter.value && sortKey === "rank" && sortDirection === 1;
     empty.hidden = filtered.length > 0; empty.textContent = currentPool.length ? "没有匹配的个股。" : "该日未缓存全市场成交前排名单。";
   }
   search.addEventListener("input", renderPool); industry.addEventListener("change", renderPool);
-  reset.addEventListener("click", () => { search.value = ""; industry.value = ""; sortKey = "rank"; sortDirection = 1; renderPool(); search.focus(); });
+  statusFilter.addEventListener("change",()=>{
+    sortKey=statusFilter.value==="jump"?"gain":"rank";
+    sortDirection=sortKey==="gain"?-1:1;
+    renderPool();
+  });
+  reset.addEventListener("click", () => { search.value = ""; industry.value = ""; statusFilter.value=""; sortKey = "rank"; sortDirection = 1; renderPool(); search.focus(); });
   function selectDay(value) {
     const item = snapshots(root.MARKET_SENTIMENT_DATA, root.MARKET_SENTIMENT_HISTORY).find(item => dateKey(item.tradeDate) === value);
     if (item) root.renderMarketSentiment?.(item);
@@ -264,7 +298,8 @@
     root.reviewTrend?.(key);
     const archive = root.FUPAN_ARCHIVE?.leaders;
     const full = archive?.[iso] || archive?.[key];
-    currentPool = leaders(full ? {turnoverLeaders:full} : data);
+    currentPool = withRanks(leaders(full ? {turnoverLeaders:full} : data),root.FUPAN_DETAILS?.days[key]);
+    statusFilter.value="";
     search.value = ""; sortKey = "rank"; sortDirection = 1;
     industry.replaceChildren(make("option", "", "全部行业")); industry.firstChild.value = "";
     [...new Set(currentPool.map(topIndustry))].sort((a, b) => a.localeCompare(b, "zh-CN")).forEach(name => {
@@ -276,7 +311,7 @@
     poolSummary.textContent = currentPool.length ? `${data.tradeDate} · ${scope} · 上涨 ${up} / 下跌 ${down}` : `${data.tradeDate} · 暂无该日名单`;
     const title = doc.querySelector("[data-leaders-section] h2");
     if (title) title.textContent = complete ? "全市场成交前排" : "成交前排 · 历史留存";
-    doc.dispatchEvent(new CustomEvent("review:day", {detail:{data,key,items}}));
+    doc.dispatchEvent(new CustomEvent("review:day", {detail:{data,key,items,pool:currentPool,complete}}));
     renderPool(); renderAudit(data); entries.forEach(item => { item.link.hidden = item.section.hidden; }); updateActiveSection();
   };
   root.addEventListener("stock-daily-ready", () => { if (currentData) renderAudit(currentData); });
