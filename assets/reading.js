@@ -78,7 +78,8 @@
     const title=k==="am"?"晨报":"复盘宝典";
     if (!meta)return `<figure><h3>${title}</h3><p>截至所选日期没有对应资料。</p></figure>`;
     const [pages,topics]=meta, notes=briefs[d]?.[k]||[];
-    return `<figure><div class="reading-title"><h3>${title} · ${d}</h3><small>${pages} 页</small></div>
+    return `<figure><div class="reading-title"><h3>${title} · ${d}</h3><small>${pages} 页</small>
+      <button type="button" data-fulltext="${k}" data-issue="${d}">排版原文</button></div>
       ${notes.map(([label,line,p])=>`<p><strong>${label}</strong>${line} <small>P${p}</small></p>`).join("")}
       <div class="book-chips">${topics.map(([name,ps])=>`<span>${escape(name)} <small>P${ps.slice(0,3).join("、")}</small></span>`).join("")}</div>
       </figure>`;
@@ -91,8 +92,77 @@
     byId("review-reading").innerHTML=`<div class="lab-head"><h2>晨报与复盘宝典</h2>
      <small>${latest?"最新两期资料按各自日期展示":"仅展示所选日期资料"} · <a href="#review-lab">查看晨报兑现</a></small></div>
      <div class="lab-columns">${issue("am",am,books[am]?.am)}${issue("pm",pm,books[pm]?.pm)}</div>
-     <p class="lab-foot">本栏为材料摘要与主题页码，不是公告核验。详情和原始图表保留在本机研读版。盘前信息不计入此前收盘的验证。</p>`;
+     <p class="lab-foot">摘要与主题页码不代替原文。<span id="reader-state" role="status"></span></p>`;
+    readerStatus();
   }
+  let edition=null;
+  const chooser=document.createElement("input");
+  chooser.type="file";
+  chooser.accept=".html";
+  function readerStatus(message=""){
+    const state=byId("reader-state");
+    if(!state)return;
+    state.textContent=message || (edition?"已载入本机文字，关闭页面后清除。":"排版原文需选择本机的《复盘啦·原文研读.html》，只在当前页面读取。");
+    if(edition){
+      const clear=document.createElement("button");
+      clear.type="button";clear.textContent="清除全文";
+      clear.onclick=()=>{edition=null;readerStatus()};
+      state.append(clear);
+    }
+  }
+  function showText(kind,day){
+    if(!edition[kind]?.[day]){
+      readerStatus("本机研读版未包含该期原文。");
+      return;
+    }
+    const dialog=document.createElement("dialog");
+    dialog.className="paper-reader";
+    dialog.setAttribute("aria-label","本机排版原文");
+    dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+    document.body.append(dialog);
+    try{
+      dialog.showModal();
+      window.mountPaperReader(dialog,edition,false,kind,day);
+    }catch{
+      dialog.remove();
+      readerStatus("原文版式无法识别，请在本机直接打开研读文件。");
+    }
+  }
+  byId("review-reading").addEventListener("click",e=>{
+    const button=e.target.closest("[data-fulltext]");
+    if(!button)return;
+    const day=button.dataset.issue.replaceAll(".","-");
+    const kind=button.dataset.fulltext==="am"?"晨报":"宝典";
+    if(edition)return showText(kind,day);
+    chooser.value="";
+    chooser.onchange=async()=>{
+      const file=chooser.files[0];
+      if(!file)return;
+      try{
+        if(file.size>32*1024*1024)throw Error();
+        // Treat the selected HTML as data only. Never execute its scripts or open its paths.
+        const raw=await file.text();
+        const marker='<script type="application/json" id="fpl-local-v2">';
+        const pos=raw.indexOf(marker);
+        const end=raw.indexOf("</script>",pos+marker.length);
+        if(pos<0||end<0)throw Error();
+        const json=JSON.parse(raw.slice(pos+marker.length,end));
+        const clean={"晨报":{},"宝典":{}};
+        for(const k of Object.keys(clean)){
+          for(const [key,x] of Object.entries(json[k])){
+            if(!/^\d{4}-\d\d-\d\d$/.test(key)||!Array.isArray(x.blocks)||!Array.isArray(x.folio))throw Error();
+            clean[k][key]={blocks:x.blocks,cover:x.cover,chars:x.chars,folio:x.folio};
+          }
+        }
+        edition=clean;
+        readerStatus();
+        showText(kind,day);
+      }catch{
+        readerStatus("请选择新版《复盘啦·原文研读.html》，不是 PDF 或网页截图。");
+      }finally{chooser.value=""}
+    };
+    chooser.click();
+  });
   document.addEventListener("review:day",({detail:{key,pool,complete}})=>{
     if(!pool)return;
     movers(pool,complete);

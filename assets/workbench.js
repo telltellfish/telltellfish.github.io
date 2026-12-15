@@ -47,10 +47,11 @@
   }
   function withRanks(pool, details) {
     return pool.map(item=>{
-      const [previous,week] = details?.ranks?.[item.code] || [];
+      const [previous,week,ten,twenty] = details?.ranks?.[item.code] || [];
       const [state,reason] = details?.touch?.[item.code] || [];
       const movement = rank=>finite(rank) && rank>0 ? rank-item.rank : null;
-      return {...item, previous, week, gain:movement(previous), gain5:movement(week),
+      return {...item, previous, week, ten, twenty, gain:movement(previous), gain5:movement(week),
+        gain10:movement(ten), gain20:movement(twenty),
         entrant:previous===0 || previous>200, state, reason};
     });
   }
@@ -201,12 +202,13 @@
   const body = poolSection.querySelector("tbody"), poolSummary = poolSection.querySelector("[data-leaders-summary]");
   const reset = poolSection.querySelector("[data-leaders-reset]"), count = poolSection.querySelector("[data-leaders-count]"), empty = poolSection.querySelector("[data-leaders-empty]");
   const statusFilter=poolSection.querySelector("[data-leaders-filter]");
-  const headers = [["rank", "排名"], ["code", "代码"], ["name", "名称"], ["gain","较昨日"], ["gain5","较5日前"], ["pct", "涨跌幅"], ["amountValue", "成交额"], ["industry", "行业"], ["state", "触板与原因线索"]].map(([key, text]) => {
+  const horizons = [["gain","previous","较昨日"], ["gain5","week","较5日前"], ["gain10","ten","较10日前"], ["gain20","twenty","较20日前"]];
+  const headers = [["rank", "排名"], ["code", "代码"], ["name", "名称"], ...horizons.map(([k,,label])=>[k,label]), ["pct", "涨跌幅"], ["amountValue", "成交额"], ["industry", "行业 / 触板线索"]].map(([key, text]) => {
     const th = make("th"); th.scope = "col";
     const button = make("button", "leader-sort", text); button.type = "button";
     const indicator = make("span", "sort-indicator"); indicator.setAttribute("aria-hidden", "true"); button.append(indicator);
     button.addEventListener("click", () => {
-      sortDirection = sortKey === key ? -sortDirection : ["pct", "amountValue","gain","gain5","state"].includes(key) ? -1 : 1;
+      sortDirection = sortKey === key ? -sortDirection : (["pct", "amountValue"].includes(key)||key.startsWith("gain")) ? -1 : 1;
       sortKey = key; renderPool();
     });
     th.append(button); poolSection.querySelector("thead tr").append(th); return { th, indicator, key };
@@ -223,20 +225,24 @@
     body.replaceChildren();
     filtered.forEach(item => {
       const tr = make("tr");
-      [item.rank, item.code.split(".")[0], item.name, rankDelta(item.gain,item.previous),rankDelta(item.gain5,item.week),
-       finite(item.pct) ? `${item.pct > 0 ? "+" : ""}${item.pct.toFixed(2)}%` : "—", item.amount || (finite(item.amountValue) ? `${(item.amountValue / 1e8).toFixed(2)}亿` : "—"), topIndustry(item), "—"].forEach((text, index) => {
+      [item.rank, item.code.split(".")[0], item.name, ...horizons.map(([g,p])=>rankDelta(item[g],item[p])),
+       finite(item.pct) ? `${item.pct > 0 ? "+" : ""}${item.pct.toFixed(2)}%` : "—", item.amount || (finite(item.amountValue) ? `${(item.amountValue / 1e8).toFixed(2)}亿` : "—"), topIndustry(item)].forEach((text, index) => {
         const cell = make("td", "", text);
-        if (index === 5) cell.className = finite(item.pct) ? item.pct > 0 ? "leader-up" : item.pct < 0 ? "leader-down" : "" : "";
-        if (index===3 || index===4) {
-          const [gain,prior]=index===3?[item.gain,item.previous]:[item.gain5,item.week];
+        if (headers[index].key === "pct") cell.className = finite(item.pct) ? item.pct > 0 ? "leader-up" : item.pct < 0 ? "leader-down" : "" : "";
+        const horizon = horizons[index-3];
+        if (horizon) {
+          const [g,p,label]=horizon;
+          const gain=item[g],prior=item[p];
+          cell.dataset.period=label;
           cell.className=gain>0?"rank-up":gain<0?"rank-down":"";
           if (prior>0) cell.append(make("small","rank-prior","原 "+prior+" 名"));
-          if (index===3 && item.entrant) cell.append(make("small","rank-new","新进前200"));
         }
-        if (index===7) cell.title=item.industry || "";
-        if (index===8 && finite(item.state)) {
-          cell.replaceChildren(make("b",item.state?"board-sealed":"board-open",item.state?"封板":"未封"),
-            make("span","",item.reason||"未归类"));
+        if (headers[index].key==="industry") {
+          cell.title=item.industry || "";
+          if(finite(item.state)){
+            cell.append(make("b",item.state?"board-sealed":"board-open",item.state?"封板":"未封"),
+              make("span","stock-clue",item.reason||"未归类"));
+          }
         }
         if (index === 2) {
           cell.className = "leader-name";
@@ -245,6 +251,7 @@
             "&stock=" + encodeURIComponent(item.code.split(".")[0]) + "#terminal";
           link.title = "查看该股的资金与持仓";
           cell.replaceChildren(link);
+          if(item.entrant)cell.append(make("small","rank-new","新进前200"));
         }
         tr.append(cell);
       }); body.append(tr);
@@ -298,6 +305,10 @@
     root.reviewTrend?.(key);
     const archive = root.FUPAN_ARCHIVE?.leaders;
     const full = archive?.[iso] || archive?.[key];
+    horizons.forEach(([, ,label],i)=>{
+      const prior = root.FUPAN_DETAILS?.days[key]?.rankDates?.[i];
+      headers[i+3].th.title=prior ? label+" · "+prior+" 的全市场成交额排名" : "无可比日期";
+    });
     currentPool = withRanks(leaders(full ? {turnoverLeaders:full} : data),root.FUPAN_DETAILS?.days[key]);
     statusFilter.value="";
     search.value = ""; sortKey = "rank"; sortDirection = 1;

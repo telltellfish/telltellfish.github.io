@@ -1,5 +1,9 @@
 .reading-title,.ranking-head,.verify-filters,.ranking-items,.book-chips,.pair-review footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .reading-title{margin-bottom:12px;justify-content:space-between}
+.reading-title small{margin-right:auto}
+.reading-title button,#reader-state button{font:inherit;border:0;padding:5px 10px;cursor:pointer;background:#edf3ff;color:var(--action);font-size:14px;font-weight:650;border-radius:4px}
+.reading-title button:hover,#reader-state button:hover{background:#dde9ff}
+#reader-state button{padding:1px 6px;font-size:12px;margin-left:4px}
 #review-reading .reading-title h3{font-size:17px}
 #review-reading figure p{margin:9px 0;line-height:1.8}
 #review-reading figure p strong{color:#214ca6;margin-right:9px}
@@ -21,12 +25,15 @@
 .ranking-items span{font-size:13px;color:#495e7d}
 .ranking-items strong{justify-self:end}
 .ranking-items button:hover,.reason-line:hover,.verify-filters button:hover:not(:disabled){background:#e7efff;color:#214ca6}
-.page .leaders-table{min-width:955px}
-.page .leaders-table :is(td,th){padding:8px;line-height:1.45}
-.page .leaders-table :is(td,th):first-child{width:62px;text-align:right}
-.page .leaders-table :is(td,th):is(:nth-child(6),:nth-child(7)){text-align:right}
-.page .leaders-table td:last-child{white-space:normal;min-width:190px;max-width:280px;font-size:13px}
-.page .leaders-table td:last-child b{margin-right:6px}
+.page .leaders-table{min-width:924px;table-layout:fixed}
+.page .leaders-table :is(td,th){padding:6px 7px;line-height:1.4}
+.page .leaders-table :is(td,th):first-child{width:60px;text-align:right}
+.page .leaders-table :is(td,th):nth-child(2){width:80px}
+.page .leaders-table :is(td,th):nth-child(3){width:12%;white-space:normal}
+.page .leaders-table :is(td,th):nth-child(n+4):nth-child(-n+9){text-align:right}
+.page .leaders-table :is(td,th):last-child{width:17%;white-space:normal;font-size:13px;padding-left:14px}
+.page .leaders-table td:last-child b{margin-left:6px}
+.page .leaders-table .stock-clue{display:block;font-size:12px;color:var(--sub)}
 .rank-prior,.rank-new{display:block;color:var(--muted);font-size:11px;font-weight:400}
 .rank-up,.rank-new{color:#2157be;font-weight:700}
 .rank-down{color:var(--sub)}
@@ -93,26 +100,24 @@
  .verify-rows button{padding:6px 0;font-size:13px}
  .page .leaders-table,.page .leaders-table tbody{display:block;width:100%;min-width:0}
  .page .leaders-table thead{display:block;position:sticky;top:0;background:#eef3f9;z-index:3}
- .page .leaders-table thead tr{display:flex;flex-wrap:wrap}
- .page .leaders-table thead tr th:nth-child(n){padding:3px 5px;width:auto;position:static;font-size:12px;box-shadow:none}
- .page .leaders-table thead tr th:is(:nth-child(2),:nth-child(3),:nth-child(8),:nth-child(9)){display:none}
- .page .leaders-table tbody tr{display:grid;grid-template-columns:34px 1fr 1fr 1fr;align-items:baseline;gap:4px;padding:10px 7px;border-bottom:1px solid var(--rule)}
+ .page .leaders-table thead tr{display:flex;flex-wrap:wrap;justify-content:space-evenly}
+ .page .leaders-table thead tr th:nth-child(n){padding:3px 2px;width:auto;position:static;font-size:11px;box-shadow:none}
+ .page .leaders-table thead tr th:is(:nth-child(2),:nth-child(3),:nth-child(10)){display:none}
+ .page .leaders-table tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:baseline;gap:6px 2px;padding:10px 7px;border-bottom:1px solid var(--rule)}
  .page .leaders-table tbody tr:nth-child(even){background:#f5f8fc}
  .page .leaders-table tbody tr td:nth-child(n){
   position:static;background:transparent;border:none;padding:0;width:auto;min-width:0;max-width:none;
   text-align:left;box-shadow:none;font-size:12px;overflow-wrap:anywhere;white-space:normal
  }
- .page .leaders-table tbody tr td:nth-child(1){color:var(--muted)}
+ .page .leaders-table tbody tr td:nth-child(1){grid-area:1/1;color:var(--muted)}
  .page .leaders-table tbody tr td:nth-child(1):before{content:"#"}
- .page .leaders-table tbody tr td:nth-child(2){grid-row:2;grid-column:1/3;color:var(--muted)}
- .page .leaders-table tbody tr td:nth-child(3){grid-row:1;grid-column:2;font-size:14px}
- .page .leaders-table tbody tr td:nth-child(4){grid-row:1/3;grid-column:3}
- .page .leaders-table tbody tr td:nth-child(5){grid-row:1/3;grid-column:4}
- .page .leaders-table td:nth-child(4):before{content:"较昨 ";color:var(--muted);font-weight:400}
- .page .leaders-table td:nth-child(5):before{content:"5日 ";color:var(--muted);font-weight:400}
- .page .leaders-table td:nth-child(6){grid-column:1/3}
- .page .leaders-table td:nth-child(7){grid-column:3}
- .page .leaders-table td:nth-child(8){grid-column:4}
- .page .leaders-table tbody tr td:nth-child(9){grid-column:1/-1;color:#40516d}
- .page .leaders-table td:nth-child(9):not(:has(b)){display:none}
+ .page .leaders-table tbody tr td:nth-child(2){grid-area:2/1;color:var(--muted)}
+ .page .leaders-table tbody tr td:nth-child(3){grid-area:1/2/3/3;font-size:14px}
+ .page .leaders-table tbody tr td[data-period]{grid-row:3;text-align:center;padding-block:4px;background:#ffffff96}
+ .page .leaders-table tbody tr td[data-period]:before{content:attr(data-period);display:block;font-size:11px;color:var(--muted);font-weight:400}
+ .page .leaders-table tbody tr td:nth-child(8){grid-area:1/3;text-align:right}
+ .page .leaders-table tbody tr td:nth-child(9){grid-area:1/4;text-align:right}
+ .page .leaders-table tbody tr td:nth-child(10){grid-area:2/3/3/5;text-align:right;color:var(--sub)}
+ .page .leaders-table tbody tr td:nth-child(10):has(b){grid-area:4/1/5/5;text-align:left}
+ .page .leaders-table .stock-clue{display:inline;margin-left:6px;font-size:12px}
 }
