@@ -97,16 +97,19 @@
   const placeCalendar=()=> (desktop.matches ? doc.querySelector(".top-actions") : toolbar).prepend(calendar);
   desktop.addEventListener("change", placeCalendar);
   placeCalendar();
-  const groups={decision:"市场概况",themes:"板块与交易",daily:"研究与验证"};
+  const groups={decision:"市场概况",themes:"板块与交易",daily:"研究与验证",lab:"试验田"};
   const glyphs={decision:"gauge",temperature:"activity",factors:"chart-no-axes-combined",themes:"layers",
     structure:"grid-2x2",leaders:"chart-column-increasing",rotation:"chart-candlestick",
-    daily:"list-filter",study:"chart-line",observe:"calendar-days"};
+    daily:"list-filter",study:"chart-line",observe:"calendar-days",
+    lab:"layout-dashboard",quality:"chart-column-increasing",cross:"layers"};
   const entries = [
     ["decision", "收盘判断", "#decision", "blue"],
     ["temperature", "温度与行情", ".overview", "rose"], ["factors", "多空因子", ".factor-grid", "amber"],
     ["themes", "主线板块", ".blocks", "violet"], ["structure", "盘面结构", ".market-structure", "teal"],
     ["leaders", "成交前排", "[data-leaders-section]", "blue"], ["rotation", "板块轮动", ".rotation", "teal"],
     ["daily", "个股日报", ".stock-daily", "violet"], ["study", "历史验证", "#review-study", "blue"], ["observe", "次日观察", ".observe", "amber"],
+    ["lab", "晨报兑现", "#review-lab", "blue"], ["quality", "涨停质量", "#review-quality", "rose"],
+    ["cross", "宝典对照", "#review-cross", "amber"],
   ].map(([id, title, selector, tone]) => {
     const section = doc.querySelector(selector);
     const target = section?.previousElementSibling?.classList.contains("bar-title") ? section.previousElementSibling : section;
