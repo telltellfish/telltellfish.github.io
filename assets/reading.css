@@ -1,8 +1,10 @@
 .reading-title,.ranking-head,.verify-filters,.ranking-items,.book-chips,.pair-review footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .reading-title{margin-bottom:12px;justify-content:space-between}
 .reading-title small{margin-right:auto}
-.reading-title button,#reader-state button{font:inherit;border:0;padding:5px 10px;cursor:pointer;background:#edf3ff;color:var(--action);font-size:14px;font-weight:650;border-radius:4px}
-.reading-title button:hover,#reader-state button:hover{background:#dde9ff}
+.reading-pair{margin-top:10px;font-size:13px;font-weight:600}
+.reading-pair a{color:var(--action);text-underline-offset:3px}
+.reading-title a[data-fulltext],#reader-state button{font:inherit;border:0;padding:5px 10px;cursor:pointer;background:#edf3ff;color:var(--action);font-size:14px;font-weight:650;border-radius:4px;text-decoration:none}
+.reading-title a[data-fulltext]:hover,#reader-state button:hover{background:#dde9ff}
 #reader-state button{padding:1px 6px;font-size:12px;margin-left:4px}
 #review-reading .reading-title h3{font-size:17px}
 #review-reading figure p{margin:9px 0;line-height:1.8}

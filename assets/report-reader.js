@@ -148,7 +148,16 @@
       $("#pages").replaceChildren();$("#boards").replaceChildren();$("#pdf-slot").replaceChildren();
       $(".paper-index").replaceChildren();
       if(reset)$("#query").value="";
-      if(!item){$(".paper-top h1").textContent="本期未收录";return}
+      const day=$("#dates").value;
+      if(local)document.title=[day,names[kind],"复盘啦"].filter(Boolean).join(" · ");
+      if(!item){
+        $(".paper-kicker").textContent="本机存档";
+        $(".paper-top h1").textContent=[day,names[kind],"本期未收录"].filter(Boolean).join(" · ");
+        $(".paper-meta").textContent="本机研读版尚未收录这期原文。";
+        if(local)$("#mode").hidden=$("#open").hidden=true;
+        moveMatch(1);
+        return;
+      }
       $(".paper-kicker").textContent=$("#dates").value.replaceAll("-",".")+"  /  "+(stock?"涨停数据":"原文研读");
       $(".paper-top h1").textContent=kind==="晨报"?"投知晨报":names[kind];
       $(".paper-meta").textContent=(stock?item.rows.length+" 条记录":item.folio.length+" 页　·　"+Number(item.chars).toLocaleString("zh-CN")+" 字符")+"　·　"+(local?"本机存档":"本次浏览器读取");
@@ -170,7 +179,14 @@
       kind=kinds.includes(k)?k:"晨报";pdf=false;
       const available=dates(library,kind);
       $("#dates").replaceChildren(...available.map(day=>new Option(day,day)));
-      $("#dates").value=available.includes(d)?d:available[0];
+      // Never substitute the latest issue for an explicit archive link.
+      const exact=/^\d{4}-\d{2}-\d{2}$/.test(d);
+      if(exact&&!available.includes(d)){
+        const missing=new Option(d+" · 未收录",d);
+        missing.disabled=true;
+        $("#dates").prepend(missing);
+      }
+      $("#dates").value=exact?d:available[0];
       $("#scope").selectedIndex=0;
       root.querySelectorAll("[data-k]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===kind)));
       render();

@@ -74,24 +74,38 @@
       ["公司澄清","题材关联与直接业务、持股关系需要分开，晨报收录了有关 DeepSeek 关联的澄清线索。",5],
       ["产业政策","消费税征收环节和税目调整是本期线索，影响需结合具体产品与生效时间。",7]]}
   };
-  function issue(k,d,meta) {
+  function paperLink(k,d,title,label){
+    return `<a data-fulltext="${k}" data-issue="${d}" href="fupan-reader://open/${k}/${d.replaceAll(".","-")}" rel="noreferrer" aria-label="${label} · ${title} ${d}">${label}</a>`;
+  }
+  function issue(k,d,meta,others,closeDay) {
     const title=k==="am"?"晨报":"复盘宝典";
-    if (!meta)return `<figure><h3>${title}</h3><p>截至所选日期没有对应资料。</p></figure>`;
+    const related=others.map(day=>{
+      const label=day===closeDay?"收盘日":"周"+"日一二三四五六"[new Date(day.replaceAll(".","-")).getUTCDay()];
+      return `<div class="reading-pair">${paperLink(k,day,title,label+title+" · "+day)}</div>`;
+    }).join("");
+    if (!meta)return `<figure><h3>${title}</h3><p>所选日期没有对应资料。</p>${related}</figure>`;
     const [pages,topics]=meta, notes=briefs[d]?.[k]||[];
     return `<figure><div class="reading-title"><h3>${title} · ${d}</h3><small>${pages} 页</small>
-      <button type="button" data-fulltext="${k}" data-issue="${d}">排版原文</button></div>
+      ${paperLink(k,d,title,"排版原文")}</div>
       ${notes.map(([label,line,p])=>`<p><strong>${label}</strong>${line} <small>P${p}</small></p>`).join("")}
       <div class="book-chips">${topics.map(([name,ps])=>`<span>${escape(name)} <small>P${ps.slice(0,3).join("、")}</small></span>`).join("")}</div>
+      ${related}
       </figure>`;
   }
-  function reading(key,latest){
+  function reading(key,latest,items){
     const books=window.FUPAN_DETAILS?.books||{};
-    const days=Object.keys(books).sort().reverse();
-    const am=latest?days.find(d=>books[d].am):key;
-    const pm=latest?days.find(d=>books[d].pm):key;
+    const days=Object.keys(books).filter(d=>/^\d{4}\.\d{2}\.\d{2}$/.test(d)).sort().reverse();
+    const previous=items?.map(x=>x.tradeDate.replaceAll("-",".")).filter(d=>d<key).at(-1);
+    function column(k){
+      const primary=latest?days.find(d=>books[d][k]):key;
+      // Include intervening issues, e.g. Sunday's edition, under their actual dates.
+      const others=days.filter(d=>d!==primary && books[d][k] &&
+        (d===key || (previous && d>previous && d<key) || (latest && d>key)));
+      return issue(k,primary,books[primary]?.[k],others,key);
+    }
     byId("review-reading").innerHTML=`<div class="lab-head"><h2>晨报与复盘宝典</h2>
-     <small>${latest?"最新两期资料按各自日期展示":"仅展示所选日期资料"} · <a href="#review-lab">查看晨报兑现</a></small></div>
-     <div class="lab-columns">${issue("am",am,books[am]?.am)}${issue("pm",pm,books[pm]?.pm)}</div>
+     <small>${latest?"最新两期资料按各自日期展示":"按原件日期展示"} · <a href="#review-lab">查看晨报兑现</a></small></div>
+     <div class="lab-columns">${column("am")}${column("pm")}</div>
      <p class="lab-foot">摘要与主题页码不代替原文。<span id="reader-state" role="status"></span></p>`;
     readerStatus();
   }
@@ -102,12 +116,19 @@
   function readerStatus(message=""){
     const state=byId("reader-state");
     if(!state)return;
-    state.textContent=message || (edition?"已载入本机文字，关闭页面后清除。":"排版原文需选择本机的《复盘啦·原文研读.html》，只在当前页面读取。");
+    state.textContent=message || (edition?"已载入本机文字，关闭页面后清除。":"排版原文在本机研读版打开。");
     if(edition){
       const clear=document.createElement("button");
       clear.type="button";clear.textContent="清除全文";
       clear.onclick=()=>{edition=null;readerStatus()};
       state.append(clear);
+    }else{
+      const manual=document.createElement("button");
+      manual.type="button";
+      manual.textContent="手动载入";
+      manual.title="选择本机的《复盘啦·原文研读.html》，只在当前页面读取";
+      manual.onclick=()=>loadLocalCopy();
+      state.append(manual);
     }
   }
   function showText(kind,day){
@@ -128,12 +149,20 @@
       readerStatus("原文版式无法识别，请在本机直接打开研读文件。");
     }
   }
+  let lastLink;
   byId("review-reading").addEventListener("click",e=>{
-    const button=e.target.closest("[data-fulltext]");
-    if(!button)return;
-    const day=button.dataset.issue.replaceAll(".","-");
-    const kind=button.dataset.fulltext==="am"?"晨报":"宝典";
-    if(edition)return showText(kind,day);
+    const link=e.target.closest("[data-fulltext]");
+    if(!link)return;
+    lastLink=link;
+    if(!edition)return;
+    e.preventDefault();
+    showIssue(link);
+  });
+  function showIssue(link){
+    showText(link.dataset.fulltext==="am"?"晨报":"宝典",link.dataset.issue.replaceAll(".","-"));
+  }
+  function loadLocalCopy(){
+    const link=lastLink?.isConnected?lastLink:byId("review-reading").querySelector("[data-fulltext]");
     chooser.value="";
     chooser.onchange=async()=>{
       const file=chooser.files[0];
@@ -156,17 +185,17 @@
         }
         edition=clean;
         readerStatus();
-        showText(kind,day);
+        if(link?.isConnected)showIssue(link);
       }catch{
         readerStatus("请选择新版《复盘啦·原文研读.html》，不是 PDF 或网页截图。");
       }finally{chooser.value=""}
     };
     chooser.click();
-  });
-  document.addEventListener("review:day",({detail:{key,pool,complete}})=>{
+  }
+  document.addEventListener("review:day",({detail:{key,pool,complete,items}})=>{
     if(!pool)return;
     movers(pool,complete);
     quality(key.replaceAll(".","-"),pool);
-    reading(key,key===window.MARKET_SENTIMENT_DATA?.tradeDate);
+    reading(key,key===window.MARKET_SENTIMENT_DATA?.tradeDate,items);
   });
 })();
