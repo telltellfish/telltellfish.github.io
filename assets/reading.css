@@ -1,16 +1,22 @@
 .reading-title,.ranking-head,.verify-filters,.ranking-items,.book-chips,.pair-review footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.reading-title{margin-bottom:12px;justify-content:space-between}
-.reading-title small{margin-right:auto}
-.reading-pair{margin-top:10px;font-size:13px;font-weight:600}
-.reading-pair a{color:var(--action);text-underline-offset:3px}
-.reading-title a[data-fulltext],#reader-state button{font:inherit;border:0;padding:5px 10px;cursor:pointer;background:#edf3ff;color:var(--action);font-size:14px;font-weight:650;border-radius:4px;text-decoration:none}
-.reading-title a[data-fulltext]:hover,#reader-state button:hover{background:#dde9ff}
-#reader-state button{padding:1px 6px;font-size:12px;margin-left:4px}
-#review-reading .reading-title h3{font-size:17px}
-#review-reading figure p{margin:9px 0;line-height:1.8}
-#review-reading figure p strong{color:#214ca6;margin-right:9px}
-.book-chips{padding-top:5px;gap:6px 15px;color:#415575;font-size:13px}
-.book-chips small{font-size:12px}
+#review-reading .edition{--spot:#b83639;--tint:#fff2ee;border-top:3px solid var(--spot);padding-top:15px;display:flex;flex-direction:column;min-width:0}
+#review-reading .edition-pm{--spot:#2654a4;--tint:#eef4ff}
+.reading-title{margin-bottom:10px;justify-content:space-between}
+#review-reading .reading-title small{font-size:13px;color:var(--spot);font-weight:600}
+#review-reading .reading-title h3{font:700 26px/1.4 "Songti SC",SimSun,serif;color:#18243b;margin:2px 0 0}
+#review-reading .reading-title a{padding:8px 14px;background:var(--spot);color:#fff;font-size:14px;font-weight:600;border-radius:5px}
+#review-reading .reading-title a:hover{filter:brightness(.88)}
+#review-reading .edition p{display:grid;grid-template-columns:4em minmax(0,1fr) auto;column-gap:10px;align-items:baseline;margin:6px 0;line-height:1.78;font-size:15px}
+#review-reading .edition p strong{color:var(--spot)}
+#review-reading .edition p span{text-wrap:balance}
+#review-reading .edition p a{font:13px Arial;color:#53637d;white-space:nowrap;min-width:25px;text-align:right}
+@media(max-width:540px){#review-reading .edition p{column-gap:7px;font-size:14px}}
+#review-reading .book-chips{margin-top:auto;gap:6px;padding-top:14px}
+#review-reading .book-chips a{background:var(--tint);padding:4px 8px;font-size:13px;color:#263852;border-radius:3px}
+#review-reading .book-chips small{font:12px Arial;color:var(--spot)}
+#review-reading .book-page:hover,.reading-pair a:hover{text-decoration:underline;text-underline-offset:3px}
+#review-reading .reading-pair{margin-top:16px;border-top:1px solid #e1e7ec;padding-top:11px;font-size:13px;font-weight:600}
+#review-reading .reading-pair a{color:var(--spot);margin-right:12px}
 .fpl-lab a,.ranking-head a,.pair-review a{text-decoration:none;color:var(--action)}
 .rank-ribbon{margin:0 0 16px;font-size:14px}
 .ranking-head{margin:17px 0 9px;line-height:1.65;font-size:14px;color:var(--ink)}

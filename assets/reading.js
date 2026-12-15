@@ -74,22 +74,25 @@
       ["公司澄清","题材关联与直接业务、持股关系需要分开，晨报收录了有关 DeepSeek 关联的澄清线索。",5],
       ["产业政策","消费税征收环节和税目调整是本期线索，影响需结合具体产品与生效时间。",7]]}
   };
-  function paperLink(k,d,title,label){
-    return `<a data-fulltext="${k}" data-issue="${d}" href="fupan-reader://open/${k}/${d.replaceAll(".","-")}" rel="noreferrer" aria-label="${label} · ${title} ${d}">${label}</a>`;
+  function paperLink(k,d,title,label,page=""){
+    const url=`reader.html?kind=${k}&amp;date=${d.replaceAll(".","-")}${page?"#p"+page:""}`;
+    return `<a ${page?'class="book-page"':'data-fulltext="'+k+'"'} data-issue="${d}" href="${url}" target="_blank" rel="noopener" aria-label="${page?"原文第 "+page+" 页":label} · ${title} ${d}">${label}</a>`;
   }
   function issue(k,d,meta,others,closeDay) {
-    const title=k==="am"?"晨报":"复盘宝典";
+    const title=k==="am"?"投知晨报":"复盘宝典";
+    const link=(label,page)=>paperLink(k,d,title,label,page);
     const related=others.map(day=>{
       const label=day===closeDay?"收盘日":"周"+"日一二三四五六"[new Date(day.replaceAll(".","-")).getUTCDay()];
-      return `<div class="reading-pair">${paperLink(k,day,title,label+title+" · "+day)}</div>`;
+      return paperLink(k,day,title,label+title+" · "+day);
     }).join("");
-    if (!meta)return `<figure><h3>${title}</h3><p>所选日期没有对应资料。</p>${related}</figure>`;
+    if(!meta)return `<figure><h3>${title}</h3><p>所选日期没有对应资料。</p>${related}</figure>`;
     const [pages,topics]=meta, notes=briefs[d]?.[k]||[];
-    return `<figure><div class="reading-title"><h3>${title} · ${d}</h3><small>${pages} 页</small>
-      ${paperLink(k,d,title,"排版原文")}</div>
-      ${notes.map(([label,line,p])=>`<p><strong>${label}</strong>${line} <small>P${p}</small></p>`).join("")}
-      <div class="book-chips">${topics.map(([name,ps])=>`<span>${escape(name)} <small>P${ps.slice(0,3).join("、")}</small></span>`).join("")}</div>
-      ${related}
+    return `<figure class="edition edition-${k}">
+      <div class="reading-title"><div><small>${k==="am"?"盘前":"盘后"} · ${d}　/　${pages} 页</small><h3>${title}</h3></div>
+      ${link("排版原文")}</div>
+      ${notes.map(([label,line,p])=>`<p><strong>${label}</strong><span>${line}</span>${link("P"+p,String(p).split("、")[0])}</p>`).join("")}
+      <div class="book-chips">${topics.map(([name,ps])=>link(escape(name)+" <small>P"+ps[0]+"</small>",ps[0])).join("")}</div>
+      ${related?`<div class="reading-pair">${related}</div>`:""}
       </figure>`;
   }
   function reading(key,latest,items){
@@ -105,92 +108,7 @@
     }
     byId("review-reading").innerHTML=`<div class="lab-head"><h2>晨报与复盘宝典</h2>
      <small>${latest?"最新两期资料按各自日期展示":"按原件日期展示"} · <a href="#review-lab">查看晨报兑现</a></small></div>
-     <div class="lab-columns">${column("am")}${column("pm")}</div>
-     <p class="lab-foot">摘要与主题页码不代替原文。<span id="reader-state" role="status"></span></p>`;
-    readerStatus();
-  }
-  let edition=null;
-  const chooser=document.createElement("input");
-  chooser.type="file";
-  chooser.accept=".html";
-  function readerStatus(message=""){
-    const state=byId("reader-state");
-    if(!state)return;
-    state.textContent=message || (edition?"已载入本机文字，关闭页面后清除。":"排版原文在本机研读版打开。");
-    if(edition){
-      const clear=document.createElement("button");
-      clear.type="button";clear.textContent="清除全文";
-      clear.onclick=()=>{edition=null;readerStatus()};
-      state.append(clear);
-    }else{
-      const manual=document.createElement("button");
-      manual.type="button";
-      manual.textContent="手动载入";
-      manual.title="选择本机的《复盘啦·原文研读.html》，只在当前页面读取";
-      manual.onclick=()=>loadLocalCopy();
-      state.append(manual);
-    }
-  }
-  function showText(kind,day){
-    if(!edition[kind]?.[day]){
-      readerStatus("本机研读版未包含该期原文。");
-      return;
-    }
-    const dialog=document.createElement("dialog");
-    dialog.className="paper-reader";
-    dialog.setAttribute("aria-label","本机排版原文");
-    dialog.addEventListener("close",()=>dialog.remove(),{once:true});
-    document.body.append(dialog);
-    try{
-      dialog.showModal();
-      window.mountPaperReader(dialog,edition,false,kind,day);
-    }catch{
-      dialog.remove();
-      readerStatus("原文版式无法识别，请在本机直接打开研读文件。");
-    }
-  }
-  let lastLink;
-  byId("review-reading").addEventListener("click",e=>{
-    const link=e.target.closest("[data-fulltext]");
-    if(!link)return;
-    lastLink=link;
-    if(!edition)return;
-    e.preventDefault();
-    showIssue(link);
-  });
-  function showIssue(link){
-    showText(link.dataset.fulltext==="am"?"晨报":"宝典",link.dataset.issue.replaceAll(".","-"));
-  }
-  function loadLocalCopy(){
-    const link=lastLink?.isConnected?lastLink:byId("review-reading").querySelector("[data-fulltext]");
-    chooser.value="";
-    chooser.onchange=async()=>{
-      const file=chooser.files[0];
-      if(!file)return;
-      try{
-        if(file.size>32*1024*1024)throw Error();
-        // Treat the selected HTML as data only. Never execute its scripts or open its paths.
-        const raw=await file.text();
-        const marker='<script type="application/json" id="fpl-local-v2">';
-        const pos=raw.indexOf(marker);
-        const end=raw.indexOf("</script>",pos+marker.length);
-        if(pos<0||end<0)throw Error();
-        const json=JSON.parse(raw.slice(pos+marker.length,end));
-        const clean={"晨报":{},"宝典":{}};
-        for(const k of Object.keys(clean)){
-          for(const [key,x] of Object.entries(json[k])){
-            if(!/^\d{4}-\d\d-\d\d$/.test(key)||!Array.isArray(x.blocks)||!Array.isArray(x.folio))throw Error();
-            clean[k][key]={blocks:x.blocks,cover:x.cover,chars:x.chars,folio:x.folio};
-          }
-        }
-        edition=clean;
-        readerStatus();
-        if(link?.isConnected)showIssue(link);
-      }catch{
-        readerStatus("请选择新版《复盘啦·原文研读.html》，不是 PDF 或网页截图。");
-      }finally{chooser.value=""}
-    };
-    chooser.click();
+     <div class="lab-columns">${column("am")}${column("pm")}</div>`;
   }
   document.addEventListener("review:day",({detail:{key,pool,complete,items}})=>{
     if(!pool)return;
