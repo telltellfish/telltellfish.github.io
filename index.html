@@ -3430,7 +3430,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         if (loadingPromise) return loadingPromise;
         loadingPromise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = `data/stock_daily_web.js?v=20261215173330`;
+          script.src = `data/stock_daily_web.js?v=20261216172851`;
           script.onload = () => resolve(window.STOCK_DAILY_REPORTS || {});
           script.onerror = () => reject(new Error("个股日报加载失败"));
           document.head.appendChild(script);
@@ -3456,7 +3456,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         if (!window.STOCK_DAILY_CONTEXTS) {
           if (!manifestPromise) manifestPromise = new Promise((resolve, reject) => {
             const script = document.createElement("script");
-            script.src = `data/stock_daily_contexts_web.js?v=20261215173330`;
+            script.src = `data/stock_daily_contexts_web.js?v=20261216172851`;
             script.onload = () => resolve(window.STOCK_DAILY_CONTEXTS || {});
             script.onerror = () => {
               script.remove();
@@ -4048,8 +4048,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
       };
     })();
   </script>
-  <script src="data/trend.js?v=20261215"></script>
-  <script src="data/latest_web.js?v=20261215-4b5e5f95b7" onerror="document.querySelector('[data-loading-text]').textContent='最新数据加载失败，请刷新后重试。'"></script>
+  <script src="data/trend.js?v=20261216"></script>
+  <script src="data/latest_web.js?v=20261216-7857d083db" onerror="document.querySelector('[data-loading-text]').textContent='最新数据加载失败，请刷新后重试。'"></script>
   <script>
     window.ensureRotationConstituents = (() => {
       let loadingPromise = null;
@@ -4058,7 +4058,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         if (loadingPromise) return loadingPromise;
         loadingPromise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = `data/rotation_constituents.js?v=20261215173330`;
+          script.src = `data/rotation_constituents.js?v=20261216172851`;
           script.onload = () => resolve(window.ROTATION_CONSTITUENTS || {});
           script.onerror = () => reject(new Error("板块个股明细加载失败"));
           document.head.appendChild(script);
@@ -4074,7 +4074,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         if (loadingPromise) return loadingPromise;
         loadingPromise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = `data/rotation_datasets.js?v=20261215173330`;
+          script.src = `data/rotation_datasets.js?v=20261216172851`;
           script.onload = () => resolve(window.ROTATION_DATASETS || {});
           script.onerror = () => reject(new Error("板块轮动榜单加载失败"));
           document.head.appendChild(script);
@@ -5023,8 +5023,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
       if (loadingScreen) loadingScreen.hidden = true;
     })();
   </script>
-  <script src="data/history.js?v=20261215-7c25374ed8"></script>
-  <script src="data/bond_equity_value.js?v=20261215"></script>
+  <script src="data/history.js?v=20261216-5ab14520ac"></script>
+  <script src="data/bond_equity_value.js?v=20261216"></script>
   <script>
     (function setupHistoryTrendPanel() {
       const latestData = window.MARKET_SENTIMENT_DATA || {};
@@ -5783,11 +5783,11 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
     })();
 
   </script>
-  <link rel="alternate" id="archive-src" href="data/replay.js?v=99300838b747" type="application/javascript">
-  <script src="data/market_details.js?v=7b10ab5c589e"></script>
+  <link rel="alternate" id="archive-src" href="data/replay.js?v=d8177c3ea41a" type="application/javascript">
+  <script src="data/market_details.js?v=65e86cc95f4a"></script>
   <script src="assets/workbench.js?v=484b016979"></script>
   <script src="assets/rotation-replay.js?v=43a1e82037"></script>
-  <script src="data/research.js?v=8f8f16d4a5e3"></script>
+  <script src="data/research.js?v=b2d548ef7c80"></script>
   <script src="assets/decision.js?v=51667417ad"></script>
   <script src="data/lab.js?v=1195413d8702"></script>
   <script src="assets/lab.js?v=135822f7e1"></script>
