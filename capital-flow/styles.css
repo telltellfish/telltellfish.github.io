@@ -98,6 +98,19 @@ table.etf-heat{width:100%;min-width:calc(92px + var(--dates) * 52px);border-coll
 .position-strip button[aria-pressed=true]{border-color:#42689b;background:#edf4fa;box-shadow:inset 0 3px #42689b}
 .position-strip small,.position-reading small{font-size:12px;font-weight:650;color:#405b76}
 .position-strip strong{font-size:20px;font-variant-numeric:tabular-nums}.position-strip span{font-size:12px}
+.etfo-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 12px;margin-top:14px}
+.etfo-heading span,.etfo-strip button span,.etfo-strip em{color:#506582;font:12px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+.etfo-strip.position-strip{margin:7px 0 15px}
+.etfo-strip button{gap:2px;grid-template-columns:repeat(2,auto);justify-content:space-between}
+.etfo-strip button small,.etfo-strip button strong{grid-column:1/-1}
+.etfo-strip button small{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:13px}
+.etfo-strip button small b{font-size:12px;font-weight:500}
+.etfo-strip button:hover,.etfo-strip button:focus-visible{border-color:#2856bf;background:#f3f7ff}
+.etfo-strip button[aria-pressed=true]{border-color:#2856bf;background:#eaf2ff;box-shadow:inset 0 3px #2856bf}
+.etfo-reset{background:#2856bf;color:white;border:none;border-radius:4px;padding:7px 12px;cursor:pointer}
+@media(max-width:1250px){.etfo-strip.position-strip button{grid-template-columns:1fr}}
+@media(max-width:850px){.etfo-strip.position-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.etfo-strip.position-strip button{padding:8px 9px}}
+
 .position-reading{border-left:3px solid #b77932;padding:10px 13px;background:#fcf5e9;margin:10px 0}
 .position-reading h3{margin:4px 0;font-size:17px}.position-reading p{margin:3px 0;line-height:1.6}
 .position-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;padding-block:10px;border-block:1px solid #e0daca;margin:9px 0;font-variant-numeric:tabular-nums}.position-facts dt{font-weight:650;color:#344c67}.position-facts dd{margin:0;line-height:1.55}
