@@ -1531,7 +1531,8 @@ const coverage=[
  ['统计颗粒度','证券代码','指标原生单位','主力、融资、成交可查股票。减持、回购、解禁及持仓对应披露公司；质押本机可查每家公司的公告记录数，不等于存续合同数。ETF 申赎与两融对应基金，期指和期权对应合约，回购利率对应期限；不折算成未经观测的成分股买卖。'],
  ['主力资金流向',sorted(D.mainFlow)[0],last(sorted(D.mainFlow)),'iFinD 逐股按成交归类；申万一级和全样本均从同一份股票记录加总。行业标签为采集时点快照，北交所未披露部分不补零。'],
  ['指数期权',sorted(D.derivatives)[0],last(sorted(D.derivatives)),'中金所交易日表；公开为指数与到期月汇总，本机数据库保留逐合约结算与持仓'],
- ['ETF 期权',sorted(D.etfOptions)[0],last(sorted(D.etfOptions)),'iFinD 结算与成交持仓，挂牌目录辅助校验。每指数一只代表，按标的和月份汇总，逐合约仅本机'],
+ ['ETF 期权 · 成交与持仓',sorted(D.etfOptionDaily||{})[0]||sorted(D.etfOptions)[0],last(sorted(D.etfOptions)),'历史按沪深交易所日表汇总，持仓只用已核验日终数；各日以实际覆盖为准。'],
+ ['ETF 期权 · 定价',sorted(D.etfOptions)[0],last(sorted(D.etfOptions)),'同日合约与标的匹配；历史结算用核验过的次日前结算，成交取 iFinD，逐合约仅本机。'],
  ['股指期货席位',sorted(D.derivatives).find(d=>Object.values(D.derivatives[d].f).some(x=>x[3])),sorted(D.derivatives).filter(d=>Object.values(D.derivatives[d].f).some(x=>x[3])).at(-1),'按合约取完整20名；未公布完整榜单的合约不计入席位增减'],
  ['融资长历史',R.scopes.all.start,R.asof,'东财市场合计与行业分别回溯；按周、月、年累计净买入，不累加余额'],
  ['公司资本行为',R.events[250].start,R.asof,'股东披露减持及回购方案，按不同事项日期归集'],
@@ -1552,6 +1553,9 @@ $('#tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)openTab
  if(key==='pfQuarter'&&e.target.closest('.reading-chapter'))state.pfJump=true;
  const restore=e.target.closest('.reading-chapter'),top=e.target.getBoundingClientRect().top;
  if(dayKeys.has(key))pinDate(e.target.value);
+ if(key==='opProd'){
+   const u=new URL(location.href);u.searchParams.set('option',e.target.value);history.replaceState(null,'',u);
+ }
  state[key]=e.target.value;render();
  if(restore){const next=root.querySelector('[data-key="'+CSS.escape(key)+'"]');if(next){next.focus({preventScroll:true});window.scrollBy(0,next.getBoundingClientRect().top-top)}}
 };
