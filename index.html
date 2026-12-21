@@ -3430,7 +3430,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         if (loadingPromise) return loadingPromise;
         loadingPromise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = `data/stock_daily_web.js?v=20261218164151`;
+          script.src = `data/stock_daily_web.js?v=20261221172537`;
           script.onload = () => resolve(window.STOCK_DAILY_REPORTS || {});
           script.onerror = () => reject(new Error("个股日报加载失败"));
           document.head.appendChild(script);
@@ -3456,7 +3456,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         if (!window.STOCK_DAILY_CONTEXTS) {
           if (!manifestPromise) manifestPromise = new Promise((resolve, reject) => {
             const script = document.createElement("script");
-            script.src = `data/stock_daily_contexts_web.js?v=20261218164151`;
+            script.src = `data/stock_daily_contexts_web.js?v=20261221172537`;
             script.onload = () => resolve(window.STOCK_DAILY_CONTEXTS || {});
             script.onerror = () => {
               script.remove();
@@ -4038,9 +4038,11 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
         const docs = report.documents || [];
         if (summaryEl) {
-          summaryEl.textContent = docs.length
-            ? `${report.label} 个股日报已整理，重点方向已合并前排排名，可左右滑动查看。`
-            : `${report.label} 暂无个股日报文档，待桌面“日报总结”更新后补齐。`;
+          summaryEl.textContent = !docs.length
+            ? `${report.label} 个股日报待补，尚无已复核的正文。`
+            : report.source === "forum-reviewed"
+              ? `${report.label} 个股日报 · 论坛正文复核，排名按当日整理，页码为原目录起始页。`
+              : `${report.label} 个股日报已整理，重点方向已合并前排排名，可左右滑动查看。`;
         }
 
         renderCombinedDaily(themesEl, report);
@@ -4048,8 +4050,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
       };
     })();
   </script>
-  <script src="data/trend.js?v=20261218"></script>
-  <script src="data/latest_web.js?v=20261218-763694acce" onerror="document.querySelector('[data-loading-text]').textContent='最新数据加载失败，请刷新后重试。'"></script>
+  <script src="data/trend.js?v=20261221"></script>
+  <script src="data/latest_web.js?v=20261221-30ff4720b5" onerror="document.querySelector('[data-loading-text]').textContent='最新数据加载失败，请刷新后重试。'"></script>
   <script>
     window.ensureRotationConstituents = (() => {
       let loadingPromise = null;
@@ -4058,7 +4060,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         if (loadingPromise) return loadingPromise;
         loadingPromise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = `data/rotation_constituents.js?v=20261218164151`;
+          script.src = `data/rotation_constituents.js?v=20261221172537`;
           script.onload = () => resolve(window.ROTATION_CONSTITUENTS || {});
           script.onerror = () => reject(new Error("板块个股明细加载失败"));
           document.head.appendChild(script);
@@ -4074,7 +4076,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         if (loadingPromise) return loadingPromise;
         loadingPromise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = `data/rotation_datasets.js?v=20261218164151`;
+          script.src = `data/rotation_datasets.js?v=20261221172537`;
           script.onload = () => resolve(window.ROTATION_DATASETS || {});
           script.onerror = () => reject(new Error("板块轮动榜单加载失败"));
           document.head.appendChild(script);
@@ -5023,8 +5025,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
       if (loadingScreen) loadingScreen.hidden = true;
     })();
   </script>
-  <script src="data/history.js?v=20261218-7840488ad1"></script>
-  <script src="data/bond_equity_value.js?v=20261218"></script>
+  <script src="data/history.js?v=20261221-16509d73f5"></script>
+  <script src="data/bond_equity_value.js?v=20261221"></script>
   <script>
     (function setupHistoryTrendPanel() {
       const latestData = window.MARKET_SENTIMENT_DATA || {};
@@ -5783,13 +5785,13 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
     })();
 
   </script>
-  <link rel="alternate" id="archive-src" href="data/replay.js?v=636d78ca266f" type="application/javascript">
-  <script src="data/market_details.js?v=33a5cb56b442"></script>
+  <link rel="alternate" id="archive-src" href="data/replay.js?v=c1a55e654d09" type="application/javascript">
+  <script src="data/market_details.js?v=d45d85d51a90"></script>
   <script src="assets/workbench.js?v=484b016979"></script>
   <script src="assets/rotation-replay.js?v=43a1e82037"></script>
-  <script src="data/research.js?v=db297a86f60a"></script>
+  <script src="data/research.js?v=7e2cbf9d83a4"></script>
   <script src="assets/decision.js?v=51667417ad"></script>
-  <script src="data/lab.js?v=6253ba936c4b"></script>
+  <script src="data/lab.js?v=8046d029e62c"></script>
   <script src="assets/lab.js?v=135822f7e1"></script>
   <script src="assets/reading.js?v=d86eaa20d0"></script>
   <script>
