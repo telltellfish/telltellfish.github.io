@@ -45,7 +45,7 @@
       const marks=[["一字封板",one,"#234295"],["换手封板",turn,"#4c81de"],["触板未封",open,"#df8129"],["待核",conflict,"#b14b62"],["表外",other,"#a3b3c8"]];
       const total=one+turn;
       bar=`<div class="ranking-head"><strong>当日封板质量</strong><small>分类已核 ${total} / ${sealed} 只封板股，换手板占已核封板股 ${total?(turn*100/total).toFixed(2)+"%":"—"}</small>
-        <a href="#review-quality">次日接力验证</a></div>
+        </div>
         <div class="lab-band" aria-hidden="true">${marks.map(([,n,c])=>`<i style="flex:${n};background:${c}"></i>`).join("")}</div>
         <div class="lab-chips">${marks.map(([title,n,c])=>`<span><i style="--mark:${c}"></i>${title}<b>${n}</b></span>`).join("")}</div>
         <small>封板与否以收盘行情为准。待核是原表与行情状态不同，表外是行情已触板但原表未收录。</small>`;
@@ -107,7 +107,7 @@
       return issue(k,primary,books[primary]?.[k],others,key);
     }
     byId("review-reading").innerHTML=`<div class="lab-head"><h2>晨报与复盘宝典</h2>
-     <small>${latest?"最新两期资料按各自日期展示":"按原件日期展示"} · <a href="#review-lab">查看晨报兑现</a></small></div>
+     <small>${latest?"最新两期资料按各自日期展示":"按原件日期展示"}</small></div>
      <div class="lab-columns">${column("am")}${column("pm")}</div>`;
   }
   document.addEventListener("review:day",({detail:{key,pool,complete,items}})=>{
