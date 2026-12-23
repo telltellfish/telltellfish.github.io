@@ -1,5 +1,5 @@
 window.BOND_EQUITY_VALUE_DATA = {
-  "generatedAt": "2026-12-22T17:08:26+08:00",
+  "generatedAt": "2026-12-23T17:24:08+08:00",
   "source": "local-ifind-validated",
   "status": "ready",
   "basis": {
@@ -9,16 +9,16 @@ window.BOND_EQUITY_VALUE_DATA = {
     "score": "过去十年风险溢价分位，分位越高越偏牛"
   },
   "current": {
-    "tradeDate": "2026-12-22",
-    "allAPe": 21.2476,
-    "earningsYield": "4.71%",
-    "bondYield": "1.51%",
-    "fedPremium": "3.19%",
+    "tradeDate": "2026-12-23",
+    "allAPe": 21.0654,
+    "earningsYield": "4.75%",
+    "bondYield": "1.52%",
+    "fedPremium": "3.23%",
     "fedAverage": "2.70%",
-    "percentile": 70.56,
-    "rangeText": "2018-05-17~2026-12-22",
+    "percentile": 72.63,
+    "rangeText": "2018-05-17~2026-12-23",
     "desc": "同花顺全A风险溢价 = 1 / 同花顺全A市盈率 - 中国十年期国债收益率",
-    "tip": "同花顺全A PE 为 21.25，十年期国债收益率为 1.51%，风险溢价 3.19%，处于过去十年 70.56% 分位。分位越高，越偏牛。"
+    "tip": "同花顺全A PE 为 21.07，十年期国债收益率为 1.52%，风险溢价 3.23%，处于过去十年 72.63% 分位。分位越高，越偏牛。"
   },
   "rows": [
     {
@@ -14632,17 +14632,24 @@ window.BOND_EQUITY_VALUE_DATA = {
     },
     {
       "tradeDate": "2026-12-21",
-      "pe": 21.247414,
-      "earningsYield": 4.706455100841919,
+      "pe": 21.247529,
+      "earningsYield": 4.7064296276522315,
       "bondYield": 1.5031,
-      "fedPremium": 3.203355100841919
+      "fedPremium": 3.2033296276522316
     },
     {
       "tradeDate": "2026-12-22",
-      "pe": 21.24763,
-      "earningsYield": 4.706407255773938,
+      "pe": 21.06462,
+      "earningsYield": 4.747296651921563,
       "bondYield": 1.5131,
-      "fedPremium": 3.193307255773938
+      "fedPremium": 3.2341966519215637
+    },
+    {
+      "tradeDate": "2026-12-23",
+      "pe": 21.065392,
+      "earningsYield": 4.7471226740048325,
+      "bondYield": 1.5185,
+      "fedPremium": 3.2286226740048325
     }
   ],
   "validationFailures": []
