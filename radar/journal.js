@@ -1,4 +1,4 @@
-import {eventLongVersion,usesIndependentLong} from './engine.js?v=be11ca878eb1';
+import {eventLongVersion,usesIndependentLong} from './engine.js?v=9b610b09659f';
 
 export const eventDay=e=>e.tradeDate||e.time?.slice(0,10)||'';
 // Older records without a strategy tag belong to the original short rules.
@@ -47,7 +47,20 @@ export function triggeredToday(events,day){
  }return result;
 }
 export function sortByTodaySignals(holdings,events,day){
- const hits=triggeredToday(events,day);
- return [...holdings].sort((a,b)=>Number(hits.has(b.code))-Number(hits.has(a.code))||(hits.has(a.code)&&hits.has(b.code)?String(hits.get(b.code).latest).localeCompare(String(hits.get(a.code).latest)):0));
+ return sortPoolRows(holdings,triggeredToday(events,day));
+}
+export function sortPoolRows(holdings,hits,quotes,order='none'){
+ const scale=order==='descending'?-1:order==='ascending'?1:0;
+ return [...holdings].sort((a,b)=>{
+  if(scale){
+   const left=quotes.get(a.code)?.change,right=quotes.get(b.code)?.change;
+   const hasLeft=Number.isFinite(left),hasRight=Number.isFinite(right);
+   if(hasLeft!==hasRight)return hasLeft?-1:1;
+   if(hasLeft&&left!==right)return (left-right)*scale;
+  }
+  const aHit=hits.get(a.code),bHit=hits.get(b.code);
+  if(aHit&&bHit)return String(bHit.latest).localeCompare(String(aHit.latest));
+  return Number(!!bHit)-Number(!!aHit);
+ });
 }
 export function journalRecords(events,day,code=''){return events.filter(e=>!e.supersededBy&&eventDay(e)===day&&(!code||e.code===code)).sort((a,b)=>String(b.time||'').localeCompare(String(a.time||''))||a.id.localeCompare(b.id))}

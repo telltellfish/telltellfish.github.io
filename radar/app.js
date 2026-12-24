@@ -1,6 +1,6 @@
-import {cnDate,fresh,tradingWindow,evaluate,prepareExact,applyCostBaseline,applyHoldingCycles,migrateDailyMonitoring,applyAssetMonitoring,normalizeShortVersion,shortVersionLabel,eventShortVersion,eventLongVersion,NEW_LONG_RULE_DAY,usesIndependentLong,minuteReplayCutoff} from './engine.js?v=be11ca878eb1';
-import {directionValue,minuteSamples,reconcileSignals,mergeHistoricalTransitions,isCurrentSample,summarizeShortRules,summarizeClosingSignals,signalStateKey} from './transitions.js?v=be11ca878eb1';
-import {eventDay,triggeredToday,sortByTodaySignals,journalRecords,versionEvents,versionJournalDetails,closingJournalSummary,hasLongVersions,hasVersionedLongDetail} from './journal.js?v=be11ca878eb1';
+import {cnDate,fresh,tradingWindow,evaluate,prepareExact,applyCostBaseline,applyHoldingCycles,migrateDailyMonitoring,applyAssetMonitoring,normalizeShortVersion,shortVersionLabel,eventShortVersion,eventLongVersion,NEW_LONG_RULE_DAY,usesIndependentLong,minuteReplayCutoff} from './engine.js?v=9b610b09659f';
+import {directionValue,minuteSamples,reconcileSignals,mergeHistoricalTransitions,isCurrentSample,summarizeShortRules,summarizeClosingSignals,signalStateKey} from './transitions.js?v=9b610b09659f';
+import {eventDay,triggeredToday,sortPoolRows,journalRecords,versionEvents,versionJournalDetails,closingJournalSummary,hasLongVersions,hasVersionedLongDetail} from './journal.js?v=9b610b09659f';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key='position-radar-pages-public-v1',startDate='2026-09-21',initialization='current-cost-20260921';let storageOK=true;function read(){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch{storageOK=false;return {}}}
 let saved=read(),positions=saved.positions||{},events=Array.isArray(saved.events)?saved.events:[],signalStates=saved.signalStates||{},historicalTransitions=[],sampleCache=new Map(),pool=[],costBaseline=null,exactData={},feedMeta={},quotes=new Map(),checks=new Map(),selected=null,view='all',ruleView='long',paused=false,loading=false,connected=false,lastRefresh=null,sound=false,audio=null,historyToken=0;
@@ -183,8 +183,9 @@ function status(h){
  return {long:label('long'),short:onlyLong?'仅监控多信号':!p||p.pendingCost?'空信号待成本':c?.eligible===false?'T+1 后监控':label('short')};
 }
 
+let changeSort='none';
 function renderRows(){const query=$('#search').value.trim().toLowerCase(),account=$('#account').value;const scope=view==='all'?heldPool():view==='watch'?watchPool():pool;let shown=scope.filter(h=>(!account||(view==='watch'?h.watchAccounts||[]:view==='all'?h.accounts:[...h.accounts,...h.watchAccounts||[]]).includes(account))&&(!query||h.name.toLowerCase().includes(query)||h.code.toLowerCase().includes(query)));const todayHits=triggeredToday(displayedEvents(),cnDate());if(view==='triggered')shown=shown.filter(h=>todayHits.has(h.code));if(view==='missing')shown=shown.filter(h=>checks.get(h.code)?.missing||!quotes.get(h.code)?.price);
-shown=sortByTodaySignals(shown,displayedEvents(),cnDate());
+shown=sortPoolRows(shown,todayHits,quotes,changeSort);
 const next=shown.some(h=>h.code===selected)?selected:shown[0]?.code||null,selectionChanged=next!==selected;selected=next;
 const emptyMessage=view==='all'&&!scope.length?'暂无持仓':'没有符合筛选条件的标的';
 $('#rows').innerHTML=shown.length?shown.map(h=>{const q=quotes.get(h.code),s=status(h),p=visiblePosition(h.code);return '<tr data-code="'+h.code+'" class="'+(h.code===selected?'selected':'')+'"><td><button class="stock-link" data-code="'+h.code+'">'+escape(h.name)+'</button><span class="stock-sub">'+h.code+' · '+escape(isWatchOnly(h)?'观察池 · '+watchStatus(h):h.sector)+'</span>'+(todayHits.has(h.code)?'<span class="today-priority">今日触发 '+[...todayHits.get(h.code).directions].map(x=>x==='long'?'多':'空').join(' / ')+' · '+todayHits.get(h.code).latest.slice(11,16)+'</span>':'')+'</td><td class="num price">'+quoteMoney(h,q?.price)+(h.assetType==='index'?' 点':'')+'</td>'+renderPnl(h,q,p)+'<td class="num holding-only">'+(publicMode?(isWatchOnly(h)?'观察池':escape(publicHoldingGroup(h))):costMoney(p,p?checks.get(h.code)?.cost:null)+'<span class="stock-sub">'+escape(isWatchOnly(h)?watchStatus(h)+(h.assetType==='index'?' · 点位监控':' · 无需成本'):p?.pendingCost?'未提供成本':p?.costLabel||p?.account||'未录入')+'</span>')+'</td><td class="num '+direction(q?.change)+'">'+pct(q?.change)+'</td><td><span class="tag '+(s.long==='当前有效'?'long':'unknown')+'">'+s.long+'</span></td><td class="holding-only"><span class="tag '+(s.short==='当前有效'?'hit':'unknown')+'">'+(publicMode&&!pool.some(publicShortEnabled)?'多信号':s.short)+'</span>'+shortRuleLabels(h)+'</td><td class="time">'+(q?.time?q.time.slice(5,10)+' '+tm(q.time):'等待行情')+'</td><td><button class="chevron" data-code="'+h.code+'" aria-label="查看'+escape(h.name)+'">›</button></td></tr>'}).join(''):'<tr><td colspan="'+(heldPool().length?9:6)+'" class="empty">'+emptyMessage+'</td></tr>';
@@ -306,6 +307,22 @@ $('#refresh').addEventListener('click',()=>refresh(true));$('#pause').addEventLi
 $('#sound').addEventListener('click',async()=>{try{audio??=new(window.AudioContext||window.webkitAudioContext)();await audio.resume();sound=!sound;$('#sound').textContent=sound?'声音已开启':'开启声音';if(sound)beep()}catch{toast('当前浏览器不支持声音提醒')}});
 $('#desktop').addEventListener('click',async()=>{if(!('Notification'in window)){toast('当前浏览器不支持桌面通知，请使用支持通知的浏览器打开。');return}const permission=await Notification.requestPermission();$('#desktop').textContent=permission==='granted'?'桌面通知已开启':'桌面通知';toast(permission==='granted'?'桌面通知已开启；仍须保持网页在线。':'通知未获允许，网页提示仍然可用。')});
 $('#testAlert').addEventListener('click',()=>{addEvent({id:crypto.randomUUID(),type:'test',name:'提醒测试',message:'这是一条测试提醒，并非真实多空信号。',time:new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}).replace(' ','T')+'+08:00'});renderEvents()});
+const sortChange=$('#sortChange'),sortHint=$('#sortHint');
+const changeModes={
+ none:{next:'descending',action:sortChange.title,hint:sortHint.textContent},
+ descending:{next:'ascending',action:'点击按跌幅从大到小排序',hint:'涨跌幅从高到低 · 点击查看条件'},
+ ascending:{next:'none',action:'点击恢复今日信号优先',hint:'涨跌幅从低到高 · 点击查看条件'}
+};
+sortChange.addEventListener('click',()=>{
+ changeSort=changeModes[changeSort].next;
+ const {action,hint}=changeModes[changeSort];
+ sortChange.closest('th').setAttribute('aria-sort',changeSort);
+ sortChange.title=action;
+ sortChange.setAttribute('aria-label','涨跌幅，'+action);
+ sortHint.textContent=hint;
+ renderRows();
+ sortChange.closest('.table-scroll').scrollTop=0;
+});
 $('#search').addEventListener('input',renderRows);$('#account').addEventListener('change',()=>{renderRows();renderDetail()});$$('[data-view]').forEach(b=>b.addEventListener('click',()=>{selectView(b.dataset.view);renderRows()}));
 function selectHolding(code){const h=pool.find(h=>h.code===code);if(!h)return;selected=code;$('.detail').classList.add('mobile-open');renderRows();renderDetail();loadHistory();if(innerWidth<951)$('.detail').scrollIntoView({behavior:'smooth',block:'start'})}
 $('#rows').addEventListener('click',e=>{const row=e.target.closest('[data-code]');if(row)selectHolding(row.dataset.code)});

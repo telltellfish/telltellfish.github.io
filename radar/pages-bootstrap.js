@@ -1,2 +1,2 @@
-import './pages-api.js?v=be11ca878eb1';
-await import('./app.js?v=be11ca878eb1');
+import './pages-api.js?v=9b610b09659f';
+await import('./app.js?v=9b610b09659f');

@@ -31,3 +31,11 @@
  .watch-only .metrics{grid-template-columns:1fr 1fr}
  .watch-only .metrics article:nth-child(3){grid-column:1/-1}
 }
+th.change-heading{padding:0}
+#sortChange{display:flex;align-items:center;justify-content:flex-end;gap:5px;width:100%;padding:14px 16px;font:inherit;color:inherit;background:transparent;border:0;border-radius:0}
+#sortChange svg{fill:currentColor;opacity:.7}
+.change-heading[aria-sort]:not([aria-sort="none"]) #sortChange,#sortChange:hover,#sortChange:focus-visible{color:var(--teal);background:var(--soft)}
+#sortChange:focus-visible{outline-offset:-3px}
+.change-heading:not([aria-sort="none"]) svg{opacity:1}
+.change-heading[aria-sort="ascending"] path:last-child,.change-heading[aria-sort="descending"] path:first-child{opacity:.22}
+@media(max-width:1250px){#sortChange{padding:13px 12px}}
