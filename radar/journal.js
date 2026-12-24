@@ -1,4 +1,4 @@
-import {eventLongVersion,usesIndependentLong} from './engine.js?v=9b610b09659f';
+import {eventLongVersion,usesIndependentLong} from './engine.js?v=a94f9e964931';
 
 export const eventDay=e=>e.tradeDate||e.time?.slice(0,10)||'';
 // Older records without a strategy tag belong to the original short rules.
@@ -43,15 +43,26 @@ export function closingJournalSummary(journal,version,day,holdings=[],code=''){
 }
 export function triggeredToday(events,day){
  const result=new Map();for(const e of events){if(!['long','short'].includes(e.type)||e.supersededBy||e.transition==='invalidated'||eventDay(e)!==day)continue;
-  const prior=result.get(e.code)||{latest:'',directions:new Set()};prior.latest=prior.latest>e.time?prior.latest:e.time;prior.directions.add(e.type);result.set(e.code,prior);
+  const prior=result.get(e.code)||{latest:'',directions:new Set()};prior.latest=prior.latest>e.time?prior.latest:e.time;prior.directions.add(e.type);
+  if(e.type==='long'&&e.time>(prior.latestLong||''))prior.latestLong=e.time;
+  result.set(e.code,prior);
  }return result;
 }
 export function sortByTodaySignals(holdings,events,day){
  return sortPoolRows(holdings,triggeredToday(events,day));
 }
-export function sortPoolRows(holdings,hits,quotes,order='none'){
+export function sortPoolRows(holdings,hits,quotes,order='none',statuses){
  const scale=order==='descending'?-1:order==='ascending'?1:0;
  return [...holdings].sort((a,b)=>{
+  if(order==='long'){
+   const left=statuses.get(a.code),right=statuses.get(b.code);
+   const activeA=!!left?.longActive,activeB=!!right?.longActive;
+   if(activeA!==activeB)return activeA?-1:1;
+   // Active rows use the start of the current episode, never a later short alert.
+   const timeA=activeA?left.longSince:hits.get(a.code)?.latestLong;
+   const timeB=activeB?right.longSince:hits.get(b.code)?.latestLong;
+   if(activeA||timeA||timeB)return (timeB||'').localeCompare(timeA||'');
+  }
   if(scale){
    const left=quotes.get(a.code)?.change,right=quotes.get(b.code)?.change;
    const hasLeft=Number.isFinite(left),hasRight=Number.isFinite(right);
