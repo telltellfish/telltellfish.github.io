@@ -1,6 +1,6 @@
 window.MARKET_TREND_DATA = {
-  "tradeDate": "2026.12.23",
-  "generatedAt": "2026-12-23T17:23:53+08:00",
+  "tradeDate": "2026.12.24",
+  "generatedAt": "2026-12-24T17:22:24+08:00",
   "historyChart": {
     "referenceCode": "883957.TI",
     "rangeOptions": [
@@ -26,12 +26,6 @@ window.MARKET_TREND_DATA = {
         "code": "000001.SH",
         "label": "上证指数",
         "points": [
-          {
-            "date": "2025.12.18",
-            "value": 3876.37,
-            "change": 0.1574,
-            "amount": 704895595179.0
-          },
           {
             "date": "2025.12.19",
             "value": 3890.448,
@@ -1500,7 +1494,13 @@ window.MARKET_TREND_DATA = {
             "date": "2026.12.23",
             "value": 3578.627,
             "change": -0.6781,
-            "amount": 591529821012.2
+            "amount": 591529821012.0
+          },
+          {
+            "date": "2026.12.24",
+            "value": 3583.724,
+            "change": 0.1424,
+            "amount": 540369178834.8
           }
         ]
       },
@@ -1508,12 +1508,6 @@ window.MARKET_TREND_DATA = {
         "code": "399001.SZ",
         "label": "深证成指",
         "points": [
-          {
-            "date": "2025.12.18",
-            "value": 13053.974,
-            "change": -1.2896,
-            "amount": 950587343385.27
-          },
           {
             "date": "2025.12.19",
             "value": 13140.214,
@@ -2983,6 +2977,12 @@ window.MARKET_TREND_DATA = {
             "value": 10437.285,
             "change": -1.7332,
             "amount": 719487473853.83
+          },
+          {
+            "date": "2026.12.24",
+            "value": 10478.057,
+            "change": 0.3906,
+            "amount": 657901134930.57
           }
         ]
       },
@@ -2990,12 +2990,6 @@ window.MARKET_TREND_DATA = {
         "code": "399006.SZ",
         "label": "创业板指",
         "points": [
-          {
-            "date": "2025.12.18",
-            "value": 3107.065,
-            "change": -2.1677,
-            "amount": 449855188773.62
-          },
           {
             "date": "2025.12.19",
             "value": 3122.238,
@@ -4465,6 +4459,12 @@ window.MARKET_TREND_DATA = {
             "value": 2227.326,
             "change": -2.5173,
             "amount": 326441537657.28
+          },
+          {
+            "date": "2026.12.24",
+            "value": 2238.043,
+            "change": 0.4812,
+            "amount": 300121662855.29
           }
         ]
       },
@@ -4472,12 +4472,6 @@ window.MARKET_TREND_DATA = {
         "code": "000688.SH",
         "label": "科创50",
         "points": [
-          {
-            "date": "2025.12.18",
-            "value": 1305.966,
-            "change": -1.4614,
-            "amount": 38718647751.0
-          },
           {
             "date": "2025.12.19",
             "value": 1308.589,
@@ -5946,7 +5940,13 @@ window.MARKET_TREND_DATA = {
             "date": "2026.12.23",
             "value": 1246.213,
             "change": -2.6661,
-            "amount": 79080744894.6
+            "amount": 79080744895.0
+          },
+          {
+            "date": "2026.12.24",
+            "value": 1263.059,
+            "change": 1.3518,
+            "amount": 73070259098.4
           }
         ]
       },
@@ -5954,12 +5954,6 @@ window.MARKET_TREND_DATA = {
         "code": "883957.TI",
         "label": "同花顺全A",
         "points": [
-          {
-            "date": "2025.12.18",
-            "value": 1839.221,
-            "change": 0.2394,
-            "amount": 1676779100000.0
-          },
           {
             "date": "2025.12.19",
             "value": 1865.439,
@@ -7429,6 +7423,12 @@ window.MARKET_TREND_DATA = {
             "value": 1579.15,
             "change": -2.3223,
             "amount": 1319017190000.0
+          },
+          {
+            "date": "2026.12.24",
+            "value": 1587.17,
+            "change": 0.5079,
+            "amount": 1205811650000.0
           }
         ]
       }
@@ -7437,11 +7437,6 @@ window.MARKET_TREND_DATA = {
       "turnover": {
         "label": "两市成交额",
         "points": [
-          {
-            "date": "2025.12.18",
-            "value": 1655482938564.27,
-            "display": "1.66万亿"
-          },
           {
             "date": "2025.12.19",
             "value": 1725914691954.14,
@@ -8664,8 +8659,13 @@ window.MARKET_TREND_DATA = {
           },
           {
             "date": "2026.12.23",
-            "value": 1311017294866.03,
+            "value": 1311017294865.83,
             "display": "1.31万亿"
+          },
+          {
+            "date": "2026.12.24",
+            "value": 1198270313765.37,
+            "display": "1.20万亿"
           }
         ]
       },
@@ -8675,1957 +8675,1951 @@ window.MARKET_TREND_DATA = {
         "mode": "stockCumulativeMedian",
         "points": [
           {
-            "date": "2025.12.23",
-            "value": -0.8155,
-            "display": "-0.82%",
-            "count": 5441,
-            "dailyValue": -0.8155,
-            "dailyDisplay": "-0.82%"
-          },
-          {
             "date": "2025.12.24",
-            "value": 0.1101,
-            "display": "+0.11%",
-            "count": 5445,
+            "value": 0.7921,
+            "display": "+0.79%",
+            "count": 5443,
             "dailyValue": 0.7921,
             "dailyDisplay": "+0.79%"
           },
           {
             "date": "2025.12.25",
-            "value": 0.8865,
-            "display": "+0.89%",
-            "count": 5448,
+            "value": 1.5172,
+            "display": "+1.52%",
+            "count": 5447,
             "dailyValue": 0.5345,
             "dailyDisplay": "+0.53%"
           },
           {
             "date": "2025.12.26",
-            "value": 0.6006,
-            "display": "+0.60%",
-            "count": 5450,
+            "value": 1.1994,
+            "display": "+1.20%",
+            "count": 5449,
             "dailyValue": -0.4831,
             "dailyDisplay": "-0.48%"
           },
           {
             "date": "2025.12.29",
-            "value": 0.335,
-            "display": "+0.34%",
-            "count": 5453,
+            "value": 0.8922,
+            "display": "+0.89%",
+            "count": 5452,
             "dailyValue": -0.4858,
             "dailyDisplay": "-0.49%"
           },
           {
             "date": "2025.12.30",
-            "value": -0.0645,
-            "display": "-0.06%",
-            "count": 5456,
+            "value": 0.5355,
+            "display": "+0.54%",
+            "count": 5455,
             "dailyValue": -0.5066,
             "dailyDisplay": "-0.51%"
           },
           {
             "date": "2025.12.31",
-            "value": 0.0,
-            "display": "+0.00%",
+            "value": 0.569,
+            "display": "+0.57%",
             "count": 5459,
             "dailyValue": -0.0721,
             "dailyDisplay": "-0.07%"
           },
           {
             "date": "2026.01.05",
-            "value": 1.6575,
-            "display": "+1.66%",
+            "value": 2.1802,
+            "display": "+2.18%",
             "count": 5461,
             "dailyValue": 1.1632,
             "dailyDisplay": "+1.16%"
           },
           {
             "date": "2026.01.06",
-            "value": 2.7273,
-            "display": "+2.73%",
+            "value": 3.2939,
+            "display": "+3.29%",
             "count": 5462,
             "dailyValue": 0.8447,
             "dailyDisplay": "+0.84%"
           },
           {
             "date": "2026.01.07",
-            "value": 2.6892,
-            "display": "+2.69%",
+            "value": 3.3267,
+            "display": "+3.33%",
             "count": 5463,
             "dailyValue": -0.392,
             "dailyDisplay": "-0.39%"
           },
           {
             "date": "2026.01.08",
-            "value": 3.6198,
-            "display": "+3.62%",
+            "value": 4.1726,
+            "display": "+4.17%",
             "count": 5463,
             "dailyValue": 0.6873,
             "dailyDisplay": "+0.69%"
           },
           {
             "date": "2026.01.09",
-            "value": 4.6753,
-            "display": "+4.68%",
+            "value": 5.2493,
+            "display": "+5.25%",
             "count": 5463,
             "dailyValue": 0.6829,
             "dailyDisplay": "+0.68%"
           },
           {
             "date": "2026.01.12",
-            "value": 6.2759,
-            "display": "+6.28%",
+            "value": 6.7575,
+            "display": "+6.76%",
             "count": 5463,
             "dailyValue": 1.283,
             "dailyDisplay": "+1.28%"
           },
           {
             "date": "2026.01.13",
-            "value": 5.2076,
-            "display": "+5.21%",
+            "value": 5.8275,
+            "display": "+5.83%",
             "count": 5463,
             "dailyValue": -1.0395,
             "dailyDisplay": "-1.04%"
           },
           {
             "date": "2026.01.14",
-            "value": 5.6452,
-            "display": "+5.65%",
+            "value": 6.2,
+            "display": "+6.20%",
             "count": 5463,
             "dailyValue": 0.0538,
             "dailyDisplay": "+0.05%"
           },
           {
             "date": "2026.01.15",
-            "value": 5.6378,
-            "display": "+5.64%",
+            "value": 6.1867,
+            "display": "+6.19%",
             "count": 5464,
             "dailyValue": -0.3741,
             "dailyDisplay": "-0.37%"
           },
           {
             "date": "2026.01.16",
-            "value": 5.82,
-            "display": "+5.82%",
+            "value": 6.3536,
+            "display": "+6.35%",
             "count": 5465,
             "dailyValue": -0.3012,
             "dailyDisplay": "-0.30%"
           },
           {
             "date": "2026.01.19",
-            "value": 6.7922,
-            "display": "+6.79%",
+            "value": 7.4986,
+            "display": "+7.50%",
             "count": 5465,
             "dailyValue": 0.7718,
             "dailyDisplay": "+0.77%"
           },
           {
             "date": "2026.01.20",
-            "value": 6.4359,
-            "display": "+6.44%",
+            "value": 7.0022,
+            "display": "+7.00%",
             "count": 5465,
             "dailyValue": -0.4088,
             "dailyDisplay": "-0.41%"
           },
           {
             "date": "2026.01.21",
-            "value": 7.0752,
-            "display": "+7.08%",
+            "value": 7.7266,
+            "display": "+7.73%",
             "count": 5466,
             "dailyValue": 0.321,
             "dailyDisplay": "+0.32%"
           },
           {
             "date": "2026.01.22",
-            "value": 7.8471,
-            "display": "+7.85%",
+            "value": 8.6177,
+            "display": "+8.62%",
             "count": 5467,
             "dailyValue": 0.6237,
             "dailyDisplay": "+0.62%"
           },
           {
             "date": "2026.01.23",
-            "value": 9.3066,
-            "display": "+9.31%",
+            "value": 10.0112,
+            "display": "+10.01%",
             "count": 5467,
             "dailyValue": 0.9047,
             "dailyDisplay": "+0.90%"
           },
           {
             "date": "2026.01.26",
-            "value": 7.9341,
-            "display": "+7.93%",
+            "value": 8.6162,
+            "display": "+8.62%",
             "count": 5467,
             "dailyValue": -1.3523,
             "dailyDisplay": "-1.35%"
           },
           {
             "date": "2026.01.27",
-            "value": 7.5169,
-            "display": "+7.52%",
+            "value": 8.1272,
+            "display": "+8.13%",
             "count": 5467,
             "dailyValue": -0.654,
             "dailyDisplay": "-0.65%"
           },
           {
             "date": "2026.01.28",
-            "value": 6.6521,
-            "display": "+6.65%",
+            "value": 7.2566,
+            "display": "+7.26%",
             "count": 5469,
             "dailyValue": -1.0462,
             "dailyDisplay": "-1.05%"
           },
           {
             "date": "2026.01.29",
-            "value": 5.5846,
-            "display": "+5.58%",
+            "value": 6.1645,
+            "display": "+6.16%",
             "count": 5470,
             "dailyValue": -0.944,
             "dailyDisplay": "-0.94%"
           },
           {
             "date": "2026.01.30",
-            "value": 5.2528,
-            "display": "+5.25%",
+            "value": 5.9829,
+            "display": "+5.98%",
             "count": 5471,
             "dailyValue": -0.2182,
             "dailyDisplay": "-0.22%"
           },
           {
             "date": "2026.02.02",
-            "value": 2.8998,
-            "display": "+2.90%",
+            "value": 3.4856,
+            "display": "+3.49%",
             "count": 5471,
             "dailyValue": -2.1091,
             "dailyDisplay": "-2.11%"
           },
           {
             "date": "2026.02.03",
-            "value": 4.7775,
-            "display": "+4.78%",
+            "value": 5.4502,
+            "display": "+5.45%",
             "count": 5472,
             "dailyValue": 1.8868,
             "dailyDisplay": "+1.89%"
           },
           {
             "date": "2026.02.04",
-            "value": 5.5516,
-            "display": "+5.55%",
+            "value": 6.1134,
+            "display": "+6.11%",
             "count": 5472,
             "dailyValue": 0.4436,
             "dailyDisplay": "+0.44%"
           },
           {
             "date": "2026.02.05",
-            "value": 4.6558,
-            "display": "+4.66%",
+            "value": 5.2161,
+            "display": "+5.22%",
             "count": 5473,
             "dailyValue": -0.8477,
             "dailyDisplay": "-0.85%"
           },
           {
             "date": "2026.02.06",
-            "value": 4.8471,
-            "display": "+4.85%",
+            "value": 5.478,
+            "display": "+5.48%",
             "count": 5473,
             "dailyValue": 0.0363,
             "dailyDisplay": "+0.04%"
           },
           {
             "date": "2026.02.09",
-            "value": 6.4263,
-            "display": "+6.43%",
+            "value": 7.0336,
+            "display": "+7.03%",
             "count": 5473,
             "dailyValue": 1.2935,
             "dailyDisplay": "+1.29%"
           },
           {
             "date": "2026.02.10",
-            "value": 6.4945,
-            "display": "+6.49%",
+            "value": 7.0686,
+            "display": "+7.07%",
             "count": 5476,
             "dailyValue": -0.2613,
             "dailyDisplay": "-0.26%"
           },
           {
             "date": "2026.02.11",
-            "value": 6.3373,
-            "display": "+6.34%",
+            "value": 6.9515,
+            "display": "+6.95%",
             "count": 5477,
             "dailyValue": -0.3053,
             "dailyDisplay": "-0.31%"
           },
           {
             "date": "2026.02.12",
-            "value": 6.0736,
-            "display": "+6.07%",
+            "value": 6.6065,
+            "display": "+6.61%",
             "count": 5478,
             "dailyValue": -0.5027,
             "dailyDisplay": "-0.50%"
           },
           {
             "date": "2026.02.13",
-            "value": 5.4962,
-            "display": "+5.50%",
+            "value": 6.0302,
+            "display": "+6.03%",
             "count": 5478,
             "dailyValue": -0.7189,
             "dailyDisplay": "-0.72%"
           },
           {
             "date": "2026.02.24",
-            "value": 6.8561,
-            "display": "+6.86%",
+            "value": 7.6032,
+            "display": "+7.60%",
             "count": 5478,
             "dailyValue": 1.2114,
             "dailyDisplay": "+1.21%"
           },
           {
             "date": "2026.02.25",
-            "value": 7.8481,
-            "display": "+7.85%",
+            "value": 8.5261,
+            "display": "+8.53%",
             "count": 5478,
             "dailyValue": 0.617,
             "dailyDisplay": "+0.62%"
           },
           {
             "date": "2026.02.26",
-            "value": 7.9794,
-            "display": "+7.98%",
+            "value": 8.7626,
+            "display": "+8.76%",
             "count": 5479,
             "dailyValue": -0.1614,
             "dailyDisplay": "-0.16%"
           },
           {
             "date": "2026.02.27",
-            "value": 8.6045,
-            "display": "+8.60%",
+            "value": 9.3863,
+            "display": "+9.39%",
             "count": 5479,
             "dailyValue": 0.3534,
             "dailyDisplay": "+0.35%"
           },
           {
             "date": "2026.03.02",
-            "value": 6.3399,
-            "display": "+6.34%",
+            "value": 6.9505,
+            "display": "+6.95%",
             "count": 5479,
             "dailyValue": -2.4439,
             "dailyDisplay": "-2.44%"
           },
           {
             "date": "2026.03.03",
-            "value": 3.1339,
-            "display": "+3.13%",
+            "value": 3.804,
+            "display": "+3.80%",
             "count": 5479,
             "dailyValue": -3.4012,
             "dailyDisplay": "-3.40%"
           },
           {
             "date": "2026.03.04",
-            "value": 2.3646,
-            "display": "+2.36%",
+            "value": 2.9645,
+            "display": "+2.96%",
             "count": 5480,
             "dailyValue": -0.7524,
             "dailyDisplay": "-0.75%"
           },
           {
             "date": "2026.03.05",
-            "value": 3.6152,
-            "display": "+3.62%",
+            "value": 4.1958,
+            "display": "+4.20%",
             "count": 5481,
             "dailyValue": 0.9884,
             "dailyDisplay": "+0.99%"
           },
           {
             "date": "2026.03.06",
-            "value": 5.3636,
-            "display": "+5.36%",
+            "value": 6.1326,
+            "display": "+6.13%",
             "count": 5482,
             "dailyValue": 1.4199,
             "dailyDisplay": "+1.42%"
           },
           {
             "date": "2026.03.09",
-            "value": 4.5322,
-            "display": "+4.53%",
+            "value": 5.3333,
+            "display": "+5.33%",
             "count": 5483,
             "dailyValue": -0.9992,
             "dailyDisplay": "-1.00%"
           },
           {
             "date": "2026.03.10",
-            "value": 6.3144,
-            "display": "+6.31%",
+            "value": 7.0321,
+            "display": "+7.03%",
             "count": 5483,
             "dailyValue": 1.5518,
             "dailyDisplay": "+1.55%"
           },
           {
             "date": "2026.03.11",
-            "value": 6.1903,
-            "display": "+6.19%",
+            "value": 6.8723,
+            "display": "+6.87%",
             "count": 5483,
             "dailyValue": -0.4303,
             "dailyDisplay": "-0.43%"
           },
           {
             "date": "2026.03.12",
-            "value": 5.4444,
-            "display": "+5.44%",
+            "value": 6.2117,
+            "display": "+6.21%",
             "count": 5483,
             "dailyValue": -1.1033,
             "dailyDisplay": "-1.10%"
           },
           {
             "date": "2026.03.13",
-            "value": 4.7742,
-            "display": "+4.77%",
+            "value": 5.4589,
+            "display": "+5.46%",
             "count": 5483,
             "dailyValue": -0.8299,
             "dailyDisplay": "-0.83%"
           },
           {
             "date": "2026.03.16",
-            "value": 4.8957,
-            "display": "+4.90%",
+            "value": 5.6362,
+            "display": "+5.64%",
             "count": 5483,
             "dailyValue": 0.1385,
             "dailyDisplay": "+0.14%"
           },
           {
             "date": "2026.03.17",
-            "value": 3.0382,
-            "display": "+3.04%",
+            "value": 3.6269,
+            "display": "+3.63%",
             "count": 5483,
             "dailyValue": -1.8974,
             "dailyDisplay": "-1.90%"
           },
           {
             "date": "2026.03.18",
-            "value": 3.7898,
-            "display": "+3.79%",
+            "value": 4.4239,
+            "display": "+4.42%",
             "count": 5484,
             "dailyValue": 0.8,
             "dailyDisplay": "+0.80%"
           },
           {
             "date": "2026.03.19",
-            "value": 1.3909,
-            "display": "+1.39%",
+            "value": 1.9503,
+            "display": "+1.95%",
             "count": 5484,
             "dailyValue": -2.6867,
             "dailyDisplay": "-2.69%"
           },
           {
             "date": "2026.03.20",
-            "value": -1.0135,
-            "display": "-1.01%",
+            "value": -0.4082,
+            "display": "-0.41%",
             "count": 5485,
             "dailyValue": -2.4828,
             "dailyDisplay": "-2.48%"
           },
           {
             "date": "2026.03.23",
-            "value": -6.7788,
-            "display": "-6.78%",
+            "value": -6.2249,
+            "display": "-6.22%",
             "count": 5485,
             "dailyValue": -5.6546,
             "dailyDisplay": "-5.65%"
           },
           {
             "date": "2026.03.24",
-            "value": -3.5957,
-            "display": "-3.60%",
+            "value": -2.9563,
+            "display": "-2.96%",
             "count": 5485,
             "dailyValue": 3.2442,
             "dailyDisplay": "+3.24%"
           },
           {
             "date": "2026.03.25",
-            "value": -1.6749,
-            "display": "-1.67%",
+            "value": -1.1029,
+            "display": "-1.10%",
             "count": 5487,
             "dailyValue": 1.6556,
             "dailyDisplay": "+1.66%"
           },
           {
             "date": "2026.03.26",
-            "value": -3.1572,
-            "display": "-3.16%",
+            "value": -2.5271,
+            "display": "-2.53%",
             "count": 5487,
             "dailyValue": -1.6313,
             "dailyDisplay": "-1.63%"
           },
           {
             "date": "2026.03.27",
-            "value": -1.8752,
-            "display": "-1.88%",
+            "value": -1.2295,
+            "display": "-1.23%",
             "count": 5488,
             "dailyValue": 1.1873,
             "dailyDisplay": "+1.19%"
           },
           {
             "date": "2026.03.30",
-            "value": -1.4272,
-            "display": "-1.43%",
+            "value": -0.8594,
+            "display": "-0.86%",
             "count": 5489,
             "dailyValue": 0.1495,
             "dailyDisplay": "+0.15%"
           },
           {
             "date": "2026.03.31",
-            "value": -2.4316,
-            "display": "-2.43%",
+            "value": -1.8126,
+            "display": "-1.81%",
             "count": 5492,
             "dailyValue": -1.4308,
             "dailyDisplay": "-1.43%"
           },
           {
             "date": "2026.04.01",
-            "value": -0.935,
-            "display": "-0.93%",
+            "value": -0.4208,
+            "display": "-0.42%",
             "count": 5493,
             "dailyValue": 1.4911,
             "dailyDisplay": "+1.49%"
           },
           {
             "date": "2026.04.02",
-            "value": -2.3568,
-            "display": "-2.36%",
+            "value": -1.7628,
+            "display": "-1.76%",
             "count": 5493,
             "dailyValue": -1.7699,
             "dailyDisplay": "-1.77%"
           },
           {
             "date": "2026.04.03",
-            "value": -4.7025,
-            "display": "-4.70%",
+            "value": -4.1958,
+            "display": "-4.20%",
             "count": 5493,
             "dailyValue": -2.3523,
             "dailyDisplay": "-2.35%"
           },
           {
             "date": "2026.04.07",
-            "value": -3.4956,
-            "display": "-3.50%",
+            "value": -2.8961,
+            "display": "-2.90%",
             "count": 5493,
             "dailyValue": 1.1268,
             "dailyDisplay": "+1.13%"
           },
           {
             "date": "2026.04.08",
-            "value": -0.1131,
-            "display": "-0.11%",
+            "value": 0.4494,
+            "display": "+0.45%",
             "count": 5495,
             "dailyValue": 3.7194,
             "dailyDisplay": "+3.72%"
           },
           {
             "date": "2026.04.09",
-            "value": -1.6071,
-            "display": "-1.61%",
+            "value": -0.954,
+            "display": "-0.95%",
             "count": 5495,
             "dailyValue": -1.5962,
             "dailyDisplay": "-1.60%"
           },
           {
             "date": "2026.04.10",
-            "value": -0.6156,
-            "display": "-0.62%",
+            "value": 0.0833,
+            "display": "+0.08%",
             "count": 5498,
             "dailyValue": 0.8332,
             "dailyDisplay": "+0.83%"
           },
           {
             "date": "2026.04.13",
-            "value": -0.7843,
-            "display": "-0.78%",
+            "value": -0.1387,
+            "display": "-0.14%",
             "count": 5499,
             "dailyValue": -0.1986,
             "dailyDisplay": "-0.20%"
           },
           {
             "date": "2026.04.14",
-            "value": -0.0,
-            "display": "-0.00%",
+            "value": 0.6563,
+            "display": "+0.66%",
             "count": 5499,
             "dailyValue": 0.625,
             "dailyDisplay": "+0.62%"
           },
           {
             "date": "2026.04.15",
-            "value": -0.2575,
-            "display": "-0.26%",
+            "value": 0.4073,
+            "display": "+0.41%",
             "count": 5499,
             "dailyValue": -0.6503,
             "dailyDisplay": "-0.65%"
           },
           {
             "date": "2026.04.16",
-            "value": 0.9946,
-            "display": "+0.99%",
+            "value": 1.6178,
+            "display": "+1.62%",
             "count": 5502,
             "dailyValue": 1.0557,
             "dailyDisplay": "+1.06%"
           },
           {
             "date": "2026.04.17",
-            "value": 0.8804,
-            "display": "+0.88%",
+            "value": 1.5217,
+            "display": "+1.52%",
             "count": 5503,
             "dailyValue": -0.2406,
             "dailyDisplay": "-0.24%"
           },
           {
             "date": "2026.04.20",
-            "value": 1.3667,
-            "display": "+1.37%",
+            "value": 2.1693,
+            "display": "+2.17%",
             "count": 5504,
             "dailyValue": 0.4781,
             "dailyDisplay": "+0.48%"
           },
           {
             "date": "2026.04.21",
-            "value": 1.0688,
-            "display": "+1.07%",
+            "value": 1.8117,
+            "display": "+1.81%",
             "count": 5506,
             "dailyValue": -0.5714,
             "dailyDisplay": "-0.57%"
           },
           {
             "date": "2026.04.22",
-            "value": 1.3946,
-            "display": "+1.39%",
+            "value": 2.0359,
+            "display": "+2.04%",
             "count": 5506,
             "dailyValue": 0.1642,
             "dailyDisplay": "+0.16%"
           },
           {
             "date": "2026.04.23",
-            "value": 0.3,
-            "display": "+0.30%",
+            "value": 1.0589,
+            "display": "+1.06%",
             "count": 5506,
             "dailyValue": -1.3752,
             "dailyDisplay": "-1.38%"
           },
           {
             "date": "2026.04.24",
-            "value": 0.085,
-            "display": "+0.08%",
+            "value": 0.6452,
+            "display": "+0.65%",
             "count": 5508,
             "dailyValue": -0.6094,
             "dailyDisplay": "-0.61%"
           },
           {
             "date": "2026.04.27",
-            "value": 0.7614,
-            "display": "+0.76%",
+            "value": 1.3418,
+            "display": "+1.34%",
             "count": 5509,
             "dailyValue": 0.5748,
             "dailyDisplay": "+0.57%"
           },
           {
             "date": "2026.04.28",
-            "value": -0.1931,
-            "display": "-0.19%",
+            "value": 0.5952,
+            "display": "+0.60%",
             "count": 5509,
             "dailyValue": -1.2043,
             "dailyDisplay": "-1.20%"
           },
           {
             "date": "2026.04.29",
-            "value": 1.1529,
-            "display": "+1.15%",
+            "value": 1.6389,
+            "display": "+1.64%",
             "count": 5510,
             "dailyValue": 1.1197,
             "dailyDisplay": "+1.12%"
           },
           {
             "date": "2026.04.30",
-            "value": 1.306,
-            "display": "+1.31%",
+            "value": 1.9629,
+            "display": "+1.96%",
             "count": 5511,
             "dailyValue": 0.171,
             "dailyDisplay": "+0.17%"
           },
           {
             "date": "2026.05.06",
-            "value": 2.4138,
-            "display": "+2.41%",
+            "value": 2.9879,
+            "display": "+2.99%",
             "count": 5511,
             "dailyValue": 1.0255,
             "dailyDisplay": "+1.03%"
           },
           {
             "date": "2026.05.07",
-            "value": 3.1809,
-            "display": "+3.18%",
+            "value": 3.6029,
+            "display": "+3.60%",
             "count": 5512,
             "dailyValue": 0.694,
             "dailyDisplay": "+0.69%"
           },
           {
             "date": "2026.05.08",
-            "value": 3.8462,
-            "display": "+3.85%",
+            "value": 4.4587,
+            "display": "+4.46%",
             "count": 5512,
             "dailyValue": 0.725,
             "dailyDisplay": "+0.72%"
           },
           {
             "date": "2026.05.11",
-            "value": 4.5525,
-            "display": "+4.55%",
+            "value": 5.1856,
+            "display": "+5.19%",
             "count": 5514,
             "dailyValue": 0.3226,
             "dailyDisplay": "+0.32%"
           },
           {
             "date": "2026.05.12",
-            "value": 3.4349,
-            "display": "+3.43%",
+            "value": 3.8794,
+            "display": "+3.88%",
             "count": 5514,
             "dailyValue": -1.4238,
             "dailyDisplay": "-1.42%"
           },
           {
             "date": "2026.05.13",
-            "value": 4.0429,
-            "display": "+4.04%",
+            "value": 4.669,
+            "display": "+4.67%",
             "count": 5514,
             "dailyValue": 0.3559,
             "dailyDisplay": "+0.36%"
           },
           {
             "date": "2026.05.14",
-            "value": 2.2355,
-            "display": "+2.24%",
+            "value": 2.8488,
+            "display": "+2.85%",
             "count": 5514,
             "dailyValue": -2.0611,
             "dailyDisplay": "-2.06%"
           },
           {
             "date": "2026.05.15",
-            "value": 1.7487,
-            "display": "+1.75%",
+            "value": 2.4109,
+            "display": "+2.41%",
             "count": 5516,
             "dailyValue": -0.8446,
             "dailyDisplay": "-0.84%"
           },
           {
             "date": "2026.05.18",
-            "value": 1.7708,
-            "display": "+1.77%",
+            "value": 2.3186,
+            "display": "+2.32%",
             "count": 5518,
             "dailyValue": -0.3482,
             "dailyDisplay": "-0.35%"
           },
           {
             "date": "2026.05.19",
-            "value": 2.607,
-            "display": "+2.61%",
+            "value": 3.1999,
+            "display": "+3.20%",
             "count": 5518,
             "dailyValue": 0.7146,
             "dailyDisplay": "+0.71%"
           },
           {
             "date": "2026.05.20",
-            "value": 1.7561,
-            "display": "+1.76%",
+            "value": 2.4248,
+            "display": "+2.42%",
             "count": 5518,
             "dailyValue": -1.2075,
             "dailyDisplay": "-1.21%"
           },
           {
             "date": "2026.05.21",
-            "value": -0.9953,
-            "display": "-1.00%",
+            "value": -0.4367,
+            "display": "-0.44%",
             "count": 5518,
             "dailyValue": -3.0695,
             "dailyDisplay": "-3.07%"
           },
           {
             "date": "2026.05.22",
-            "value": 0.5821,
-            "display": "+0.58%",
+            "value": 1.011,
+            "display": "+1.01%",
             "count": 5521,
             "dailyValue": 1.1753,
             "dailyDisplay": "+1.18%"
           },
           {
             "date": "2026.05.25",
-            "value": 0.2894,
-            "display": "+0.29%",
+            "value": 0.7329,
+            "display": "+0.73%",
             "count": 5521,
             "dailyValue": -0.5843,
             "dailyDisplay": "-0.58%"
           },
           {
             "date": "2026.05.26",
-            "value": -0.9509,
-            "display": "-0.95%",
+            "value": -0.2666,
+            "display": "-0.27%",
             "count": 5521,
             "dailyValue": -1.6775,
             "dailyDisplay": "-1.68%"
           },
           {
             "date": "2026.05.27",
-            "value": -3.0825,
-            "display": "-3.08%",
+            "value": -2.509,
+            "display": "-2.51%",
             "count": 5523,
             "dailyValue": -2.3265,
             "dailyDisplay": "-2.33%"
           },
           {
             "date": "2026.05.28",
-            "value": -2.81,
-            "display": "-2.81%",
+            "value": -2.2749,
+            "display": "-2.27%",
             "count": 5523,
             "dailyValue": 0.3016,
             "dailyDisplay": "+0.30%"
           },
           {
             "date": "2026.05.29",
-            "value": -5.0356,
-            "display": "-5.04%",
+            "value": -4.4009,
+            "display": "-4.40%",
             "count": 5524,
             "dailyValue": -2.2209,
             "dailyDisplay": "-2.22%"
           },
           {
             "date": "2026.06.01",
-            "value": -3.6066,
-            "display": "-3.61%",
+            "value": -3.0677,
+            "display": "-3.07%",
             "count": 5524,
             "dailyValue": 1.3131,
             "dailyDisplay": "+1.31%"
           },
           {
             "date": "2026.06.02",
-            "value": -4.8211,
-            "display": "-4.82%",
+            "value": -4.2175,
+            "display": "-4.22%",
             "count": 5524,
             "dailyValue": -1.363,
             "dailyDisplay": "-1.36%"
           },
           {
             "date": "2026.06.03",
-            "value": -5.5663,
-            "display": "-5.57%",
+            "value": -4.997,
+            "display": "-5.00%",
             "count": 5524,
             "dailyValue": -1.0221,
             "dailyDisplay": "-1.02%"
           },
           {
             "date": "2026.06.04",
-            "value": -6.8599,
-            "display": "-6.86%",
+            "value": -6.389,
+            "display": "-6.39%",
             "count": 5524,
             "dailyValue": -1.6938,
             "dailyDisplay": "-1.69%"
           },
           {
             "date": "2026.06.05",
-            "value": -6.3261,
-            "display": "-6.33%",
+            "value": -5.8339,
+            "display": "-5.83%",
             "count": 5525,
             "dailyValue": 0.5134,
             "dailyDisplay": "+0.51%"
           },
           {
             "date": "2026.06.08",
-            "value": -8.6586,
-            "display": "-8.66%",
+            "value": -8.0466,
+            "display": "-8.05%",
             "count": 5526,
             "dailyValue": -2.981,
             "dailyDisplay": "-2.98%"
           },
           {
             "date": "2026.06.09",
-            "value": -8.2171,
-            "display": "-8.22%",
+            "value": -7.6271,
+            "display": "-7.63%",
             "count": 5527,
             "dailyValue": 0.5244,
             "dailyDisplay": "+0.52%"
           },
           {
             "date": "2026.06.10",
-            "value": -8.9431,
-            "display": "-8.94%",
+            "value": -8.4189,
+            "display": "-8.42%",
             "count": 5527,
             "dailyValue": -1.4674,
             "dailyDisplay": "-1.47%"
           },
           {
             "date": "2026.06.11",
-            "value": -10.2243,
-            "display": "-10.22%",
+            "value": -9.6696,
+            "display": "-9.67%",
             "count": 5528,
             "dailyValue": -1.4859,
             "dailyDisplay": "-1.49%"
           },
           {
             "date": "2026.06.12",
-            "value": -9.0038,
-            "display": "-9.00%",
+            "value": -8.36,
+            "display": "-8.36%",
             "count": 5528,
             "dailyValue": 1.2877,
             "dailyDisplay": "+1.29%"
           },
           {
             "date": "2026.06.15",
-            "value": -7.9465,
-            "display": "-7.95%",
+            "value": -7.4427,
+            "display": "-7.44%",
             "count": 5529,
             "dailyValue": 1.253,
             "dailyDisplay": "+1.25%"
           },
           {
             "date": "2026.06.16",
-            "value": -7.9826,
-            "display": "-7.98%",
+            "value": -7.4538,
+            "display": "-7.45%",
             "count": 5529,
             "dailyValue": 0.0,
             "dailyDisplay": "+0.00%"
           },
           {
             "date": "2026.06.17",
-            "value": -8.9635,
-            "display": "-8.96%",
+            "value": -8.3333,
+            "display": "-8.33%",
             "count": 5529,
             "dailyValue": -1.1944,
             "dailyDisplay": "-1.19%"
           },
           {
             "date": "2026.06.18",
-            "value": -9.675,
-            "display": "-9.68%",
+            "value": -9.0493,
+            "display": "-9.05%",
             "count": 5529,
             "dailyValue": -0.7746,
             "dailyDisplay": "-0.77%"
           },
           {
             "date": "2026.06.22",
-            "value": -9.3175,
-            "display": "-9.32%",
+            "value": -8.8278,
+            "display": "-8.83%",
             "count": 5529,
             "dailyValue": 0.243,
             "dailyDisplay": "+0.24%"
           },
           {
             "date": "2026.06.23",
-            "value": -9.116,
-            "display": "-9.12%",
+            "value": -8.6864,
+            "display": "-8.69%",
             "count": 5529,
             "dailyValue": 0.0481,
             "dailyDisplay": "+0.05%"
           },
           {
             "date": "2026.06.24",
-            "value": -10.9111,
-            "display": "-10.91%",
+            "value": -10.3398,
+            "display": "-10.34%",
             "count": 5530,
             "dailyValue": -2.0167,
             "dailyDisplay": "-2.02%"
           },
           {
             "date": "2026.06.25",
-            "value": -12.516,
-            "display": "-12.52%",
+            "value": -11.7927,
+            "display": "-11.79%",
             "count": 5530,
             "dailyValue": -1.9868,
             "dailyDisplay": "-1.99%"
           },
           {
             "date": "2026.06.26",
-            "value": -14.8174,
-            "display": "-14.82%",
+            "value": -14.1998,
+            "display": "-14.20%",
             "count": 5531,
             "dailyValue": -2.8758,
             "dailyDisplay": "-2.88%"
           },
           {
             "date": "2026.06.29",
-            "value": -14.465,
-            "display": "-14.46%",
+            "value": -13.9401,
+            "display": "-13.94%",
             "count": 5532,
             "dailyValue": -0.3035,
             "dailyDisplay": "-0.30%"
           },
           {
             "date": "2026.06.30",
-            "value": -14.2233,
-            "display": "-14.22%",
+            "value": -13.5831,
+            "display": "-13.58%",
             "count": 5533,
             "dailyValue": 0.491,
             "dailyDisplay": "+0.49%"
           },
           {
             "date": "2026.07.01",
-            "value": -12.0211,
-            "display": "-12.02%",
+            "value": -11.4297,
+            "display": "-11.43%",
             "count": 5533,
             "dailyValue": 2.1103,
             "dailyDisplay": "+2.11%"
           },
           {
             "date": "2026.07.02",
-            "value": -11.866,
-            "display": "-11.87%",
+            "value": -11.4653,
+            "display": "-11.47%",
             "count": 5535,
             "dailyValue": -0.489,
             "dailyDisplay": "-0.49%"
           },
           {
             "date": "2026.07.03",
-            "value": -10.6399,
-            "display": "-10.64%",
+            "value": -10.1033,
+            "display": "-10.10%",
             "count": 5535,
             "dailyValue": 1.2216,
             "dailyDisplay": "+1.22%"
           },
           {
             "date": "2026.07.06",
-            "value": -10.9098,
-            "display": "-10.91%",
+            "value": -10.3482,
+            "display": "-10.35%",
             "count": 5535,
             "dailyValue": -1.2702,
             "dailyDisplay": "-1.27%"
           },
           {
             "date": "2026.07.07",
-            "value": -13.3238,
-            "display": "-13.32%",
+            "value": -12.8289,
+            "display": "-12.83%",
             "count": 5535,
             "dailyValue": -2.9052,
             "dailyDisplay": "-2.91%"
           },
           {
             "date": "2026.07.08",
-            "value": -14.2667,
-            "display": "-14.27%",
+            "value": -13.8339,
+            "display": "-13.83%",
             "count": 5536,
             "dailyValue": -1.3958,
             "dailyDisplay": "-1.40%"
           },
           {
             "date": "2026.07.09",
-            "value": -14.3405,
-            "display": "-14.34%",
+            "value": -13.9887,
+            "display": "-13.99%",
             "count": 5537,
             "dailyValue": -0.1848,
             "dailyDisplay": "-0.18%"
           },
           {
             "date": "2026.07.10",
-            "value": -13.3333,
-            "display": "-13.33%",
+            "value": -12.9252,
+            "display": "-12.93%",
             "count": 5539,
             "dailyValue": 1.2346,
             "dailyDisplay": "+1.23%"
           },
           {
             "date": "2026.07.13",
-            "value": -15.6423,
-            "display": "-15.64%",
+            "value": -15.3382,
+            "display": "-15.34%",
             "count": 5539,
             "dailyValue": -4.1881,
             "dailyDisplay": "-4.19%"
           },
           {
             "date": "2026.07.14",
-            "value": -14.5414,
-            "display": "-14.54%",
+            "value": -14.0325,
+            "display": "-14.03%",
             "count": 5539,
             "dailyValue": 1.5508,
             "dailyDisplay": "+1.55%"
           },
           {
             "date": "2026.07.15",
-            "value": -13.9073,
-            "display": "-13.91%",
+            "value": -13.4146,
+            "display": "-13.41%",
             "count": 5539,
             "dailyValue": 0.7692,
             "dailyDisplay": "+0.77%"
           },
           {
             "date": "2026.07.16",
-            "value": -14.1103,
-            "display": "-14.11%",
+            "value": -13.4948,
+            "display": "-13.49%",
             "count": 5540,
             "dailyValue": -0.1827,
             "dailyDisplay": "-0.18%"
           },
           {
             "date": "2026.07.17",
-            "value": -17.3954,
-            "display": "-17.40%",
+            "value": -16.7992,
+            "display": "-16.80%",
             "count": 5540,
             "dailyValue": -4.1209,
             "dailyDisplay": "-4.12%"
           },
           {
             "date": "2026.07.20",
-            "value": -18.6223,
-            "display": "-18.62%",
+            "value": -18.3298,
+            "display": "-18.33%",
             "count": 5540,
             "dailyValue": -2.102,
             "dailyDisplay": "-2.10%"
           },
           {
             "date": "2026.07.21",
-            "value": -18.4396,
-            "display": "-18.44%",
+            "value": -17.9786,
+            "display": "-17.98%",
             "count": 5541,
             "dailyValue": 0.59,
             "dailyDisplay": "+0.59%"
           },
           {
             "date": "2026.07.22",
-            "value": -18.9755,
-            "display": "-18.98%",
+            "value": -18.4604,
+            "display": "-18.46%",
             "count": 5542,
             "dailyValue": -1.277,
             "dailyDisplay": "-1.28%"
           },
           {
             "date": "2026.07.23",
-            "value": -17.55,
-            "display": "-17.55%",
+            "value": -16.9175,
+            "display": "-16.92%",
             "count": 5542,
             "dailyValue": 1.8236,
             "dailyDisplay": "+1.82%"
           },
           {
             "date": "2026.07.24",
-            "value": -19.8411,
-            "display": "-19.84%",
+            "value": -19.3315,
+            "display": "-19.33%",
             "count": 5543,
             "dailyValue": -2.858,
             "dailyDisplay": "-2.86%"
           },
           {
             "date": "2026.07.27",
-            "value": -17.5683,
-            "display": "-17.57%",
+            "value": -17.0078,
+            "display": "-17.01%",
             "count": 5545,
             "dailyValue": 2.7273,
             "dailyDisplay": "+2.73%"
           },
           {
             "date": "2026.07.28",
-            "value": -17.5698,
-            "display": "-17.57%",
+            "value": -17.0187,
+            "display": "-17.02%",
             "count": 5545,
             "dailyValue": -0.048,
             "dailyDisplay": "-0.05%"
           },
           {
             "date": "2026.07.29",
-            "value": -16.7978,
-            "display": "-16.80%",
+            "value": -16.3297,
+            "display": "-16.33%",
             "count": 5545,
             "dailyValue": 1.5416,
             "dailyDisplay": "+1.54%"
           },
           {
             "date": "2026.07.30",
-            "value": -17.8259,
-            "display": "-17.83%",
+            "value": -17.2247,
+            "display": "-17.22%",
             "count": 5547,
             "dailyValue": -1.1526,
             "dailyDisplay": "-1.15%"
           },
           {
             "date": "2026.07.31",
-            "value": -16.1962,
-            "display": "-16.20%",
+            "value": -15.6477,
+            "display": "-15.65%",
             "count": 5547,
             "dailyValue": 2.0277,
             "dailyDisplay": "+2.03%"
           },
           {
             "date": "2026.08.03",
-            "value": -14.8711,
-            "display": "-14.87%",
+            "value": -14.3132,
+            "display": "-14.31%",
             "count": 5548,
             "dailyValue": 1.3453,
             "dailyDisplay": "+1.35%"
           },
           {
             "date": "2026.08.04",
-            "value": -13.9664,
-            "display": "-13.97%",
+            "value": -13.4152,
+            "display": "-13.42%",
             "count": 5549,
             "dailyValue": 0.9736,
             "dailyDisplay": "+0.97%"
           },
           {
             "date": "2026.08.05",
-            "value": -13.1523,
-            "display": "-13.15%",
+            "value": -12.5984,
+            "display": "-12.60%",
             "count": 5550,
             "dailyValue": 0.9263,
             "dailyDisplay": "+0.93%"
           },
           {
             "date": "2026.08.06",
-            "value": -13.1329,
-            "display": "-13.13%",
+            "value": -12.4983,
+            "display": "-12.50%",
             "count": 5551,
             "dailyValue": 0.0557,
             "dailyDisplay": "+0.06%"
           },
           {
             "date": "2026.08.07",
-            "value": -12.7629,
-            "display": "-12.76%",
+            "value": -12.3278,
+            "display": "-12.33%",
             "count": 5552,
             "dailyValue": 0.1212,
             "dailyDisplay": "+0.12%"
           },
           {
             "date": "2026.08.10",
-            "value": -11.3192,
-            "display": "-11.32%",
+            "value": -10.8502,
+            "display": "-10.85%",
             "count": 5552,
             "dailyValue": 1.2584,
             "dailyDisplay": "+1.26%"
           },
           {
             "date": "2026.08.11",
-            "value": -11.6733,
-            "display": "-11.67%",
+            "value": -11.1973,
+            "display": "-11.20%",
             "count": 5555,
             "dailyValue": -0.6831,
             "dailyDisplay": "-0.68%"
           },
           {
             "date": "2026.08.12",
-            "value": -10.9685,
-            "display": "-10.97%",
+            "value": -10.4085,
+            "display": "-10.41%",
             "count": 5556,
             "dailyValue": 0.8361,
             "dailyDisplay": "+0.84%"
           },
           {
             "date": "2026.08.13",
-            "value": -11.6853,
-            "display": "-11.69%",
+            "value": -11.25,
+            "display": "-11.25%",
             "count": 5556,
             "dailyValue": -1.4783,
             "dailyDisplay": "-1.48%"
           },
           {
             "date": "2026.08.14",
-            "value": -11.8083,
-            "display": "-11.81%",
+            "value": -11.3702,
+            "display": "-11.37%",
             "count": 5556,
             "dailyValue": -0.203,
             "dailyDisplay": "-0.20%"
           },
           {
             "date": "2026.08.17",
-            "value": -10.8664,
-            "display": "-10.87%",
+            "value": -10.3897,
+            "display": "-10.39%",
             "count": 5557,
             "dailyValue": 1.3466,
             "dailyDisplay": "+1.35%"
           },
           {
             "date": "2026.08.18",
-            "value": -11.0153,
-            "display": "-11.02%",
+            "value": -10.532,
+            "display": "-10.53%",
             "count": 5558,
             "dailyValue": -0.4712,
             "dailyDisplay": "-0.47%"
           },
           {
             "date": "2026.08.19",
-            "value": -13.7535,
-            "display": "-13.75%",
+            "value": -13.2076,
+            "display": "-13.21%",
             "count": 5560,
             "dailyValue": -3.9223,
             "dailyDisplay": "-3.92%"
           },
           {
             "date": "2026.08.20",
-            "value": -12.4008,
-            "display": "-12.40%",
+            "value": -11.9012,
+            "display": "-11.90%",
             "count": 5561,
             "dailyValue": 1.1794,
             "dailyDisplay": "+1.18%"
           },
           {
             "date": "2026.08.21",
-            "value": -12.8602,
-            "display": "-12.86%",
+            "value": -12.3833,
+            "display": "-12.38%",
             "count": 5562,
             "dailyValue": -0.117,
             "dailyDisplay": "-0.12%"
           },
           {
             "date": "2026.08.24",
-            "value": -13.5902,
-            "display": "-13.59%",
+            "value": -12.9613,
+            "display": "-12.96%",
             "count": 5562,
             "dailyValue": -1.2177,
             "dailyDisplay": "-1.22%"
           },
           {
             "date": "2026.08.25",
-            "value": -12.1137,
-            "display": "-12.11%",
+            "value": -11.6412,
+            "display": "-11.64%",
             "count": 5563,
             "dailyValue": 1.4668,
             "dailyDisplay": "+1.47%"
           },
           {
             "date": "2026.08.26",
-            "value": -11.8543,
-            "display": "-11.85%",
+            "value": -11.3177,
+            "display": "-11.32%",
             "count": 5563,
             "dailyValue": 0.1577,
             "dailyDisplay": "+0.16%"
           },
           {
             "date": "2026.08.27",
-            "value": -11.2424,
-            "display": "-11.24%",
+            "value": -10.8416,
+            "display": "-10.84%",
             "count": 5563,
             "dailyValue": 0.5291,
             "dailyDisplay": "+0.53%"
           },
           {
             "date": "2026.08.28",
-            "value": -10.9716,
-            "display": "-10.97%",
+            "value": -10.557,
+            "display": "-10.56%",
             "count": 5564,
             "dailyValue": 0.2241,
             "dailyDisplay": "+0.22%"
           },
           {
             "date": "2026.08.31",
-            "value": -10.4758,
-            "display": "-10.48%",
+            "value": -9.8266,
+            "display": "-9.83%",
             "count": 5564,
             "dailyValue": 0.451,
             "dailyDisplay": "+0.45%"
           },
           {
             "date": "2026.09.01",
-            "value": -9.5478,
-            "display": "-9.55%",
+            "value": -9.1182,
+            "display": "-9.12%",
             "count": 5566,
             "dailyValue": 0.5747,
             "dailyDisplay": "+0.57%"
           },
           {
             "date": "2026.09.02",
-            "value": -10.33,
-            "display": "-10.33%",
+            "value": -9.8913,
+            "display": "-9.89%",
             "count": 5567,
             "dailyValue": -0.9474,
             "dailyDisplay": "-0.95%"
           },
           {
             "date": "2026.09.03",
-            "value": -10.8931,
-            "display": "-10.89%",
+            "value": -10.4845,
+            "display": "-10.48%",
             "count": 5568,
             "dailyValue": -0.6803,
             "dailyDisplay": "-0.68%"
           },
           {
             "date": "2026.09.04",
-            "value": -10.8209,
-            "display": "-10.82%",
+            "value": -10.1731,
+            "display": "-10.17%",
             "count": 5569,
             "dailyValue": -0.1714,
             "dailyDisplay": "-0.17%"
           },
           {
             "date": "2026.09.07",
-            "value": -10.3363,
-            "display": "-10.34%",
+            "value": -9.6826,
+            "display": "-9.68%",
             "count": 5571,
             "dailyValue": 0.3374,
             "dailyDisplay": "+0.34%"
           },
           {
             "date": "2026.09.08",
-            "value": -9.6446,
-            "display": "-9.64%",
+            "value": -9.0728,
+            "display": "-9.07%",
             "count": 5571,
             "dailyValue": 0.5376,
             "dailyDisplay": "+0.54%"
           },
           {
             "date": "2026.09.09",
-            "value": -10.1073,
-            "display": "-10.11%",
+            "value": -9.4433,
+            "display": "-9.44%",
             "count": 5573,
             "dailyValue": -0.678,
             "dailyDisplay": "-0.68%"
           },
           {
             "date": "2026.09.10",
-            "value": -11.2879,
-            "display": "-11.29%",
+            "value": -10.6965,
+            "display": "-10.70%",
             "count": 5574,
             "dailyValue": -1.4908,
             "dailyDisplay": "-1.49%"
           },
           {
             "date": "2026.09.11",
-            "value": -12.9639,
-            "display": "-12.96%",
+            "value": -12.473,
+            "display": "-12.47%",
             "count": 5575,
             "dailyValue": -2.2099,
             "dailyDisplay": "-2.21%"
           },
           {
             "date": "2026.09.14",
-            "value": -12.6969,
-            "display": "-12.70%",
+            "value": -12.1068,
+            "display": "-12.11%",
             "count": 5575,
             "dailyValue": 0.2829,
             "dailyDisplay": "+0.28%"
           },
           {
             "date": "2026.09.15",
-            "value": -14.3132,
-            "display": "-14.31%",
+            "value": -13.7825,
+            "display": "-13.78%",
             "count": 5575,
             "dailyValue": -1.4993,
             "dailyDisplay": "-1.50%"
           },
           {
             "date": "2026.09.16",
-            "value": -13.4465,
-            "display": "-13.45%",
+            "value": -12.8627,
+            "display": "-12.86%",
             "count": 5577,
             "dailyValue": 0.9813,
             "dailyDisplay": "+0.98%"
           },
           {
             "date": "2026.09.17",
-            "value": -13.1578,
-            "display": "-13.16%",
+            "value": -12.7017,
+            "display": "-12.70%",
             "count": 5578,
             "dailyValue": -0.0782,
             "dailyDisplay": "-0.08%"
           },
           {
             "date": "2026.09.18",
-            "value": -12.3551,
-            "display": "-12.36%",
+            "value": -11.8043,
+            "display": "-11.80%",
             "count": 5578,
             "dailyValue": 1.0733,
             "dailyDisplay": "+1.07%"
           },
           {
             "date": "2026.09.21",
-            "value": -10.5801,
-            "display": "-10.58%",
+            "value": -9.9524,
+            "display": "-9.95%",
             "count": 5578,
             "dailyValue": 1.5406,
             "dailyDisplay": "+1.54%"
           },
           {
             "date": "2026.09.22",
-            "value": -10.5045,
-            "display": "-10.50%",
+            "value": -9.926,
+            "display": "-9.93%",
             "count": 5580,
             "dailyValue": -0.2078,
             "dailyDisplay": "-0.21%"
           },
           {
             "date": "2026.09.23",
-            "value": -10.9327,
-            "display": "-10.93%",
+            "value": -10.5244,
+            "display": "-10.52%",
             "count": 5581,
             "dailyValue": -0.6122,
             "dailyDisplay": "-0.61%"
           },
           {
             "date": "2026.09.24",
-            "value": -11.7395,
-            "display": "-11.74%",
+            "value": -11.1867,
+            "display": "-11.19%",
             "count": 5582,
             "dailyValue": -1.3021,
             "dailyDisplay": "-1.30%"
           },
           {
             "date": "2026.09.28",
-            "value": -13.1684,
-            "display": "-13.17%",
+            "value": -12.7749,
+            "display": "-12.77%",
             "count": 5582,
             "dailyValue": -1.8548,
             "dailyDisplay": "-1.85%"
           },
           {
             "date": "2026.09.29",
-            "value": -12.5463,
-            "display": "-12.55%",
+            "value": -11.9791,
+            "display": "-11.98%",
             "count": 5584,
             "dailyValue": 0.4785,
             "dailyDisplay": "+0.48%"
           },
           {
             "date": "2026.09.30",
-            "value": -12.3643,
-            "display": "-12.36%",
+            "value": -11.8357,
+            "display": "-11.84%",
             "count": 5585,
             "dailyValue": -0.0917,
             "dailyDisplay": "-0.09%"
           },
           {
             "date": "2026.10.08",
-            "value": -12.9629,
-            "display": "-12.96%",
+            "value": -12.4378,
+            "display": "-12.44%",
             "count": 5585,
             "dailyValue": -1.0101,
             "dailyDisplay": "-1.01%"
           },
           {
             "date": "2026.10.09",
-            "value": -12.1594,
-            "display": "-12.16%",
+            "value": -11.6043,
+            "display": "-11.60%",
             "count": 5586,
             "dailyValue": 0.5959,
             "dailyDisplay": "+0.60%"
           },
           {
             "date": "2026.10.12",
-            "value": -13.2274,
-            "display": "-13.23%",
+            "value": -12.7016,
+            "display": "-12.70%",
             "count": 5586,
             "dailyValue": -1.6835,
             "dailyDisplay": "-1.68%"
           },
           {
             "date": "2026.10.13",
-            "value": -13.0921,
-            "display": "-13.09%",
+            "value": -12.5304,
+            "display": "-12.53%",
             "count": 5587,
             "dailyValue": 0.1567,
             "dailyDisplay": "+0.16%"
           },
           {
             "date": "2026.10.14",
-            "value": -14.3294,
-            "display": "-14.33%",
+            "value": -13.9728,
+            "display": "-13.97%",
             "count": 5587,
             "dailyValue": -1.9355,
             "dailyDisplay": "-1.94%"
           },
           {
             "date": "2026.10.15",
-            "value": -16.6419,
-            "display": "-16.64%",
+            "value": -16.3208,
+            "display": "-16.32%",
             "count": 5589,
             "dailyValue": -3.0387,
             "dailyDisplay": "-3.04%"
           },
           {
             "date": "2026.10.16",
-            "value": -16.2644,
-            "display": "-16.26%",
+            "value": -15.8576,
+            "display": "-15.86%",
             "count": 5590,
             "dailyValue": 0.4667,
             "dailyDisplay": "+0.47%"
           },
           {
             "date": "2026.10.19",
-            "value": -16.518,
-            "display": "-16.52%",
+            "value": -16.0052,
+            "display": "-16.01%",
             "count": 5590,
             "dailyValue": -0.3817,
             "dailyDisplay": "-0.38%"
           },
           {
             "date": "2026.10.20",
-            "value": -15.8539,
-            "display": "-15.85%",
+            "value": -15.4365,
+            "display": "-15.44%",
             "count": 5590,
             "dailyValue": 0.9658,
             "dailyDisplay": "+0.97%"
           },
           {
             "date": "2026.10.21",
-            "value": -16.2436,
-            "display": "-16.24%",
+            "value": -15.8395,
+            "display": "-15.84%",
             "count": 5591,
             "dailyValue": -0.445,
             "dailyDisplay": "-0.45%"
           },
           {
             "date": "2026.10.22",
-            "value": -18.2308,
-            "display": "-18.23%",
+            "value": -17.8202,
+            "display": "-17.82%",
             "count": 5592,
             "dailyValue": -2.531,
             "dailyDisplay": "-2.53%"
           },
           {
             "date": "2026.10.23",
-            "value": -16.7552,
-            "display": "-16.76%",
+            "value": -16.3617,
+            "display": "-16.36%",
             "count": 5593,
             "dailyValue": 1.5608,
             "dailyDisplay": "+1.56%"
           },
           {
             "date": "2026.10.26",
-            "value": -17.0751,
-            "display": "-17.08%",
+            "value": -16.5117,
+            "display": "-16.51%",
             "count": 5593,
             "dailyValue": -0.4667,
             "dailyDisplay": "-0.47%"
           },
           {
             "date": "2026.10.27",
-            "value": -19.3398,
-            "display": "-19.34%",
+            "value": -18.8104,
+            "display": "-18.81%",
             "count": 5593,
             "dailyValue": -2.9749,
             "dailyDisplay": "-2.97%"
           },
           {
             "date": "2026.10.28",
-            "value": -18.1621,
-            "display": "-18.16%",
+            "value": -17.5754,
+            "display": "-17.58%",
             "count": 5593,
             "dailyValue": 1.3382,
             "dailyDisplay": "+1.34%"
           },
           {
             "date": "2026.10.29",
-            "value": -19.9467,
-            "display": "-19.95%",
+            "value": -19.385,
+            "display": "-19.39%",
             "count": 5594,
             "dailyValue": -2.599,
             "dailyDisplay": "-2.60%"
           },
           {
             "date": "2026.10.30",
-            "value": -21.964,
-            "display": "-21.96%",
+            "value": -21.5427,
+            "display": "-21.54%",
             "count": 5594,
             "dailyValue": -3.1293,
             "dailyDisplay": "-3.13%"
           },
           {
             "date": "2026.11.02",
-            "value": -20.3622,
-            "display": "-20.36%",
+            "value": -19.9349,
+            "display": "-19.93%",
             "count": 5594,
             "dailyValue": 2.0168,
             "dailyDisplay": "+2.02%"
           },
           {
             "date": "2026.11.03",
-            "value": -20.6493,
-            "display": "-20.65%",
+            "value": -20.1862,
+            "display": "-20.19%",
             "count": 5595,
             "dailyValue": -0.6547,
             "dailyDisplay": "-0.65%"
           },
           {
             "date": "2026.11.04",
-            "value": -19.1351,
-            "display": "-19.14%",
+            "value": -18.5416,
+            "display": "-18.54%",
             "count": 5595,
             "dailyValue": 1.8808,
             "dailyDisplay": "+1.88%"
           },
           {
             "date": "2026.11.05",
-            "value": -17.3492,
-            "display": "-17.35%",
+            "value": -16.8941,
+            "display": "-16.89%",
             "count": 5595,
             "dailyValue": 2.0181,
             "dailyDisplay": "+2.02%"
           },
           {
             "date": "2026.11.06",
-            "value": -18.685,
-            "display": "-18.69%",
+            "value": -18.2544,
+            "display": "-18.25%",
             "count": 5596,
             "dailyValue": -1.8692,
             "dailyDisplay": "-1.87%"
           },
           {
             "date": "2026.11.09",
-            "value": -18.972,
-            "display": "-18.97%",
+            "value": -18.3273,
+            "display": "-18.33%",
             "count": 5596,
             "dailyValue": -0.3072,
             "dailyDisplay": "-0.31%"
           },
           {
             "date": "2026.11.10",
-            "value": -17.753,
-            "display": "-17.75%",
+            "value": -17.339,
+            "display": "-17.34%",
             "count": 5597,
             "dailyValue": 1.3126,
             "dailyDisplay": "+1.31%"
           },
           {
             "date": "2026.11.11",
-            "value": -17.0685,
-            "display": "-17.07%",
+            "value": -16.6003,
+            "display": "-16.60%",
             "count": 5597,
             "dailyValue": 0.5925,
             "dailyDisplay": "+0.59%"
           },
           {
             "date": "2026.11.12",
-            "value": -18.1144,
-            "display": "-18.11%",
+            "value": -17.6786,
+            "display": "-17.68%",
             "count": 5597,
             "dailyValue": -1.61,
             "dailyDisplay": "-1.61%"
           },
           {
             "date": "2026.11.13",
-            "value": -19.5943,
-            "display": "-19.59%",
+            "value": -19.2574,
+            "display": "-19.26%",
             "count": 5597,
             "dailyValue": -2.0,
             "dailyDisplay": "-2.00%"
           },
           {
             "date": "2026.11.16",
-            "value": -20.8471,
-            "display": "-20.85%",
+            "value": -20.3928,
+            "display": "-20.39%",
             "count": 5597,
             "dailyValue": -2.1157,
             "dailyDisplay": "-2.12%"
           },
           {
             "date": "2026.11.17",
-            "value": -22.1131,
-            "display": "-22.11%",
+            "value": -21.5897,
+            "display": "-21.59%",
             "count": 5598,
             "dailyValue": -1.312,
             "dailyDisplay": "-1.31%"
           },
           {
             "date": "2026.11.18",
-            "value": -23.0979,
-            "display": "-23.10%",
+            "value": -22.5771,
+            "display": "-22.58%",
             "count": 5598,
             "dailyValue": -1.2012,
             "dailyDisplay": "-1.20%"
           },
           {
             "date": "2026.11.19",
-            "value": -25.0365,
-            "display": "-25.04%",
+            "value": -24.5885,
+            "display": "-24.59%",
             "count": 5598,
             "dailyValue": -2.5514,
             "dailyDisplay": "-2.55%"
           },
           {
             "date": "2026.11.20",
-            "value": -28.7578,
-            "display": "-28.76%",
+            "value": -28.3052,
+            "display": "-28.31%",
             "count": 5598,
             "dailyValue": -5.0763,
             "dailyDisplay": "-5.08%"
           },
           {
             "date": "2026.11.23",
-            "value": -26.9402,
-            "display": "-26.94%",
+            "value": -26.4812,
+            "display": "-26.48%",
             "count": 5599,
             "dailyValue": 2.4144,
             "dailyDisplay": "+2.41%"
           },
           {
             "date": "2026.11.24",
-            "value": -27.2571,
-            "display": "-27.26%",
+            "value": -26.7475,
+            "display": "-26.75%",
             "count": 5599,
             "dailyValue": -0.6689,
             "dailyDisplay": "-0.67%"
           },
           {
             "date": "2026.11.25",
-            "value": -29.5523,
-            "display": "-29.55%",
+            "value": -29.1473,
+            "display": "-29.15%",
             "count": 5599,
             "dailyValue": -3.7685,
             "dailyDisplay": "-3.77%"
           },
           {
             "date": "2026.11.26",
-            "value": -30.1666,
-            "display": "-30.17%",
+            "value": -29.7605,
+            "display": "-29.76%",
             "count": 5599,
             "dailyValue": -0.7937,
             "dailyDisplay": "-0.79%"
           },
           {
             "date": "2026.11.27",
-            "value": -25.4284,
-            "display": "-25.43%",
+            "value": -25.0,
+            "display": "-25.00%",
             "count": 5599,
             "dailyValue": 6.9064,
             "dailyDisplay": "+6.91%"
           },
           {
             "date": "2026.11.30",
-            "value": -23.2638,
-            "display": "-23.26%",
+            "value": -22.7405,
+            "display": "-22.74%",
             "count": 5599,
             "dailyValue": 3.022,
             "dailyDisplay": "+3.02%"
           },
           {
             "date": "2026.12.01",
-            "value": -23.8424,
-            "display": "-23.84%",
+            "value": -23.3923,
+            "display": "-23.39%",
             "count": 5599,
             "dailyValue": -1.0973,
             "dailyDisplay": "-1.10%"
           },
           {
             "date": "2026.12.02",
-            "value": -23.2771,
-            "display": "-23.28%",
+            "value": -22.6114,
+            "display": "-22.61%",
             "count": 5600,
             "dailyValue": 0.9048,
             "dailyDisplay": "+0.90%"
           },
           {
             "date": "2026.12.03",
-            "value": -22.3016,
-            "display": "-22.30%",
+            "value": -21.9231,
+            "display": "-21.92%",
             "count": 5601,
             "dailyValue": 0.5556,
             "dailyDisplay": "+0.56%"
           },
           {
             "date": "2026.12.04",
-            "value": -25.2119,
-            "display": "-25.21%",
+            "value": -24.6269,
+            "display": "-24.63%",
             "count": 5601,
             "dailyValue": -4.3347,
             "dailyDisplay": "-4.33%"
           },
           {
             "date": "2026.12.07",
-            "value": -26.1289,
-            "display": "-26.13%",
+            "value": -25.5706,
+            "display": "-25.57%",
             "count": 5601,
             "dailyValue": -1.6039,
             "dailyDisplay": "-1.60%"
           },
           {
             "date": "2026.12.08",
-            "value": -23.5366,
-            "display": "-23.54%",
+            "value": -23.0498,
+            "display": "-23.05%",
             "count": 5602,
             "dailyValue": 3.4131,
             "dailyDisplay": "+3.41%"
           },
           {
             "date": "2026.12.09",
-            "value": -24.4211,
-            "display": "-24.42%",
+            "value": -23.9187,
+            "display": "-23.92%",
             "count": 5602,
             "dailyValue": -1.4085,
             "dailyDisplay": "-1.41%"
           },
           {
             "date": "2026.12.10",
-            "value": -23.3412,
-            "display": "-23.34%",
+            "value": -22.8519,
+            "display": "-22.85%",
             "count": 5602,
             "dailyValue": 1.2775,
             "dailyDisplay": "+1.28%"
           },
           {
             "date": "2026.12.11",
-            "value": -22.9453,
-            "display": "-22.95%",
+            "value": -22.5753,
+            "display": "-22.58%",
             "count": 5603,
             "dailyValue": 0.1724,
             "dailyDisplay": "+0.17%"
           },
           {
             "date": "2026.12.14",
-            "value": -22.3852,
-            "display": "-22.39%",
+            "value": -21.8099,
+            "display": "-21.81%",
             "count": 5603,
             "dailyValue": 0.6664,
             "dailyDisplay": "+0.67%"
           },
           {
             "date": "2026.12.15",
-            "value": -22.6196,
-            "display": "-22.62%",
+            "value": -22.366,
+            "display": "-22.37%",
             "count": 5603,
             "dailyValue": -0.3686,
             "dailyDisplay": "-0.37%"
           },
           {
             "date": "2026.12.16",
-            "value": -23.175,
-            "display": "-23.18%",
+            "value": -22.8199,
+            "display": "-22.82%",
             "count": 5603,
             "dailyValue": -0.843,
             "dailyDisplay": "-0.84%"
           },
           {
             "date": "2026.12.17",
-            "value": -22.986,
-            "display": "-22.99%",
+            "value": -22.5682,
+            "display": "-22.57%",
             "count": 5603,
             "dailyValue": 0.0,
             "dailyDisplay": "+0.00%"
           },
           {
             "date": "2026.12.18",
-            "value": -23.4627,
-            "display": "-23.46%",
+            "value": -22.9684,
+            "display": "-22.97%",
             "count": 5604,
             "dailyValue": -0.6579,
             "dailyDisplay": "-0.66%"
           },
           {
             "date": "2026.12.21",
-            "value": -21.8854,
-            "display": "-21.89%",
+            "value": -21.3873,
+            "display": "-21.39%",
             "count": 5604,
             "dailyValue": 1.7647,
             "dailyDisplay": "+1.76%"
           },
           {
             "date": "2026.12.22",
-            "value": -22.8909,
-            "display": "-22.89%",
+            "value": -22.3748,
+            "display": "-22.37%",
             "count": 5604,
             "dailyValue": -1.4742,
             "dailyDisplay": "-1.47%"
           },
           {
             "date": "2026.12.23",
-            "value": -24.5507,
-            "display": "-24.55%",
+            "value": -24.2026,
+            "display": "-24.20%",
             "count": 5605,
             "dailyValue": -2.4276,
             "dailyDisplay": "-2.43%"
+          },
+          {
+            "date": "2026.12.24",
+            "value": -23.6827,
+            "display": "-23.68%",
+            "count": 5605,
+            "dailyValue": 0.1527,
+            "dailyDisplay": "+0.15%"
           }
         ],
         "dailyPoints": [
-          {
-            "date": "2025.12.18",
-            "value": 0.1316,
-            "display": "+0.13%",
-            "count": 5441
-          },
           {
             "date": "2025.12.19",
             "value": 1.2187,
@@ -12095,1953 +12089,1959 @@ window.MARKET_TREND_DATA = {
             "value": -2.4276,
             "display": "-2.43%",
             "count": 5575
+          },
+          {
+            "date": "2026.12.24",
+            "value": 0.1527,
+            "display": "+0.15%",
+            "count": 5573
           }
         ],
         "ranges": {
           "1y": [
             {
-              "date": "2025.12.23",
-              "value": -0.8155,
-              "display": "-0.82%",
-              "count": 5441,
-              "dailyValue": -0.8155,
-              "dailyDisplay": "-0.82%"
-            },
-            {
               "date": "2025.12.24",
-              "value": 0.1101,
-              "display": "+0.11%",
-              "count": 5445,
+              "value": 0.7921,
+              "display": "+0.79%",
+              "count": 5443,
               "dailyValue": 0.7921,
               "dailyDisplay": "+0.79%"
             },
             {
               "date": "2025.12.25",
-              "value": 0.8865,
-              "display": "+0.89%",
-              "count": 5448,
+              "value": 1.5172,
+              "display": "+1.52%",
+              "count": 5447,
               "dailyValue": 0.5345,
               "dailyDisplay": "+0.53%"
             },
             {
               "date": "2025.12.26",
-              "value": 0.6006,
-              "display": "+0.60%",
-              "count": 5450,
+              "value": 1.1994,
+              "display": "+1.20%",
+              "count": 5449,
               "dailyValue": -0.4831,
               "dailyDisplay": "-0.48%"
             },
             {
               "date": "2025.12.29",
-              "value": 0.335,
-              "display": "+0.34%",
-              "count": 5453,
+              "value": 0.8922,
+              "display": "+0.89%",
+              "count": 5452,
               "dailyValue": -0.4858,
               "dailyDisplay": "-0.49%"
             },
             {
               "date": "2025.12.30",
-              "value": -0.0645,
-              "display": "-0.06%",
-              "count": 5456,
+              "value": 0.5355,
+              "display": "+0.54%",
+              "count": 5455,
               "dailyValue": -0.5066,
               "dailyDisplay": "-0.51%"
             },
             {
               "date": "2025.12.31",
-              "value": 0.0,
-              "display": "+0.00%",
+              "value": 0.569,
+              "display": "+0.57%",
               "count": 5459,
               "dailyValue": -0.0721,
               "dailyDisplay": "-0.07%"
             },
             {
               "date": "2026.01.05",
-              "value": 1.6575,
-              "display": "+1.66%",
+              "value": 2.1802,
+              "display": "+2.18%",
               "count": 5461,
               "dailyValue": 1.1632,
               "dailyDisplay": "+1.16%"
             },
             {
               "date": "2026.01.06",
-              "value": 2.7273,
-              "display": "+2.73%",
+              "value": 3.2939,
+              "display": "+3.29%",
               "count": 5462,
               "dailyValue": 0.8447,
               "dailyDisplay": "+0.84%"
             },
             {
               "date": "2026.01.07",
-              "value": 2.6892,
-              "display": "+2.69%",
+              "value": 3.3267,
+              "display": "+3.33%",
               "count": 5463,
               "dailyValue": -0.392,
               "dailyDisplay": "-0.39%"
             },
             {
               "date": "2026.01.08",
-              "value": 3.6198,
-              "display": "+3.62%",
+              "value": 4.1726,
+              "display": "+4.17%",
               "count": 5463,
               "dailyValue": 0.6873,
               "dailyDisplay": "+0.69%"
             },
             {
               "date": "2026.01.09",
-              "value": 4.6753,
-              "display": "+4.68%",
+              "value": 5.2493,
+              "display": "+5.25%",
               "count": 5463,
               "dailyValue": 0.6829,
               "dailyDisplay": "+0.68%"
             },
             {
               "date": "2026.01.12",
-              "value": 6.2759,
-              "display": "+6.28%",
+              "value": 6.7575,
+              "display": "+6.76%",
               "count": 5463,
               "dailyValue": 1.283,
               "dailyDisplay": "+1.28%"
             },
             {
               "date": "2026.01.13",
-              "value": 5.2076,
-              "display": "+5.21%",
+              "value": 5.8275,
+              "display": "+5.83%",
               "count": 5463,
               "dailyValue": -1.0395,
               "dailyDisplay": "-1.04%"
             },
             {
               "date": "2026.01.14",
-              "value": 5.6452,
-              "display": "+5.65%",
+              "value": 6.2,
+              "display": "+6.20%",
               "count": 5463,
               "dailyValue": 0.0538,
               "dailyDisplay": "+0.05%"
             },
             {
               "date": "2026.01.15",
-              "value": 5.6378,
-              "display": "+5.64%",
+              "value": 6.1867,
+              "display": "+6.19%",
               "count": 5464,
               "dailyValue": -0.3741,
               "dailyDisplay": "-0.37%"
             },
             {
               "date": "2026.01.16",
-              "value": 5.82,
-              "display": "+5.82%",
+              "value": 6.3536,
+              "display": "+6.35%",
               "count": 5465,
               "dailyValue": -0.3012,
               "dailyDisplay": "-0.30%"
             },
             {
               "date": "2026.01.19",
-              "value": 6.7922,
-              "display": "+6.79%",
+              "value": 7.4986,
+              "display": "+7.50%",
               "count": 5465,
               "dailyValue": 0.7718,
               "dailyDisplay": "+0.77%"
             },
             {
               "date": "2026.01.20",
-              "value": 6.4359,
-              "display": "+6.44%",
+              "value": 7.0022,
+              "display": "+7.00%",
               "count": 5465,
               "dailyValue": -0.4088,
               "dailyDisplay": "-0.41%"
             },
             {
               "date": "2026.01.21",
-              "value": 7.0752,
-              "display": "+7.08%",
+              "value": 7.7266,
+              "display": "+7.73%",
               "count": 5466,
               "dailyValue": 0.321,
               "dailyDisplay": "+0.32%"
             },
             {
               "date": "2026.01.22",
-              "value": 7.8471,
-              "display": "+7.85%",
+              "value": 8.6177,
+              "display": "+8.62%",
               "count": 5467,
               "dailyValue": 0.6237,
               "dailyDisplay": "+0.62%"
             },
             {
               "date": "2026.01.23",
-              "value": 9.3066,
-              "display": "+9.31%",
+              "value": 10.0112,
+              "display": "+10.01%",
               "count": 5467,
               "dailyValue": 0.9047,
               "dailyDisplay": "+0.90%"
             },
             {
               "date": "2026.01.26",
-              "value": 7.9341,
-              "display": "+7.93%",
+              "value": 8.6162,
+              "display": "+8.62%",
               "count": 5467,
               "dailyValue": -1.3523,
               "dailyDisplay": "-1.35%"
             },
             {
               "date": "2026.01.27",
-              "value": 7.5169,
-              "display": "+7.52%",
+              "value": 8.1272,
+              "display": "+8.13%",
               "count": 5467,
               "dailyValue": -0.654,
               "dailyDisplay": "-0.65%"
             },
             {
               "date": "2026.01.28",
-              "value": 6.6521,
-              "display": "+6.65%",
+              "value": 7.2566,
+              "display": "+7.26%",
               "count": 5469,
               "dailyValue": -1.0462,
               "dailyDisplay": "-1.05%"
             },
             {
               "date": "2026.01.29",
-              "value": 5.5846,
-              "display": "+5.58%",
+              "value": 6.1645,
+              "display": "+6.16%",
               "count": 5470,
               "dailyValue": -0.944,
               "dailyDisplay": "-0.94%"
             },
             {
               "date": "2026.01.30",
-              "value": 5.2528,
-              "display": "+5.25%",
+              "value": 5.9829,
+              "display": "+5.98%",
               "count": 5471,
               "dailyValue": -0.2182,
               "dailyDisplay": "-0.22%"
             },
             {
               "date": "2026.02.02",
-              "value": 2.8998,
-              "display": "+2.90%",
+              "value": 3.4856,
+              "display": "+3.49%",
               "count": 5471,
               "dailyValue": -2.1091,
               "dailyDisplay": "-2.11%"
             },
             {
               "date": "2026.02.03",
-              "value": 4.7775,
-              "display": "+4.78%",
+              "value": 5.4502,
+              "display": "+5.45%",
               "count": 5472,
               "dailyValue": 1.8868,
               "dailyDisplay": "+1.89%"
             },
             {
               "date": "2026.02.04",
-              "value": 5.5516,
-              "display": "+5.55%",
+              "value": 6.1134,
+              "display": "+6.11%",
               "count": 5472,
               "dailyValue": 0.4436,
               "dailyDisplay": "+0.44%"
             },
             {
               "date": "2026.02.05",
-              "value": 4.6558,
-              "display": "+4.66%",
+              "value": 5.2161,
+              "display": "+5.22%",
               "count": 5473,
               "dailyValue": -0.8477,
               "dailyDisplay": "-0.85%"
             },
             {
               "date": "2026.02.06",
-              "value": 4.8471,
-              "display": "+4.85%",
+              "value": 5.478,
+              "display": "+5.48%",
               "count": 5473,
               "dailyValue": 0.0363,
               "dailyDisplay": "+0.04%"
             },
             {
               "date": "2026.02.09",
-              "value": 6.4263,
-              "display": "+6.43%",
+              "value": 7.0336,
+              "display": "+7.03%",
               "count": 5473,
               "dailyValue": 1.2935,
               "dailyDisplay": "+1.29%"
             },
             {
               "date": "2026.02.10",
-              "value": 6.4945,
-              "display": "+6.49%",
+              "value": 7.0686,
+              "display": "+7.07%",
               "count": 5476,
               "dailyValue": -0.2613,
               "dailyDisplay": "-0.26%"
             },
             {
               "date": "2026.02.11",
-              "value": 6.3373,
-              "display": "+6.34%",
+              "value": 6.9515,
+              "display": "+6.95%",
               "count": 5477,
               "dailyValue": -0.3053,
               "dailyDisplay": "-0.31%"
             },
             {
               "date": "2026.02.12",
-              "value": 6.0736,
-              "display": "+6.07%",
+              "value": 6.6065,
+              "display": "+6.61%",
               "count": 5478,
               "dailyValue": -0.5027,
               "dailyDisplay": "-0.50%"
             },
             {
               "date": "2026.02.13",
-              "value": 5.4962,
-              "display": "+5.50%",
+              "value": 6.0302,
+              "display": "+6.03%",
               "count": 5478,
               "dailyValue": -0.7189,
               "dailyDisplay": "-0.72%"
             },
             {
               "date": "2026.02.24",
-              "value": 6.8561,
-              "display": "+6.86%",
+              "value": 7.6032,
+              "display": "+7.60%",
               "count": 5478,
               "dailyValue": 1.2114,
               "dailyDisplay": "+1.21%"
             },
             {
               "date": "2026.02.25",
-              "value": 7.8481,
-              "display": "+7.85%",
+              "value": 8.5261,
+              "display": "+8.53%",
               "count": 5478,
               "dailyValue": 0.617,
               "dailyDisplay": "+0.62%"
             },
             {
               "date": "2026.02.26",
-              "value": 7.9794,
-              "display": "+7.98%",
+              "value": 8.7626,
+              "display": "+8.76%",
               "count": 5479,
               "dailyValue": -0.1614,
               "dailyDisplay": "-0.16%"
             },
             {
               "date": "2026.02.27",
-              "value": 8.6045,
-              "display": "+8.60%",
+              "value": 9.3863,
+              "display": "+9.39%",
               "count": 5479,
               "dailyValue": 0.3534,
               "dailyDisplay": "+0.35%"
             },
             {
               "date": "2026.03.02",
-              "value": 6.3399,
-              "display": "+6.34%",
+              "value": 6.9505,
+              "display": "+6.95%",
               "count": 5479,
               "dailyValue": -2.4439,
               "dailyDisplay": "-2.44%"
             },
             {
               "date": "2026.03.03",
-              "value": 3.1339,
-              "display": "+3.13%",
+              "value": 3.804,
+              "display": "+3.80%",
               "count": 5479,
               "dailyValue": -3.4012,
               "dailyDisplay": "-3.40%"
             },
             {
               "date": "2026.03.04",
-              "value": 2.3646,
-              "display": "+2.36%",
+              "value": 2.9645,
+              "display": "+2.96%",
               "count": 5480,
               "dailyValue": -0.7524,
               "dailyDisplay": "-0.75%"
             },
             {
               "date": "2026.03.05",
-              "value": 3.6152,
-              "display": "+3.62%",
+              "value": 4.1958,
+              "display": "+4.20%",
               "count": 5481,
               "dailyValue": 0.9884,
               "dailyDisplay": "+0.99%"
             },
             {
               "date": "2026.03.06",
-              "value": 5.3636,
-              "display": "+5.36%",
+              "value": 6.1326,
+              "display": "+6.13%",
               "count": 5482,
               "dailyValue": 1.4199,
               "dailyDisplay": "+1.42%"
             },
             {
               "date": "2026.03.09",
-              "value": 4.5322,
-              "display": "+4.53%",
+              "value": 5.3333,
+              "display": "+5.33%",
               "count": 5483,
               "dailyValue": -0.9992,
               "dailyDisplay": "-1.00%"
             },
             {
               "date": "2026.03.10",
-              "value": 6.3144,
-              "display": "+6.31%",
+              "value": 7.0321,
+              "display": "+7.03%",
               "count": 5483,
               "dailyValue": 1.5518,
               "dailyDisplay": "+1.55%"
             },
             {
               "date": "2026.03.11",
-              "value": 6.1903,
-              "display": "+6.19%",
+              "value": 6.8723,
+              "display": "+6.87%",
               "count": 5483,
               "dailyValue": -0.4303,
               "dailyDisplay": "-0.43%"
             },
             {
               "date": "2026.03.12",
-              "value": 5.4444,
-              "display": "+5.44%",
+              "value": 6.2117,
+              "display": "+6.21%",
               "count": 5483,
               "dailyValue": -1.1033,
               "dailyDisplay": "-1.10%"
             },
             {
               "date": "2026.03.13",
-              "value": 4.7742,
-              "display": "+4.77%",
+              "value": 5.4589,
+              "display": "+5.46%",
               "count": 5483,
               "dailyValue": -0.8299,
               "dailyDisplay": "-0.83%"
             },
             {
               "date": "2026.03.16",
-              "value": 4.8957,
-              "display": "+4.90%",
+              "value": 5.6362,
+              "display": "+5.64%",
               "count": 5483,
               "dailyValue": 0.1385,
               "dailyDisplay": "+0.14%"
             },
             {
               "date": "2026.03.17",
-              "value": 3.0382,
-              "display": "+3.04%",
+              "value": 3.6269,
+              "display": "+3.63%",
               "count": 5483,
               "dailyValue": -1.8974,
               "dailyDisplay": "-1.90%"
             },
             {
               "date": "2026.03.18",
-              "value": 3.7898,
-              "display": "+3.79%",
+              "value": 4.4239,
+              "display": "+4.42%",
               "count": 5484,
               "dailyValue": 0.8,
               "dailyDisplay": "+0.80%"
             },
             {
               "date": "2026.03.19",
-              "value": 1.3909,
-              "display": "+1.39%",
+              "value": 1.9503,
+              "display": "+1.95%",
               "count": 5484,
               "dailyValue": -2.6867,
               "dailyDisplay": "-2.69%"
             },
             {
               "date": "2026.03.20",
-              "value": -1.0135,
-              "display": "-1.01%",
+              "value": -0.4082,
+              "display": "-0.41%",
               "count": 5485,
               "dailyValue": -2.4828,
               "dailyDisplay": "-2.48%"
             },
             {
               "date": "2026.03.23",
-              "value": -6.7788,
-              "display": "-6.78%",
+              "value": -6.2249,
+              "display": "-6.22%",
               "count": 5485,
               "dailyValue": -5.6546,
               "dailyDisplay": "-5.65%"
             },
             {
               "date": "2026.03.24",
-              "value": -3.5957,
-              "display": "-3.60%",
+              "value": -2.9563,
+              "display": "-2.96%",
               "count": 5485,
               "dailyValue": 3.2442,
               "dailyDisplay": "+3.24%"
             },
             {
               "date": "2026.03.25",
-              "value": -1.6749,
-              "display": "-1.67%",
+              "value": -1.1029,
+              "display": "-1.10%",
               "count": 5487,
               "dailyValue": 1.6556,
               "dailyDisplay": "+1.66%"
             },
             {
               "date": "2026.03.26",
-              "value": -3.1572,
-              "display": "-3.16%",
+              "value": -2.5271,
+              "display": "-2.53%",
               "count": 5487,
               "dailyValue": -1.6313,
               "dailyDisplay": "-1.63%"
             },
             {
               "date": "2026.03.27",
-              "value": -1.8752,
-              "display": "-1.88%",
+              "value": -1.2295,
+              "display": "-1.23%",
               "count": 5488,
               "dailyValue": 1.1873,
               "dailyDisplay": "+1.19%"
             },
             {
               "date": "2026.03.30",
-              "value": -1.4272,
-              "display": "-1.43%",
+              "value": -0.8594,
+              "display": "-0.86%",
               "count": 5489,
               "dailyValue": 0.1495,
               "dailyDisplay": "+0.15%"
             },
             {
               "date": "2026.03.31",
-              "value": -2.4316,
-              "display": "-2.43%",
+              "value": -1.8126,
+              "display": "-1.81%",
               "count": 5492,
               "dailyValue": -1.4308,
               "dailyDisplay": "-1.43%"
             },
             {
               "date": "2026.04.01",
-              "value": -0.935,
-              "display": "-0.93%",
+              "value": -0.4208,
+              "display": "-0.42%",
               "count": 5493,
               "dailyValue": 1.4911,
               "dailyDisplay": "+1.49%"
             },
             {
               "date": "2026.04.02",
-              "value": -2.3568,
-              "display": "-2.36%",
+              "value": -1.7628,
+              "display": "-1.76%",
               "count": 5493,
               "dailyValue": -1.7699,
               "dailyDisplay": "-1.77%"
             },
             {
               "date": "2026.04.03",
-              "value": -4.7025,
-              "display": "-4.70%",
+              "value": -4.1958,
+              "display": "-4.20%",
               "count": 5493,
               "dailyValue": -2.3523,
               "dailyDisplay": "-2.35%"
             },
             {
               "date": "2026.04.07",
-              "value": -3.4956,
-              "display": "-3.50%",
+              "value": -2.8961,
+              "display": "-2.90%",
               "count": 5493,
               "dailyValue": 1.1268,
               "dailyDisplay": "+1.13%"
             },
             {
               "date": "2026.04.08",
-              "value": -0.1131,
-              "display": "-0.11%",
+              "value": 0.4494,
+              "display": "+0.45%",
               "count": 5495,
               "dailyValue": 3.7194,
               "dailyDisplay": "+3.72%"
             },
             {
               "date": "2026.04.09",
-              "value": -1.6071,
-              "display": "-1.61%",
+              "value": -0.954,
+              "display": "-0.95%",
               "count": 5495,
               "dailyValue": -1.5962,
               "dailyDisplay": "-1.60%"
             },
             {
               "date": "2026.04.10",
-              "value": -0.6156,
-              "display": "-0.62%",
+              "value": 0.0833,
+              "display": "+0.08%",
               "count": 5498,
               "dailyValue": 0.8332,
               "dailyDisplay": "+0.83%"
             },
             {
               "date": "2026.04.13",
-              "value": -0.7843,
-              "display": "-0.78%",
+              "value": -0.1387,
+              "display": "-0.14%",
               "count": 5499,
               "dailyValue": -0.1986,
               "dailyDisplay": "-0.20%"
             },
             {
               "date": "2026.04.14",
-              "value": -0.0,
-              "display": "-0.00%",
+              "value": 0.6563,
+              "display": "+0.66%",
               "count": 5499,
               "dailyValue": 0.625,
               "dailyDisplay": "+0.62%"
             },
             {
               "date": "2026.04.15",
-              "value": -0.2575,
-              "display": "-0.26%",
+              "value": 0.4073,
+              "display": "+0.41%",
               "count": 5499,
               "dailyValue": -0.6503,
               "dailyDisplay": "-0.65%"
             },
             {
               "date": "2026.04.16",
-              "value": 0.9946,
-              "display": "+0.99%",
+              "value": 1.6178,
+              "display": "+1.62%",
               "count": 5502,
               "dailyValue": 1.0557,
               "dailyDisplay": "+1.06%"
             },
             {
               "date": "2026.04.17",
-              "value": 0.8804,
-              "display": "+0.88%",
+              "value": 1.5217,
+              "display": "+1.52%",
               "count": 5503,
               "dailyValue": -0.2406,
               "dailyDisplay": "-0.24%"
             },
             {
               "date": "2026.04.20",
-              "value": 1.3667,
-              "display": "+1.37%",
+              "value": 2.1693,
+              "display": "+2.17%",
               "count": 5504,
               "dailyValue": 0.4781,
               "dailyDisplay": "+0.48%"
             },
             {
               "date": "2026.04.21",
-              "value": 1.0688,
-              "display": "+1.07%",
+              "value": 1.8117,
+              "display": "+1.81%",
               "count": 5506,
               "dailyValue": -0.5714,
               "dailyDisplay": "-0.57%"
             },
             {
               "date": "2026.04.22",
-              "value": 1.3946,
-              "display": "+1.39%",
+              "value": 2.0359,
+              "display": "+2.04%",
               "count": 5506,
               "dailyValue": 0.1642,
               "dailyDisplay": "+0.16%"
             },
             {
               "date": "2026.04.23",
-              "value": 0.3,
-              "display": "+0.30%",
+              "value": 1.0589,
+              "display": "+1.06%",
               "count": 5506,
               "dailyValue": -1.3752,
               "dailyDisplay": "-1.38%"
             },
             {
               "date": "2026.04.24",
-              "value": 0.085,
-              "display": "+0.08%",
+              "value": 0.6452,
+              "display": "+0.65%",
               "count": 5508,
               "dailyValue": -0.6094,
               "dailyDisplay": "-0.61%"
             },
             {
               "date": "2026.04.27",
-              "value": 0.7614,
-              "display": "+0.76%",
+              "value": 1.3418,
+              "display": "+1.34%",
               "count": 5509,
               "dailyValue": 0.5748,
               "dailyDisplay": "+0.57%"
             },
             {
               "date": "2026.04.28",
-              "value": -0.1931,
-              "display": "-0.19%",
+              "value": 0.5952,
+              "display": "+0.60%",
               "count": 5509,
               "dailyValue": -1.2043,
               "dailyDisplay": "-1.20%"
             },
             {
               "date": "2026.04.29",
-              "value": 1.1529,
-              "display": "+1.15%",
+              "value": 1.6389,
+              "display": "+1.64%",
               "count": 5510,
               "dailyValue": 1.1197,
               "dailyDisplay": "+1.12%"
             },
             {
               "date": "2026.04.30",
-              "value": 1.306,
-              "display": "+1.31%",
+              "value": 1.9629,
+              "display": "+1.96%",
               "count": 5511,
               "dailyValue": 0.171,
               "dailyDisplay": "+0.17%"
             },
             {
               "date": "2026.05.06",
-              "value": 2.4138,
-              "display": "+2.41%",
+              "value": 2.9879,
+              "display": "+2.99%",
               "count": 5511,
               "dailyValue": 1.0255,
               "dailyDisplay": "+1.03%"
             },
             {
               "date": "2026.05.07",
-              "value": 3.1809,
-              "display": "+3.18%",
+              "value": 3.6029,
+              "display": "+3.60%",
               "count": 5512,
               "dailyValue": 0.694,
               "dailyDisplay": "+0.69%"
             },
             {
               "date": "2026.05.08",
-              "value": 3.8462,
-              "display": "+3.85%",
+              "value": 4.4587,
+              "display": "+4.46%",
               "count": 5512,
               "dailyValue": 0.725,
               "dailyDisplay": "+0.72%"
             },
             {
               "date": "2026.05.11",
-              "value": 4.5525,
-              "display": "+4.55%",
+              "value": 5.1856,
+              "display": "+5.19%",
               "count": 5514,
               "dailyValue": 0.3226,
               "dailyDisplay": "+0.32%"
             },
             {
               "date": "2026.05.12",
-              "value": 3.4349,
-              "display": "+3.43%",
+              "value": 3.8794,
+              "display": "+3.88%",
               "count": 5514,
               "dailyValue": -1.4238,
               "dailyDisplay": "-1.42%"
             },
             {
               "date": "2026.05.13",
-              "value": 4.0429,
-              "display": "+4.04%",
+              "value": 4.669,
+              "display": "+4.67%",
               "count": 5514,
               "dailyValue": 0.3559,
               "dailyDisplay": "+0.36%"
             },
             {
               "date": "2026.05.14",
-              "value": 2.2355,
-              "display": "+2.24%",
+              "value": 2.8488,
+              "display": "+2.85%",
               "count": 5514,
               "dailyValue": -2.0611,
               "dailyDisplay": "-2.06%"
             },
             {
               "date": "2026.05.15",
-              "value": 1.7487,
-              "display": "+1.75%",
+              "value": 2.4109,
+              "display": "+2.41%",
               "count": 5516,
               "dailyValue": -0.8446,
               "dailyDisplay": "-0.84%"
             },
             {
               "date": "2026.05.18",
-              "value": 1.7708,
-              "display": "+1.77%",
+              "value": 2.3186,
+              "display": "+2.32%",
               "count": 5518,
               "dailyValue": -0.3482,
               "dailyDisplay": "-0.35%"
             },
             {
               "date": "2026.05.19",
-              "value": 2.607,
-              "display": "+2.61%",
+              "value": 3.1999,
+              "display": "+3.20%",
               "count": 5518,
               "dailyValue": 0.7146,
               "dailyDisplay": "+0.71%"
             },
             {
               "date": "2026.05.20",
-              "value": 1.7561,
-              "display": "+1.76%",
+              "value": 2.4248,
+              "display": "+2.42%",
               "count": 5518,
               "dailyValue": -1.2075,
               "dailyDisplay": "-1.21%"
             },
             {
               "date": "2026.05.21",
-              "value": -0.9953,
-              "display": "-1.00%",
+              "value": -0.4367,
+              "display": "-0.44%",
               "count": 5518,
               "dailyValue": -3.0695,
               "dailyDisplay": "-3.07%"
             },
             {
               "date": "2026.05.22",
-              "value": 0.5821,
-              "display": "+0.58%",
+              "value": 1.011,
+              "display": "+1.01%",
               "count": 5521,
               "dailyValue": 1.1753,
               "dailyDisplay": "+1.18%"
             },
             {
               "date": "2026.05.25",
-              "value": 0.2894,
-              "display": "+0.29%",
+              "value": 0.7329,
+              "display": "+0.73%",
               "count": 5521,
               "dailyValue": -0.5843,
               "dailyDisplay": "-0.58%"
             },
             {
               "date": "2026.05.26",
-              "value": -0.9509,
-              "display": "-0.95%",
+              "value": -0.2666,
+              "display": "-0.27%",
               "count": 5521,
               "dailyValue": -1.6775,
               "dailyDisplay": "-1.68%"
             },
             {
               "date": "2026.05.27",
-              "value": -3.0825,
-              "display": "-3.08%",
+              "value": -2.509,
+              "display": "-2.51%",
               "count": 5523,
               "dailyValue": -2.3265,
               "dailyDisplay": "-2.33%"
             },
             {
               "date": "2026.05.28",
-              "value": -2.81,
-              "display": "-2.81%",
+              "value": -2.2749,
+              "display": "-2.27%",
               "count": 5523,
               "dailyValue": 0.3016,
               "dailyDisplay": "+0.30%"
             },
             {
               "date": "2026.05.29",
-              "value": -5.0356,
-              "display": "-5.04%",
+              "value": -4.4009,
+              "display": "-4.40%",
               "count": 5524,
               "dailyValue": -2.2209,
               "dailyDisplay": "-2.22%"
             },
             {
               "date": "2026.06.01",
-              "value": -3.6066,
-              "display": "-3.61%",
+              "value": -3.0677,
+              "display": "-3.07%",
               "count": 5524,
               "dailyValue": 1.3131,
               "dailyDisplay": "+1.31%"
             },
             {
               "date": "2026.06.02",
-              "value": -4.8211,
-              "display": "-4.82%",
+              "value": -4.2175,
+              "display": "-4.22%",
               "count": 5524,
               "dailyValue": -1.363,
               "dailyDisplay": "-1.36%"
             },
             {
               "date": "2026.06.03",
-              "value": -5.5663,
-              "display": "-5.57%",
+              "value": -4.997,
+              "display": "-5.00%",
               "count": 5524,
               "dailyValue": -1.0221,
               "dailyDisplay": "-1.02%"
             },
             {
               "date": "2026.06.04",
-              "value": -6.8599,
-              "display": "-6.86%",
+              "value": -6.389,
+              "display": "-6.39%",
               "count": 5524,
               "dailyValue": -1.6938,
               "dailyDisplay": "-1.69%"
             },
             {
               "date": "2026.06.05",
-              "value": -6.3261,
-              "display": "-6.33%",
+              "value": -5.8339,
+              "display": "-5.83%",
               "count": 5525,
               "dailyValue": 0.5134,
               "dailyDisplay": "+0.51%"
             },
             {
               "date": "2026.06.08",
-              "value": -8.6586,
-              "display": "-8.66%",
+              "value": -8.0466,
+              "display": "-8.05%",
               "count": 5526,
               "dailyValue": -2.981,
               "dailyDisplay": "-2.98%"
             },
             {
               "date": "2026.06.09",
-              "value": -8.2171,
-              "display": "-8.22%",
+              "value": -7.6271,
+              "display": "-7.63%",
               "count": 5527,
               "dailyValue": 0.5244,
               "dailyDisplay": "+0.52%"
             },
             {
               "date": "2026.06.10",
-              "value": -8.9431,
-              "display": "-8.94%",
+              "value": -8.4189,
+              "display": "-8.42%",
               "count": 5527,
               "dailyValue": -1.4674,
               "dailyDisplay": "-1.47%"
             },
             {
               "date": "2026.06.11",
-              "value": -10.2243,
-              "display": "-10.22%",
+              "value": -9.6696,
+              "display": "-9.67%",
               "count": 5528,
               "dailyValue": -1.4859,
               "dailyDisplay": "-1.49%"
             },
             {
               "date": "2026.06.12",
-              "value": -9.0038,
-              "display": "-9.00%",
+              "value": -8.36,
+              "display": "-8.36%",
               "count": 5528,
               "dailyValue": 1.2877,
               "dailyDisplay": "+1.29%"
             },
             {
               "date": "2026.06.15",
-              "value": -7.9465,
-              "display": "-7.95%",
+              "value": -7.4427,
+              "display": "-7.44%",
               "count": 5529,
               "dailyValue": 1.253,
               "dailyDisplay": "+1.25%"
             },
             {
               "date": "2026.06.16",
-              "value": -7.9826,
-              "display": "-7.98%",
+              "value": -7.4538,
+              "display": "-7.45%",
               "count": 5529,
               "dailyValue": 0.0,
               "dailyDisplay": "+0.00%"
             },
             {
               "date": "2026.06.17",
-              "value": -8.9635,
-              "display": "-8.96%",
+              "value": -8.3333,
+              "display": "-8.33%",
               "count": 5529,
               "dailyValue": -1.1944,
               "dailyDisplay": "-1.19%"
             },
             {
               "date": "2026.06.18",
-              "value": -9.675,
-              "display": "-9.68%",
+              "value": -9.0493,
+              "display": "-9.05%",
               "count": 5529,
               "dailyValue": -0.7746,
               "dailyDisplay": "-0.77%"
             },
             {
               "date": "2026.06.22",
-              "value": -9.3175,
-              "display": "-9.32%",
+              "value": -8.8278,
+              "display": "-8.83%",
               "count": 5529,
               "dailyValue": 0.243,
               "dailyDisplay": "+0.24%"
             },
             {
               "date": "2026.06.23",
-              "value": -9.116,
-              "display": "-9.12%",
+              "value": -8.6864,
+              "display": "-8.69%",
               "count": 5529,
               "dailyValue": 0.0481,
               "dailyDisplay": "+0.05%"
             },
             {
               "date": "2026.06.24",
-              "value": -10.9111,
-              "display": "-10.91%",
+              "value": -10.3398,
+              "display": "-10.34%",
               "count": 5530,
               "dailyValue": -2.0167,
               "dailyDisplay": "-2.02%"
             },
             {
               "date": "2026.06.25",
-              "value": -12.516,
-              "display": "-12.52%",
+              "value": -11.7927,
+              "display": "-11.79%",
               "count": 5530,
               "dailyValue": -1.9868,
               "dailyDisplay": "-1.99%"
             },
             {
               "date": "2026.06.26",
-              "value": -14.8174,
-              "display": "-14.82%",
+              "value": -14.1998,
+              "display": "-14.20%",
               "count": 5531,
               "dailyValue": -2.8758,
               "dailyDisplay": "-2.88%"
             },
             {
               "date": "2026.06.29",
-              "value": -14.465,
-              "display": "-14.46%",
+              "value": -13.9401,
+              "display": "-13.94%",
               "count": 5532,
               "dailyValue": -0.3035,
               "dailyDisplay": "-0.30%"
             },
             {
               "date": "2026.06.30",
-              "value": -14.2233,
-              "display": "-14.22%",
+              "value": -13.5831,
+              "display": "-13.58%",
               "count": 5533,
               "dailyValue": 0.491,
               "dailyDisplay": "+0.49%"
             },
             {
               "date": "2026.07.01",
-              "value": -12.0211,
-              "display": "-12.02%",
+              "value": -11.4297,
+              "display": "-11.43%",
               "count": 5533,
               "dailyValue": 2.1103,
               "dailyDisplay": "+2.11%"
             },
             {
               "date": "2026.07.02",
-              "value": -11.866,
-              "display": "-11.87%",
+              "value": -11.4653,
+              "display": "-11.47%",
               "count": 5535,
               "dailyValue": -0.489,
               "dailyDisplay": "-0.49%"
             },
             {
               "date": "2026.07.03",
-              "value": -10.6399,
-              "display": "-10.64%",
+              "value": -10.1033,
+              "display": "-10.10%",
               "count": 5535,
               "dailyValue": 1.2216,
               "dailyDisplay": "+1.22%"
             },
             {
               "date": "2026.07.06",
-              "value": -10.9098,
-              "display": "-10.91%",
+              "value": -10.3482,
+              "display": "-10.35%",
               "count": 5535,
               "dailyValue": -1.2702,
               "dailyDisplay": "-1.27%"
             },
             {
               "date": "2026.07.07",
-              "value": -13.3238,
-              "display": "-13.32%",
+              "value": -12.8289,
+              "display": "-12.83%",
               "count": 5535,
               "dailyValue": -2.9052,
               "dailyDisplay": "-2.91%"
             },
             {
               "date": "2026.07.08",
-              "value": -14.2667,
-              "display": "-14.27%",
+              "value": -13.8339,
+              "display": "-13.83%",
               "count": 5536,
               "dailyValue": -1.3958,
               "dailyDisplay": "-1.40%"
             },
             {
               "date": "2026.07.09",
-              "value": -14.3405,
-              "display": "-14.34%",
+              "value": -13.9887,
+              "display": "-13.99%",
               "count": 5537,
               "dailyValue": -0.1848,
               "dailyDisplay": "-0.18%"
             },
             {
               "date": "2026.07.10",
-              "value": -13.3333,
-              "display": "-13.33%",
+              "value": -12.9252,
+              "display": "-12.93%",
               "count": 5539,
               "dailyValue": 1.2346,
               "dailyDisplay": "+1.23%"
             },
             {
               "date": "2026.07.13",
-              "value": -15.6423,
-              "display": "-15.64%",
+              "value": -15.3382,
+              "display": "-15.34%",
               "count": 5539,
               "dailyValue": -4.1881,
               "dailyDisplay": "-4.19%"
             },
             {
               "date": "2026.07.14",
-              "value": -14.5414,
-              "display": "-14.54%",
+              "value": -14.0325,
+              "display": "-14.03%",
               "count": 5539,
               "dailyValue": 1.5508,
               "dailyDisplay": "+1.55%"
             },
             {
               "date": "2026.07.15",
-              "value": -13.9073,
-              "display": "-13.91%",
+              "value": -13.4146,
+              "display": "-13.41%",
               "count": 5539,
               "dailyValue": 0.7692,
               "dailyDisplay": "+0.77%"
             },
             {
               "date": "2026.07.16",
-              "value": -14.1103,
-              "display": "-14.11%",
+              "value": -13.4948,
+              "display": "-13.49%",
               "count": 5540,
               "dailyValue": -0.1827,
               "dailyDisplay": "-0.18%"
             },
             {
               "date": "2026.07.17",
-              "value": -17.3954,
-              "display": "-17.40%",
+              "value": -16.7992,
+              "display": "-16.80%",
               "count": 5540,
               "dailyValue": -4.1209,
               "dailyDisplay": "-4.12%"
             },
             {
               "date": "2026.07.20",
-              "value": -18.6223,
-              "display": "-18.62%",
+              "value": -18.3298,
+              "display": "-18.33%",
               "count": 5540,
               "dailyValue": -2.102,
               "dailyDisplay": "-2.10%"
             },
             {
               "date": "2026.07.21",
-              "value": -18.4396,
-              "display": "-18.44%",
+              "value": -17.9786,
+              "display": "-17.98%",
               "count": 5541,
               "dailyValue": 0.59,
               "dailyDisplay": "+0.59%"
             },
             {
               "date": "2026.07.22",
-              "value": -18.9755,
-              "display": "-18.98%",
+              "value": -18.4604,
+              "display": "-18.46%",
               "count": 5542,
               "dailyValue": -1.277,
               "dailyDisplay": "-1.28%"
             },
             {
               "date": "2026.07.23",
-              "value": -17.55,
-              "display": "-17.55%",
+              "value": -16.9175,
+              "display": "-16.92%",
               "count": 5542,
               "dailyValue": 1.8236,
               "dailyDisplay": "+1.82%"
             },
             {
               "date": "2026.07.24",
-              "value": -19.8411,
-              "display": "-19.84%",
+              "value": -19.3315,
+              "display": "-19.33%",
               "count": 5543,
               "dailyValue": -2.858,
               "dailyDisplay": "-2.86%"
             },
             {
               "date": "2026.07.27",
-              "value": -17.5683,
-              "display": "-17.57%",
+              "value": -17.0078,
+              "display": "-17.01%",
               "count": 5545,
               "dailyValue": 2.7273,
               "dailyDisplay": "+2.73%"
             },
             {
               "date": "2026.07.28",
-              "value": -17.5698,
-              "display": "-17.57%",
+              "value": -17.0187,
+              "display": "-17.02%",
               "count": 5545,
               "dailyValue": -0.048,
               "dailyDisplay": "-0.05%"
             },
             {
               "date": "2026.07.29",
-              "value": -16.7978,
-              "display": "-16.80%",
+              "value": -16.3297,
+              "display": "-16.33%",
               "count": 5545,
               "dailyValue": 1.5416,
               "dailyDisplay": "+1.54%"
             },
             {
               "date": "2026.07.30",
-              "value": -17.8259,
-              "display": "-17.83%",
+              "value": -17.2247,
+              "display": "-17.22%",
               "count": 5547,
               "dailyValue": -1.1526,
               "dailyDisplay": "-1.15%"
             },
             {
               "date": "2026.07.31",
-              "value": -16.1962,
-              "display": "-16.20%",
+              "value": -15.6477,
+              "display": "-15.65%",
               "count": 5547,
               "dailyValue": 2.0277,
               "dailyDisplay": "+2.03%"
             },
             {
               "date": "2026.08.03",
-              "value": -14.8711,
-              "display": "-14.87%",
+              "value": -14.3132,
+              "display": "-14.31%",
               "count": 5548,
               "dailyValue": 1.3453,
               "dailyDisplay": "+1.35%"
             },
             {
               "date": "2026.08.04",
-              "value": -13.9664,
-              "display": "-13.97%",
+              "value": -13.4152,
+              "display": "-13.42%",
               "count": 5549,
               "dailyValue": 0.9736,
               "dailyDisplay": "+0.97%"
             },
             {
               "date": "2026.08.05",
-              "value": -13.1523,
-              "display": "-13.15%",
+              "value": -12.5984,
+              "display": "-12.60%",
               "count": 5550,
               "dailyValue": 0.9263,
               "dailyDisplay": "+0.93%"
             },
             {
               "date": "2026.08.06",
-              "value": -13.1329,
-              "display": "-13.13%",
+              "value": -12.4983,
+              "display": "-12.50%",
               "count": 5551,
               "dailyValue": 0.0557,
               "dailyDisplay": "+0.06%"
             },
             {
               "date": "2026.08.07",
-              "value": -12.7629,
-              "display": "-12.76%",
+              "value": -12.3278,
+              "display": "-12.33%",
               "count": 5552,
               "dailyValue": 0.1212,
               "dailyDisplay": "+0.12%"
             },
             {
               "date": "2026.08.10",
-              "value": -11.3192,
-              "display": "-11.32%",
+              "value": -10.8502,
+              "display": "-10.85%",
               "count": 5552,
               "dailyValue": 1.2584,
               "dailyDisplay": "+1.26%"
             },
             {
               "date": "2026.08.11",
-              "value": -11.6733,
-              "display": "-11.67%",
+              "value": -11.1973,
+              "display": "-11.20%",
               "count": 5555,
               "dailyValue": -0.6831,
               "dailyDisplay": "-0.68%"
             },
             {
               "date": "2026.08.12",
-              "value": -10.9685,
-              "display": "-10.97%",
+              "value": -10.4085,
+              "display": "-10.41%",
               "count": 5556,
               "dailyValue": 0.8361,
               "dailyDisplay": "+0.84%"
             },
             {
               "date": "2026.08.13",
-              "value": -11.6853,
-              "display": "-11.69%",
+              "value": -11.25,
+              "display": "-11.25%",
               "count": 5556,
               "dailyValue": -1.4783,
               "dailyDisplay": "-1.48%"
             },
             {
               "date": "2026.08.14",
-              "value": -11.8083,
-              "display": "-11.81%",
+              "value": -11.3702,
+              "display": "-11.37%",
               "count": 5556,
               "dailyValue": -0.203,
               "dailyDisplay": "-0.20%"
             },
             {
               "date": "2026.08.17",
-              "value": -10.8664,
-              "display": "-10.87%",
+              "value": -10.3897,
+              "display": "-10.39%",
               "count": 5557,
               "dailyValue": 1.3466,
               "dailyDisplay": "+1.35%"
             },
             {
               "date": "2026.08.18",
-              "value": -11.0153,
-              "display": "-11.02%",
+              "value": -10.532,
+              "display": "-10.53%",
               "count": 5558,
               "dailyValue": -0.4712,
               "dailyDisplay": "-0.47%"
             },
             {
               "date": "2026.08.19",
-              "value": -13.7535,
-              "display": "-13.75%",
+              "value": -13.2076,
+              "display": "-13.21%",
               "count": 5560,
               "dailyValue": -3.9223,
               "dailyDisplay": "-3.92%"
             },
             {
               "date": "2026.08.20",
-              "value": -12.4008,
-              "display": "-12.40%",
+              "value": -11.9012,
+              "display": "-11.90%",
               "count": 5561,
               "dailyValue": 1.1794,
               "dailyDisplay": "+1.18%"
             },
             {
               "date": "2026.08.21",
-              "value": -12.8602,
-              "display": "-12.86%",
+              "value": -12.3833,
+              "display": "-12.38%",
               "count": 5562,
               "dailyValue": -0.117,
               "dailyDisplay": "-0.12%"
             },
             {
               "date": "2026.08.24",
-              "value": -13.5902,
-              "display": "-13.59%",
+              "value": -12.9613,
+              "display": "-12.96%",
               "count": 5562,
               "dailyValue": -1.2177,
               "dailyDisplay": "-1.22%"
             },
             {
               "date": "2026.08.25",
-              "value": -12.1137,
-              "display": "-12.11%",
+              "value": -11.6412,
+              "display": "-11.64%",
               "count": 5563,
               "dailyValue": 1.4668,
               "dailyDisplay": "+1.47%"
             },
             {
               "date": "2026.08.26",
-              "value": -11.8543,
-              "display": "-11.85%",
+              "value": -11.3177,
+              "display": "-11.32%",
               "count": 5563,
               "dailyValue": 0.1577,
               "dailyDisplay": "+0.16%"
             },
             {
               "date": "2026.08.27",
-              "value": -11.2424,
-              "display": "-11.24%",
+              "value": -10.8416,
+              "display": "-10.84%",
               "count": 5563,
               "dailyValue": 0.5291,
               "dailyDisplay": "+0.53%"
             },
             {
               "date": "2026.08.28",
-              "value": -10.9716,
-              "display": "-10.97%",
+              "value": -10.557,
+              "display": "-10.56%",
               "count": 5564,
               "dailyValue": 0.2241,
               "dailyDisplay": "+0.22%"
             },
             {
               "date": "2026.08.31",
-              "value": -10.4758,
-              "display": "-10.48%",
+              "value": -9.8266,
+              "display": "-9.83%",
               "count": 5564,
               "dailyValue": 0.451,
               "dailyDisplay": "+0.45%"
             },
             {
               "date": "2026.09.01",
-              "value": -9.5478,
-              "display": "-9.55%",
+              "value": -9.1182,
+              "display": "-9.12%",
               "count": 5566,
               "dailyValue": 0.5747,
               "dailyDisplay": "+0.57%"
             },
             {
               "date": "2026.09.02",
-              "value": -10.33,
-              "display": "-10.33%",
+              "value": -9.8913,
+              "display": "-9.89%",
               "count": 5567,
               "dailyValue": -0.9474,
               "dailyDisplay": "-0.95%"
             },
             {
               "date": "2026.09.03",
-              "value": -10.8931,
-              "display": "-10.89%",
+              "value": -10.4845,
+              "display": "-10.48%",
               "count": 5568,
               "dailyValue": -0.6803,
               "dailyDisplay": "-0.68%"
             },
             {
               "date": "2026.09.04",
-              "value": -10.8209,
-              "display": "-10.82%",
+              "value": -10.1731,
+              "display": "-10.17%",
               "count": 5569,
               "dailyValue": -0.1714,
               "dailyDisplay": "-0.17%"
             },
             {
               "date": "2026.09.07",
-              "value": -10.3363,
-              "display": "-10.34%",
+              "value": -9.6826,
+              "display": "-9.68%",
               "count": 5571,
               "dailyValue": 0.3374,
               "dailyDisplay": "+0.34%"
             },
             {
               "date": "2026.09.08",
-              "value": -9.6446,
-              "display": "-9.64%",
+              "value": -9.0728,
+              "display": "-9.07%",
               "count": 5571,
               "dailyValue": 0.5376,
               "dailyDisplay": "+0.54%"
             },
             {
               "date": "2026.09.09",
-              "value": -10.1073,
-              "display": "-10.11%",
+              "value": -9.4433,
+              "display": "-9.44%",
               "count": 5573,
               "dailyValue": -0.678,
               "dailyDisplay": "-0.68%"
             },
             {
               "date": "2026.09.10",
-              "value": -11.2879,
-              "display": "-11.29%",
+              "value": -10.6965,
+              "display": "-10.70%",
               "count": 5574,
               "dailyValue": -1.4908,
               "dailyDisplay": "-1.49%"
             },
             {
               "date": "2026.09.11",
-              "value": -12.9639,
-              "display": "-12.96%",
+              "value": -12.473,
+              "display": "-12.47%",
               "count": 5575,
               "dailyValue": -2.2099,
               "dailyDisplay": "-2.21%"
             },
             {
               "date": "2026.09.14",
-              "value": -12.6969,
-              "display": "-12.70%",
+              "value": -12.1068,
+              "display": "-12.11%",
               "count": 5575,
               "dailyValue": 0.2829,
               "dailyDisplay": "+0.28%"
             },
             {
               "date": "2026.09.15",
-              "value": -14.3132,
-              "display": "-14.31%",
+              "value": -13.7825,
+              "display": "-13.78%",
               "count": 5575,
               "dailyValue": -1.4993,
               "dailyDisplay": "-1.50%"
             },
             {
               "date": "2026.09.16",
-              "value": -13.4465,
-              "display": "-13.45%",
+              "value": -12.8627,
+              "display": "-12.86%",
               "count": 5577,
               "dailyValue": 0.9813,
               "dailyDisplay": "+0.98%"
             },
             {
               "date": "2026.09.17",
-              "value": -13.1578,
-              "display": "-13.16%",
+              "value": -12.7017,
+              "display": "-12.70%",
               "count": 5578,
               "dailyValue": -0.0782,
               "dailyDisplay": "-0.08%"
             },
             {
               "date": "2026.09.18",
-              "value": -12.3551,
-              "display": "-12.36%",
+              "value": -11.8043,
+              "display": "-11.80%",
               "count": 5578,
               "dailyValue": 1.0733,
               "dailyDisplay": "+1.07%"
             },
             {
               "date": "2026.09.21",
-              "value": -10.5801,
-              "display": "-10.58%",
+              "value": -9.9524,
+              "display": "-9.95%",
               "count": 5578,
               "dailyValue": 1.5406,
               "dailyDisplay": "+1.54%"
             },
             {
               "date": "2026.09.22",
-              "value": -10.5045,
-              "display": "-10.50%",
+              "value": -9.926,
+              "display": "-9.93%",
               "count": 5580,
               "dailyValue": -0.2078,
               "dailyDisplay": "-0.21%"
             },
             {
               "date": "2026.09.23",
-              "value": -10.9327,
-              "display": "-10.93%",
+              "value": -10.5244,
+              "display": "-10.52%",
               "count": 5581,
               "dailyValue": -0.6122,
               "dailyDisplay": "-0.61%"
             },
             {
               "date": "2026.09.24",
-              "value": -11.7395,
-              "display": "-11.74%",
+              "value": -11.1867,
+              "display": "-11.19%",
               "count": 5582,
               "dailyValue": -1.3021,
               "dailyDisplay": "-1.30%"
             },
             {
               "date": "2026.09.28",
-              "value": -13.1684,
-              "display": "-13.17%",
+              "value": -12.7749,
+              "display": "-12.77%",
               "count": 5582,
               "dailyValue": -1.8548,
               "dailyDisplay": "-1.85%"
             },
             {
               "date": "2026.09.29",
-              "value": -12.5463,
-              "display": "-12.55%",
+              "value": -11.9791,
+              "display": "-11.98%",
               "count": 5584,
               "dailyValue": 0.4785,
               "dailyDisplay": "+0.48%"
             },
             {
               "date": "2026.09.30",
-              "value": -12.3643,
-              "display": "-12.36%",
+              "value": -11.8357,
+              "display": "-11.84%",
               "count": 5585,
               "dailyValue": -0.0917,
               "dailyDisplay": "-0.09%"
             },
             {
               "date": "2026.10.08",
-              "value": -12.9629,
-              "display": "-12.96%",
+              "value": -12.4378,
+              "display": "-12.44%",
               "count": 5585,
               "dailyValue": -1.0101,
               "dailyDisplay": "-1.01%"
             },
             {
               "date": "2026.10.09",
-              "value": -12.1594,
-              "display": "-12.16%",
+              "value": -11.6043,
+              "display": "-11.60%",
               "count": 5586,
               "dailyValue": 0.5959,
               "dailyDisplay": "+0.60%"
             },
             {
               "date": "2026.10.12",
-              "value": -13.2274,
-              "display": "-13.23%",
+              "value": -12.7016,
+              "display": "-12.70%",
               "count": 5586,
               "dailyValue": -1.6835,
               "dailyDisplay": "-1.68%"
             },
             {
               "date": "2026.10.13",
-              "value": -13.0921,
-              "display": "-13.09%",
+              "value": -12.5304,
+              "display": "-12.53%",
               "count": 5587,
               "dailyValue": 0.1567,
               "dailyDisplay": "+0.16%"
             },
             {
               "date": "2026.10.14",
-              "value": -14.3294,
-              "display": "-14.33%",
+              "value": -13.9728,
+              "display": "-13.97%",
               "count": 5587,
               "dailyValue": -1.9355,
               "dailyDisplay": "-1.94%"
             },
             {
               "date": "2026.10.15",
-              "value": -16.6419,
-              "display": "-16.64%",
+              "value": -16.3208,
+              "display": "-16.32%",
               "count": 5589,
               "dailyValue": -3.0387,
               "dailyDisplay": "-3.04%"
             },
             {
               "date": "2026.10.16",
-              "value": -16.2644,
-              "display": "-16.26%",
+              "value": -15.8576,
+              "display": "-15.86%",
               "count": 5590,
               "dailyValue": 0.4667,
               "dailyDisplay": "+0.47%"
             },
             {
               "date": "2026.10.19",
-              "value": -16.518,
-              "display": "-16.52%",
+              "value": -16.0052,
+              "display": "-16.01%",
               "count": 5590,
               "dailyValue": -0.3817,
               "dailyDisplay": "-0.38%"
             },
             {
               "date": "2026.10.20",
-              "value": -15.8539,
-              "display": "-15.85%",
+              "value": -15.4365,
+              "display": "-15.44%",
               "count": 5590,
               "dailyValue": 0.9658,
               "dailyDisplay": "+0.97%"
             },
             {
               "date": "2026.10.21",
-              "value": -16.2436,
-              "display": "-16.24%",
+              "value": -15.8395,
+              "display": "-15.84%",
               "count": 5591,
               "dailyValue": -0.445,
               "dailyDisplay": "-0.45%"
             },
             {
               "date": "2026.10.22",
-              "value": -18.2308,
-              "display": "-18.23%",
+              "value": -17.8202,
+              "display": "-17.82%",
               "count": 5592,
               "dailyValue": -2.531,
               "dailyDisplay": "-2.53%"
             },
             {
               "date": "2026.10.23",
-              "value": -16.7552,
-              "display": "-16.76%",
+              "value": -16.3617,
+              "display": "-16.36%",
               "count": 5593,
               "dailyValue": 1.5608,
               "dailyDisplay": "+1.56%"
             },
             {
               "date": "2026.10.26",
-              "value": -17.0751,
-              "display": "-17.08%",
+              "value": -16.5117,
+              "display": "-16.51%",
               "count": 5593,
               "dailyValue": -0.4667,
               "dailyDisplay": "-0.47%"
             },
             {
               "date": "2026.10.27",
-              "value": -19.3398,
-              "display": "-19.34%",
+              "value": -18.8104,
+              "display": "-18.81%",
               "count": 5593,
               "dailyValue": -2.9749,
               "dailyDisplay": "-2.97%"
             },
             {
               "date": "2026.10.28",
-              "value": -18.1621,
-              "display": "-18.16%",
+              "value": -17.5754,
+              "display": "-17.58%",
               "count": 5593,
               "dailyValue": 1.3382,
               "dailyDisplay": "+1.34%"
             },
             {
               "date": "2026.10.29",
-              "value": -19.9467,
-              "display": "-19.95%",
+              "value": -19.385,
+              "display": "-19.39%",
               "count": 5594,
               "dailyValue": -2.599,
               "dailyDisplay": "-2.60%"
             },
             {
               "date": "2026.10.30",
-              "value": -21.964,
-              "display": "-21.96%",
+              "value": -21.5427,
+              "display": "-21.54%",
               "count": 5594,
               "dailyValue": -3.1293,
               "dailyDisplay": "-3.13%"
             },
             {
               "date": "2026.11.02",
-              "value": -20.3622,
-              "display": "-20.36%",
+              "value": -19.9349,
+              "display": "-19.93%",
               "count": 5594,
               "dailyValue": 2.0168,
               "dailyDisplay": "+2.02%"
             },
             {
               "date": "2026.11.03",
-              "value": -20.6493,
-              "display": "-20.65%",
+              "value": -20.1862,
+              "display": "-20.19%",
               "count": 5595,
               "dailyValue": -0.6547,
               "dailyDisplay": "-0.65%"
             },
             {
               "date": "2026.11.04",
-              "value": -19.1351,
-              "display": "-19.14%",
+              "value": -18.5416,
+              "display": "-18.54%",
               "count": 5595,
               "dailyValue": 1.8808,
               "dailyDisplay": "+1.88%"
             },
             {
               "date": "2026.11.05",
-              "value": -17.3492,
-              "display": "-17.35%",
+              "value": -16.8941,
+              "display": "-16.89%",
               "count": 5595,
               "dailyValue": 2.0181,
               "dailyDisplay": "+2.02%"
             },
             {
               "date": "2026.11.06",
-              "value": -18.685,
-              "display": "-18.69%",
+              "value": -18.2544,
+              "display": "-18.25%",
               "count": 5596,
               "dailyValue": -1.8692,
               "dailyDisplay": "-1.87%"
             },
             {
               "date": "2026.11.09",
-              "value": -18.972,
-              "display": "-18.97%",
+              "value": -18.3273,
+              "display": "-18.33%",
               "count": 5596,
               "dailyValue": -0.3072,
               "dailyDisplay": "-0.31%"
             },
             {
               "date": "2026.11.10",
-              "value": -17.753,
-              "display": "-17.75%",
+              "value": -17.339,
+              "display": "-17.34%",
               "count": 5597,
               "dailyValue": 1.3126,
               "dailyDisplay": "+1.31%"
             },
             {
               "date": "2026.11.11",
-              "value": -17.0685,
-              "display": "-17.07%",
+              "value": -16.6003,
+              "display": "-16.60%",
               "count": 5597,
               "dailyValue": 0.5925,
               "dailyDisplay": "+0.59%"
             },
             {
               "date": "2026.11.12",
-              "value": -18.1144,
-              "display": "-18.11%",
+              "value": -17.6786,
+              "display": "-17.68%",
               "count": 5597,
               "dailyValue": -1.61,
               "dailyDisplay": "-1.61%"
             },
             {
               "date": "2026.11.13",
-              "value": -19.5943,
-              "display": "-19.59%",
+              "value": -19.2574,
+              "display": "-19.26%",
               "count": 5597,
               "dailyValue": -2.0,
               "dailyDisplay": "-2.00%"
             },
             {
               "date": "2026.11.16",
-              "value": -20.8471,
-              "display": "-20.85%",
+              "value": -20.3928,
+              "display": "-20.39%",
               "count": 5597,
               "dailyValue": -2.1157,
               "dailyDisplay": "-2.12%"
             },
             {
               "date": "2026.11.17",
-              "value": -22.1131,
-              "display": "-22.11%",
+              "value": -21.5897,
+              "display": "-21.59%",
               "count": 5598,
               "dailyValue": -1.312,
               "dailyDisplay": "-1.31%"
             },
             {
               "date": "2026.11.18",
-              "value": -23.0979,
-              "display": "-23.10%",
+              "value": -22.5771,
+              "display": "-22.58%",
               "count": 5598,
               "dailyValue": -1.2012,
               "dailyDisplay": "-1.20%"
             },
             {
               "date": "2026.11.19",
-              "value": -25.0365,
-              "display": "-25.04%",
+              "value": -24.5885,
+              "display": "-24.59%",
               "count": 5598,
               "dailyValue": -2.5514,
               "dailyDisplay": "-2.55%"
             },
             {
               "date": "2026.11.20",
-              "value": -28.7578,
-              "display": "-28.76%",
+              "value": -28.3052,
+              "display": "-28.31%",
               "count": 5598,
               "dailyValue": -5.0763,
               "dailyDisplay": "-5.08%"
             },
             {
               "date": "2026.11.23",
-              "value": -26.9402,
-              "display": "-26.94%",
+              "value": -26.4812,
+              "display": "-26.48%",
               "count": 5599,
               "dailyValue": 2.4144,
               "dailyDisplay": "+2.41%"
             },
             {
               "date": "2026.11.24",
-              "value": -27.2571,
-              "display": "-27.26%",
+              "value": -26.7475,
+              "display": "-26.75%",
               "count": 5599,
               "dailyValue": -0.6689,
               "dailyDisplay": "-0.67%"
             },
             {
               "date": "2026.11.25",
-              "value": -29.5523,
-              "display": "-29.55%",
+              "value": -29.1473,
+              "display": "-29.15%",
               "count": 5599,
               "dailyValue": -3.7685,
               "dailyDisplay": "-3.77%"
             },
             {
               "date": "2026.11.26",
-              "value": -30.1666,
-              "display": "-30.17%",
+              "value": -29.7605,
+              "display": "-29.76%",
               "count": 5599,
               "dailyValue": -0.7937,
               "dailyDisplay": "-0.79%"
             },
             {
               "date": "2026.11.27",
-              "value": -25.4284,
-              "display": "-25.43%",
+              "value": -25.0,
+              "display": "-25.00%",
               "count": 5599,
               "dailyValue": 6.9064,
               "dailyDisplay": "+6.91%"
             },
             {
               "date": "2026.11.30",
-              "value": -23.2638,
-              "display": "-23.26%",
+              "value": -22.7405,
+              "display": "-22.74%",
               "count": 5599,
               "dailyValue": 3.022,
               "dailyDisplay": "+3.02%"
             },
             {
               "date": "2026.12.01",
-              "value": -23.8424,
-              "display": "-23.84%",
+              "value": -23.3923,
+              "display": "-23.39%",
               "count": 5599,
               "dailyValue": -1.0973,
               "dailyDisplay": "-1.10%"
             },
             {
               "date": "2026.12.02",
-              "value": -23.2771,
-              "display": "-23.28%",
+              "value": -22.6114,
+              "display": "-22.61%",
               "count": 5600,
               "dailyValue": 0.9048,
               "dailyDisplay": "+0.90%"
             },
             {
               "date": "2026.12.03",
-              "value": -22.3016,
-              "display": "-22.30%",
+              "value": -21.9231,
+              "display": "-21.92%",
               "count": 5601,
               "dailyValue": 0.5556,
               "dailyDisplay": "+0.56%"
             },
             {
               "date": "2026.12.04",
-              "value": -25.2119,
-              "display": "-25.21%",
+              "value": -24.6269,
+              "display": "-24.63%",
               "count": 5601,
               "dailyValue": -4.3347,
               "dailyDisplay": "-4.33%"
             },
             {
               "date": "2026.12.07",
-              "value": -26.1289,
-              "display": "-26.13%",
+              "value": -25.5706,
+              "display": "-25.57%",
               "count": 5601,
               "dailyValue": -1.6039,
               "dailyDisplay": "-1.60%"
             },
             {
               "date": "2026.12.08",
-              "value": -23.5366,
-              "display": "-23.54%",
+              "value": -23.0498,
+              "display": "-23.05%",
               "count": 5602,
               "dailyValue": 3.4131,
               "dailyDisplay": "+3.41%"
             },
             {
               "date": "2026.12.09",
-              "value": -24.4211,
-              "display": "-24.42%",
+              "value": -23.9187,
+              "display": "-23.92%",
               "count": 5602,
               "dailyValue": -1.4085,
               "dailyDisplay": "-1.41%"
             },
             {
               "date": "2026.12.10",
-              "value": -23.3412,
-              "display": "-23.34%",
+              "value": -22.8519,
+              "display": "-22.85%",
               "count": 5602,
               "dailyValue": 1.2775,
               "dailyDisplay": "+1.28%"
             },
             {
               "date": "2026.12.11",
-              "value": -22.9453,
-              "display": "-22.95%",
+              "value": -22.5753,
+              "display": "-22.58%",
               "count": 5603,
               "dailyValue": 0.1724,
               "dailyDisplay": "+0.17%"
             },
             {
               "date": "2026.12.14",
-              "value": -22.3852,
-              "display": "-22.39%",
+              "value": -21.8099,
+              "display": "-21.81%",
               "count": 5603,
               "dailyValue": 0.6664,
               "dailyDisplay": "+0.67%"
             },
             {
               "date": "2026.12.15",
-              "value": -22.6196,
-              "display": "-22.62%",
+              "value": -22.366,
+              "display": "-22.37%",
               "count": 5603,
               "dailyValue": -0.3686,
               "dailyDisplay": "-0.37%"
             },
             {
               "date": "2026.12.16",
-              "value": -23.175,
-              "display": "-23.18%",
+              "value": -22.8199,
+              "display": "-22.82%",
               "count": 5603,
               "dailyValue": -0.843,
               "dailyDisplay": "-0.84%"
             },
             {
               "date": "2026.12.17",
-              "value": -22.986,
-              "display": "-22.99%",
+              "value": -22.5682,
+              "display": "-22.57%",
               "count": 5603,
               "dailyValue": 0.0,
               "dailyDisplay": "+0.00%"
             },
             {
               "date": "2026.12.18",
-              "value": -23.4627,
-              "display": "-23.46%",
+              "value": -22.9684,
+              "display": "-22.97%",
               "count": 5604,
               "dailyValue": -0.6579,
               "dailyDisplay": "-0.66%"
             },
             {
               "date": "2026.12.21",
-              "value": -21.8854,
-              "display": "-21.89%",
+              "value": -21.3873,
+              "display": "-21.39%",
               "count": 5604,
               "dailyValue": 1.7647,
               "dailyDisplay": "+1.76%"
             },
             {
               "date": "2026.12.22",
-              "value": -22.8909,
-              "display": "-22.89%",
+              "value": -22.3748,
+              "display": "-22.37%",
               "count": 5604,
               "dailyValue": -1.4742,
               "dailyDisplay": "-1.47%"
             },
             {
               "date": "2026.12.23",
-              "value": -24.5507,
-              "display": "-24.55%",
+              "value": -24.2026,
+              "display": "-24.20%",
               "count": 5605,
               "dailyValue": -2.4276,
               "dailyDisplay": "-2.43%"
+            },
+            {
+              "date": "2026.12.24",
+              "value": -23.6827,
+              "display": "-23.68%",
+              "count": 5605,
+              "dailyValue": 0.1527,
+              "dailyDisplay": "+0.15%"
             }
           ],
           "ytd": [
@@ -15932,242 +15932,250 @@ window.MARKET_TREND_DATA = {
               "count": 5605,
               "dailyValue": -2.4276,
               "dailyDisplay": "-2.43%"
+            },
+            {
+              "date": "2026.12.24",
+              "value": -25.0017,
+              "display": "-25.00%",
+              "count": 5605,
+              "dailyValue": 0.1527,
+              "dailyDisplay": "+0.15%"
             }
           ],
           "1m": [
             {
-              "date": "2026.11.23",
-              "value": 2.4144,
-              "display": "+2.41%",
-              "count": 5570,
-              "dailyValue": 2.4144,
-              "dailyDisplay": "+2.41%"
-            },
-            {
               "date": "2026.11.24",
-              "value": 1.8102,
-              "display": "+1.81%",
+              "value": -0.6689,
+              "display": "-0.67%",
               "count": 5576,
               "dailyValue": -0.6689,
               "dailyDisplay": "-0.67%"
             },
             {
               "date": "2026.11.25",
-              "value": -1.8324,
-              "display": "-1.83%",
+              "value": -4.185,
+              "display": "-4.19%",
               "count": 5576,
               "dailyValue": -3.7685,
               "dailyDisplay": "-3.77%"
             },
             {
               "date": "2026.11.26",
-              "value": -2.5482,
-              "display": "-2.55%",
+              "value": -4.7879,
+              "display": "-4.79%",
               "count": 5578,
               "dailyValue": -0.7937,
               "dailyDisplay": "-0.79%"
             },
             {
               "date": "2026.11.27",
-              "value": 4.2734,
-              "display": "+4.27%",
+              "value": 1.5843,
+              "display": "+1.58%",
               "count": 5578,
               "dailyValue": 6.9064,
               "dailyDisplay": "+6.91%"
             },
             {
               "date": "2026.11.30",
-              "value": 7.8717,
-              "display": "+7.87%",
+              "value": 4.9085,
+              "display": "+4.91%",
               "count": 5578,
               "dailyValue": 3.022,
               "dailyDisplay": "+3.02%"
             },
             {
               "date": "2026.12.01",
-              "value": 6.5478,
-              "display": "+6.55%",
+              "value": 3.6756,
+              "display": "+3.68%",
               "count": 5578,
               "dailyValue": -1.0973,
               "dailyDisplay": "-1.10%"
             },
             {
               "date": "2026.12.02",
-              "value": 7.8571,
-              "display": "+7.86%",
+              "value": 4.8276,
+              "display": "+4.83%",
               "count": 5579,
               "dailyValue": 0.9048,
               "dailyDisplay": "+0.90%"
             },
             {
               "date": "2026.12.03",
-              "value": 8.9937,
-              "display": "+8.99%",
+              "value": 5.7359,
+              "display": "+5.74%",
               "count": 5580,
               "dailyValue": 0.5556,
               "dailyDisplay": "+0.56%"
             },
             {
               "date": "2026.12.04",
-              "value": 4.0695,
-              "display": "+4.07%",
+              "value": 1.2378,
+              "display": "+1.24%",
               "count": 5580,
               "dailyValue": -4.3347,
               "dailyDisplay": "-4.33%"
             },
             {
               "date": "2026.12.07",
-              "value": 2.3792,
-              "display": "+2.38%",
+              "value": -0.2046,
+              "display": "-0.20%",
               "count": 5580,
               "dailyValue": -1.6039,
               "dailyDisplay": "-1.60%"
             },
             {
               "date": "2026.12.08",
-              "value": 6.25,
-              "display": "+6.25%",
+              "value": 3.4714,
+              "display": "+3.47%",
               "count": 5581,
               "dailyValue": 3.4131,
               "dailyDisplay": "+3.41%"
             },
             {
               "date": "2026.12.09",
-              "value": 4.7093,
-              "display": "+4.71%",
+              "value": 1.9763,
+              "display": "+1.98%",
               "count": 5581,
               "dailyValue": -1.4085,
               "dailyDisplay": "-1.41%"
             },
             {
               "date": "2026.12.10",
-              "value": 6.4356,
-              "display": "+6.44%",
+              "value": 3.4858,
+              "display": "+3.49%",
               "count": 5581,
               "dailyValue": 1.2775,
               "dailyDisplay": "+1.28%"
             },
             {
               "date": "2026.12.11",
-              "value": 6.8367,
-              "display": "+6.84%",
+              "value": 3.9715,
+              "display": "+3.97%",
               "count": 5582,
               "dailyValue": 0.1724,
               "dailyDisplay": "+0.17%"
             },
             {
               "date": "2026.12.14",
-              "value": 7.6184,
-              "display": "+7.62%",
+              "value": 4.8174,
+              "display": "+4.82%",
               "count": 5582,
               "dailyValue": 0.6664,
               "dailyDisplay": "+0.67%"
             },
             {
               "date": "2026.12.15",
-              "value": 7.2622,
-              "display": "+7.26%",
+              "value": 4.5122,
+              "display": "+4.51%",
               "count": 5582,
               "dailyValue": -0.3686,
               "dailyDisplay": "-0.37%"
             },
             {
               "date": "2026.12.16",
-              "value": 6.3802,
-              "display": "+6.38%",
+              "value": 3.7353,
+              "display": "+3.74%",
               "count": 5582,
               "dailyValue": -0.843,
               "dailyDisplay": "-0.84%"
             },
             {
               "date": "2026.12.17",
-              "value": 6.7414,
-              "display": "+6.74%",
+              "value": 4.009,
+              "display": "+4.01%",
               "count": 5582,
               "dailyValue": 0.0,
               "dailyDisplay": "+0.00%"
             },
             {
               "date": "2026.12.18",
-              "value": 6.1381,
-              "display": "+6.14%",
+              "value": 3.3906,
+              "display": "+3.39%",
               "count": 5583,
               "dailyValue": -0.6579,
               "dailyDisplay": "-0.66%"
             },
             {
               "date": "2026.12.21",
-              "value": 8.2803,
-              "display": "+8.28%",
+              "value": 5.416,
+              "display": "+5.42%",
               "count": 5583,
               "dailyValue": 1.7647,
               "dailyDisplay": "+1.76%"
             },
             {
               "date": "2026.12.22",
-              "value": 6.4211,
-              "display": "+6.42%",
+              "value": 3.9432,
+              "display": "+3.94%",
               "count": 5583,
               "dailyValue": -1.4742,
               "dailyDisplay": "-1.47%"
             },
             {
               "date": "2026.12.23",
-              "value": 3.9525,
-              "display": "+3.95%",
+              "value": 1.6508,
+              "display": "+1.65%",
               "count": 5584,
               "dailyValue": -2.4276,
               "dailyDisplay": "-2.43%"
+            },
+            {
+              "date": "2026.12.24",
+              "value": 1.7737,
+              "display": "+1.77%",
+              "count": 5584,
+              "dailyValue": 0.1527,
+              "dailyDisplay": "+0.15%"
             }
           ],
           "1w": [
             {
-              "date": "2026.12.16",
-              "value": -0.843,
-              "display": "-0.84%",
-              "count": 5576,
-              "dailyValue": -0.843,
-              "dailyDisplay": "-0.84%"
-            },
-            {
               "date": "2026.12.17",
-              "value": -0.7692,
-              "display": "-0.77%",
+              "value": 0.0,
+              "display": "+0.00%",
               "count": 5577,
               "dailyValue": 0.0,
               "dailyDisplay": "+0.00%"
             },
             {
               "date": "2026.12.18",
-              "value": -1.3947,
-              "display": "-1.39%",
+              "value": -0.5764,
+              "display": "-0.58%",
               "count": 5578,
               "dailyValue": -0.6579,
               "dailyDisplay": "-0.66%"
             },
             {
               "date": "2026.12.21",
-              "value": 0.4206,
-              "display": "+0.42%",
+              "value": 1.1336,
+              "display": "+1.13%",
               "count": 5578,
               "dailyValue": 1.7647,
               "dailyDisplay": "+1.76%"
             },
             {
               "date": "2026.12.22",
-              "value": -0.9537,
-              "display": "-0.95%",
+              "value": -0.0659,
+              "display": "-0.07%",
               "count": 5578,
               "dailyValue": -1.4742,
               "dailyDisplay": "-1.47%"
             },
             {
               "date": "2026.12.23",
-              "value": -3.0303,
-              "display": "-3.03%",
+              "value": -2.0971,
+              "display": "-2.10%",
               "count": 5579,
               "dailyValue": -2.4276,
               "dailyDisplay": "-2.43%"
+            },
+            {
+              "date": "2026.12.24",
+              "value": -1.9608,
+              "display": "-1.96%",
+              "count": 5579,
+              "dailyValue": 0.1527,
+              "dailyDisplay": "+0.15%"
             }
           ]
         }
@@ -16175,14 +16183,6 @@ window.MARKET_TREND_DATA = {
       "breadth": {
         "label": "个股宽度",
         "points": [
-          {
-            "date": "2025.12.18",
-            "value": 54.1215,
-            "display": "2843 / 2410",
-            "up": 2843,
-            "down": 2410,
-            "flat": 188
-          },
           {
             "date": "2025.12.19",
             "value": 83.2558,
@@ -18142,19 +18142,20 @@ window.MARKET_TREND_DATA = {
             "up": 717,
             "down": 4815,
             "flat": 43
+          },
+          {
+            "date": "2026.12.24",
+            "value": 55.2572,
+            "display": "2943 / 2383",
+            "up": 2943,
+            "down": 2383,
+            "flat": 247
           }
         ]
       },
       "limitUp": {
         "label": "涨停 / 跌停",
         "points": [
-          {
-            "date": "2025.12.18",
-            "value": 71,
-            "display": "71 / 8",
-            "limitUp": 71,
-            "limitDown": 8
-          },
           {
             "date": "2025.12.19",
             "value": 82,
@@ -19869,6 +19870,13 @@ window.MARKET_TREND_DATA = {
             "display": "35 / 35",
             "limitUp": 35,
             "limitDown": 35
+          },
+          {
+            "date": "2026.12.24",
+            "value": 66,
+            "display": "66 / 31",
+            "limitUp": 66,
+            "limitDown": 31
           }
         ]
       }
