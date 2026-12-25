@@ -503,6 +503,9 @@ body :is(a,button,input,select,summary):focus-visible{outline:2px solid var(--ac
 
 .topic-view{--topic-rule:#dce6f1;--topic-muted:#546b83;--topic-blue:#2258ae;font-size:13px;color:#162f4d;font-variant-numeric:tabular-nums;min-width:0}
 .topic-view .topic-status{color:var(--topic-blue);font-weight:600;line-height:1.8}
+.topic-view .topic-reference{font-size:13px;line-height:1.8;color:#364e6c;margin:8px 0 2px;overflow-wrap:anywhere}
+.topic-view .topic-reference span{display:inline-block;margin-right:18px;font-variant-numeric:tabular-nums}
+@media(max-width:680px){.topic-view .topic-reference{font-size:12px}.topic-view .topic-reference span{display:block;margin:0 0 3px}}
 .topic-view .topic-info,.topic-head span,.topic-view .fa-numbers small{font-size:12px;color:var(--topic-muted);line-height:1.7}
 .topic-view .topic-matrix{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));margin:10px 0 20px;border-left:1px solid var(--topic-rule);border-top:1px solid var(--topic-rule)}
 .etfb .topic-view .topic-matrix button{display:grid;grid-template-columns:auto auto;align-content:center;text-align:left;gap:4px;padding:9px 8px;height:68px;min-width:0;border-radius:0;border:0;border-right:1px solid var(--topic-rule);border-bottom:1px solid var(--topic-rule);color:inherit;background:white;cursor:pointer;line-height:1.35;font-size:12px}
@@ -712,6 +715,7 @@ body :is(a,button,input,select,summary):focus-visible{outline:2px solid var(--ac
   .flv-tools { gap:6px; }
 }
 
+#body .etfb .fr-section{color:#153958;font-size:17px;border-top:1px solid #cedbec;margin:18px 0 7px;padding-top:18px}
 .etfb .fr-pin {
   display:flex;
   align-items:center;
@@ -1047,6 +1051,12 @@ body :is(a,button,input,select,summary):focus-visible{outline:2px solid var(--ac
   #body .fsup-search {width:100%}
 }
 
+.etfb .fi-jump{display:flex;flex-wrap:wrap;gap:4px 18px}
+.etfb .fi-jump button{border:0;border-bottom:2px solid #d5e3fd;background:none;border-radius:0;min-height:34px;color:#2453ae;font-size:13px;font-weight:600;padding:3px 1px}
+.etfb .fi-jump button:is(:hover,:focus-visible){border-color:#2453ae;color:#133d88}
+.etfb .fi-stop{scroll-margin-top:98px}
+.etfb .fi-mix-controls{margin:8px 0 14px;gap:8px 20px}
+.etfb .fi-mix-controls label{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#445971}
 .etfb .fi-heading,.etfb .fi-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .etfb .fi-heading{margin:16px 0 10px;padding:12px 0;border-top:1px solid #d8e3ef}
 #body .etfb .fi-heading>h3,.etfb .fi-heading>h3{margin:0;padding:0;border:0;font-size:17px;color:#112c46}
