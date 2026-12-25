@@ -1073,11 +1073,23 @@ function activeAsOf(){
  const p=D.activeETF,det=D.activeETFDetail,day=selectedDate(),tape=window.ETF_BOARDS_DATA.flowActive;
  if(!day)return {p,det};
  const visible=Object.fromEntries(Object.entries(p.reports).filter(([d,v])=>d<=day&&v.published<=day));
- const basket=tape?.baskets?.[day]||(day===p.basket?.day?p.basket:null);
- const lines=tape?.basketDetail?.[day]||(day===p.basket?.day?det?.basket:null);
- return {p:{...p,daily:p.daily.filter(r=>r[0]<=day&&observed('active',r[0])),reports:visible,basket,
+ const candidate=Object.keys(tape?.baskets||{}).concat(p.basket?.day||[]).sort()
+   .findLast(d=>d<=day&&observed('activePcf',d));
+ const basket=tape?.baskets?.[candidate]||(candidate===p.basket?.day?p.basket:null);
+ const lines=tape?.basketDetail?.[candidate]||(candidate===p.basket?.day?det?.basket:null);
+ const days=p.daily.filter(r=>r[0]<=day);
+ // Keep gaps as gaps: a five-session window must never borrow a sixth session.
+ const daily=days.map(r=>observed('active',r[0])?r:[r[0],0,null,null,null]);
+ const series=det&&Object.fromEntries(daily.filter(r=>r[1]).map(r=>[r[0],det.series[r[0]]]));
+ return {p:{...p,daily,reports:visible,basket,
    products:p.products.filter(v=>v.published<=day&&v.listed<=day)},
-   det:det?{...det,basket:lines||{}}:null};
+   det:det?{...det,basket:lines||{},series}:null};
+}
+function beforeListing(daily,fund){
+ const opening=window.ETF_BOARDS_DATA.activeOpening;
+ if(!opening||opening.listed!==daily[0]?.[0]||!observed('active',opening.day))return null;
+ const amount=fund?opening.products?.[fund]:opening.aum;
+ return ok(amount)?[opening.day,fund?1:opening.n,amount,null,null]:null;
 }
 function activeProducts(){
  const {p,det}=activeAsOf(),products=p.products,byCode=new Map(products.map(x=>[x.code,x]));
@@ -1090,8 +1102,8 @@ function activeProducts(){
  const i=p.daily.findLastIndex(r=>ok(r[2])&&ok(r[3])),day=p.daily[i]?.[0],prev=p.daily[i-1]?.[0],week=p.daily.slice(Math.max(i-4,0),i+1).map(r=>r[0]);
  const reports=sorted(p.reports).reverse(),localFacts=k=>{
    const q=reports.find(d=>det.reports[d]?.[k]),positions=det.reports[q]?.[k]?.rows;
-   const row=det.series[day]?.[k],base=det.series[prev]?.[k],weekly=week.map(d=>det.series[d]?.[k]?.[2]);
-   return [row?.[1]??null,ok(row?.[1])&&ok(base?.[1])?row[1]-base[1]:null,row?.[2]??null,
+   const row=det.series[day]?.[k],base=i===0?beforeListing(p.daily,k)?.[2]:det.series[prev]?.[k]?.[1],weekly=week.map(d=>det.series[d]?.[k]?.[2]);
+   return [row?.[1]??null,ok(row?.[1])&&ok(base)?row[1]-base:null,row?.[2]??null,
      weekly.length===5&&weekly.every(ok)?sum(weekly):null,positions?.[0]?.[2]??null,positions?.[0]?.[5]??null,
      positions?sum(positions.map(r=>r[5])):null,q??null];
  };
@@ -1120,7 +1132,7 @@ function activeETF(){
  const fund=det?choose('activeFund',all,opts):all,one=fund!==all;
  const reportDays=sorted(p.reports),period=reportDays.length?choose('activePeriod',last(reportDays),reportDays):null;
  const daily=p.daily.map(r=>{if(!one)return r;const x=det.series[r[0]]?.[fund];return [r[0],x?1:0,x?.[1]??null,x?.[2]??null,x?.[0]??null]});
- const i=daily.findLastIndex(r=>ok(r[2])),v=daily[i],prior=daily[i-1];
+ const i=daily.findLastIndex(r=>ok(r[2])),v=daily[i],opening=beforeListing(daily,one?fund:null),prior=i===0?opening:daily[i-1];
  head('主动 ETF','境内上市主动股票 ETF · 不含被动指数、指数增强及联接基金。',
    '<a class="ae-catalogue-link" href="#activeETF/products">产品一览 · '+p.products.length+' 只 →</a>'+(det?select('activeFund','基金',opts,all):''));
  const diff=v&&ok(prior?.[2])?v[2]-prior[2]:null,basket=p.basket;
@@ -1129,7 +1141,7 @@ function activeETF(){
  statline([['管理规模',ok(v?.[2])?fmt(v[2])+' 亿':'暂无',v?v[0]+(ok(diff)?' · 较前日 '+sg(diff)+' 亿':''):'无完整日度样本'],['估算净申赎',ok(v?.[3])?sg(v[3])+' 亿':'暂无',v?.[0]||'无完整日度样本'],[one?'第一大持仓':'共同重仓首位',holding||'暂无',period||'无已核验报告'],['清单变动',ok(items)?items+' 项':'暂无',basket?.day||'无可比清单']]);
  if(v&&v[0]!== (selectedDate()||D.asof))signal('该日份额与净值未齐，显示截至 '+v[0]+' 的最近完整记录。');
  if(!one)disposeMinuteRelay=window.flowActive({data:window.ETF_BOARDS_DATA.flowActive,root,esc,selectedDate,knownBy:knownBy(),
-   onDay:day=>{pinDate(day);delete state.activePeriod;render();root.querySelector('.fa-tools select')?.focus({preventScroll:true})}});
+   onDay:day=>{pinDate(day,{revised:!!day&&!knownBy()&&!observed('activeMinute',day,day)});delete state.activePeriod;render();root.querySelector('.fa-tools select')?.focus({preventScroll:true})}});
  chapter(1,'前十大持仓',period?'持仓截至 '+period+' · 该期最晚公告 '+p.reports[period].published:'',reportDays.length>1?select('activePeriod','持仓报告日',reportDays,last(reportDays)):'');
  function holdings(){
    const r=p.reports[period],doc=one?det.reports[period]?.[fund]:null;
@@ -1153,6 +1165,7 @@ function activeETF(){
  chapter(2,'申赎清单变动',basket?.day?basket.previous+' 至 '+basket.day:'');
  function basketChanges(){
    const b=p.basket;if(!b?.day){signal((selectedDate()||'当前')+' 尚无两个相邻交易日的完整申赎清单。');return}
+   if(selectedDate()&&b.day!==selectedDate())signal('选定日未取得当时可用的清单，最近可比清单截至 '+b.day+'。');
    const labels=['新增正数量','数量上调','数量下调','不再列正数量'],rows=one?det.basket[fund]:null;
    if(one&&!rows){signal('该基金暂无这两个日期的可比清单。');return}
    const n=one?labels.map(x=>rows.filter(r=>r[2]===x).length):labels.map(x=>b.counts[x]||0);
@@ -1170,9 +1183,9 @@ function activeETF(){
    if(ok(v[3])&&ok(prior?.[3]))signal('当日估算净申赎 '+sg(v[3])+' 亿元，上日 '+sg(prior[3])+' 亿元，净额较上日变化 '+sg(v[3]-prior[3])+' 亿元。最新基金份额合计 '+fmt(v[4])+' 亿份。');
    const windows=[['单日',1],['近一周',5],['近一月',20],['近一年',250],['上市以来',i+1]];
    table('区间资金变化',['窗口','有效日 / 目标日','累计净申赎（亿元）','规模变化（亿元）'],windows.map(([name,n])=>{
-      const chunk=daily.slice(Math.max(0,i-n+1),i+1),valid=chunk.filter(r=>ok(r[3])).length,base=daily[i-n];
-      return [name,valid+' / '+n,valid===n?sum(chunk.map(r=>r[3])):null,chunk.length===n&&ok(base?.[2])?v[2]-base[2]:null]}),['','','sign','sign']);
-   signal('不满足完整窗口不报累计。净值涨跌也会改变规模，规模减少不等于等额赎回。');
+      const chunk=daily.slice(Math.max(0,i-n+1),i+1),valid=chunk.filter(r=>ok(r[3])).length,base=i-n===-1?opening:daily[i-n];
+      return [name,valid+' / '+n,valid===n?sum(chunk.map(r=>r[3])):null,chunk.length===n&&ok(base?.[2])&&base[1]===v[1]?v[2]-base[2]:null]}),['','','sign','sign']);
+   signal((opening?'上市以来按上市前一交易日 '+opening[0]+' 的规模 '+fmt(opening[2])+' 亿元起算，含上市首日。':'')+'不满足完整窗口不报累计。净值涨跌也会改变规模，规模减少不等于等额赎回。');
  }
 }
 views.activeETF=activeETF;
@@ -1668,6 +1681,7 @@ views.publicFunds=()=>{
  if(!ds.length){head('公募基金','暂无可用的主动权益基金季度数据。');return}
  const d=choose('pfQuarter',ds[0],ds);
  head('公募基金','iFinD 商业接口 · '+pfQuarter(ds.at(-1))+' 至 '+pfQuarter(ds[0])+' · '+ds.length+' 期',
+   (window.ETF_BOARDS_DATA?.flowFof?.periods?.length?'<a class="pf-fof" href="#institutionCost/fof">公募投基金 '+icon('arrow-right')+'</a>':'')+
    '<button type="button" class="pf-jump">基金目录 '+icon('arrow-right')+'</button>'+select('pfQuarter','报告期',ds,d));
  fundStudy(d,pfTimeline(ds.at(-1),d));
  pfCrowding(market,pfTimeline(ds.at(-1),d));
@@ -1768,8 +1782,10 @@ const menu=mobileNav.querySelector('select');menu.onchange=()=>openTab(menu.valu
    if(item.bottom>bounds.bottom)rail.scrollTop+=item.bottom-bounds.bottom+32;
    else if(item.top<bounds.top)rail.scrollTop+=item.top-bounds.top-46;
  }
- const target={'#etf/absorption':'#etf-absorption','#concentration/crowding':'#industry-crowding'}[location.hash];
- if(target)root.querySelector(target)?.scrollIntoView({block:'start'});
+ const target={'#etf/absorption':'#etf-absorption','#concentration/crowding':'#industry-crowding','#institutionCost/fof':'#fof-investments',
+   '#institutionCost/named':'#named-holders','#pledge/lines':'#pledge-lines','#pledge/terms':'#pledge-terms',
+   '#pledge/check':'#pledge-check','#pledge/history':'#pledge-history'}[location.hash];
+ if(target&&root.querySelector(target))root.querySelector(target).scrollIntoView({block:'start'});
  else if(location.hash.startsWith('#boards/minute/'))root.scrollIntoView({block:'start'});
  else if(previousTab!==tab||k)window.scrollTo({left:0,top:0,behavior:'instant'});
 };
