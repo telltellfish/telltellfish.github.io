@@ -91,8 +91,8 @@ window.Research=(()=>{
  }
 
  // A-share codes are unique across the domestic boards. Never join on display names.
- function terminal({root,D,R,day,local,loadFunds}){
-   const daily=D.mainFlow[day],latest=day===Object.keys(D.mainFlow).sort().at(-1);
+ function terminal({root,D,R,day,local,loadFunds,knownBy}){
+   const daily=D.mainFlow[day],latest=day===Object.keys(window.FLOW?.mainFlow||D.mainFlow).sort().at(-1);
    const book=D.nationalBook,f=D.stockFinance,idx=D.indexReview,events=R.events?.['250'];
    const matched=new Map(),code=v=>String(v||'').split('.')[0];
    const add=(id,name,industry)=>{
@@ -107,11 +107,13 @@ window.Research=(()=>{
    const finance=new Map((f?.rows||[]).map(r=>[code(r[0]),r]));
    finance.forEach(r=>add(r[0],r[1]));
    const quarter=Object.keys(book?.periods||{}).filter(q=>q<=day).sort().at(-1);
-   const owned=book?.periods[quarter]?.books.broad||[];
+   const owned=book?.asof<=day?book?.periods[quarter]?.books.broad||[]:[];
    owned.forEach(r=>add(r[0],r[1]));
-   for(const r of [...events.sell,...events.buy])add(r[0],r[1]);
-   idx?.events.forEach(r=>add(r[1],r[2]));
-   for(const r of D.unlockEvents||[])add(r[1],r[2]);
+   if(R.asof<=day)for(const r of [...events.sell,...events.buy])add(r[0],r[1]);
+   if(idx?.notice<=day)idx.events.forEach(r=>add(r[1],r[2]));
+   const calendar=window.supplyAsOf(D.unlockCalendar,knownBy);
+   const individualCalendar=calendar&&calendar.stamp===D.unlockCalendar.stamp;
+   if(individualCalendar)for(const r of D.unlockEvents||[])add(r[1],r[2]);
    const groups=Object.keys(daily.groups).sort((a,b)=>daily.groups[b][0]-daily.groups[a][0]);
    const url=new URL(location.href);
    let chosen=url.searchParams.get('stock');
@@ -156,10 +158,10 @@ window.Research=(()=>{
      const track=local?series.map(d=>D.mainFlowStocks?.[d]?.find(x=>code(x[0])===key)):null;
      const agg=(n,i)=>{const a=track.slice(-n);return a.length===n&&a.every(x=>ok(x?.[i]))?total(a.map(x=>x[i]))/1e10:null};
      const columns=['单日','近 5 日','近 20 日','近 250 日'];
-     const moneyAvailable=f?.end===day&&money;
+     const moneyAvailable=f?.end<=day&&money;
      const line=(label,arr)=>`<tr><th>${label}</th>${arr.map(v=>`<td>${v}</td>`).join('')}</tr>`;
      const flowTable=`<div class="t-scroll"><table><thead><tr><th>亿元</th>${columns.map(v=>'<th>'+v+'</th>').join('')}</tr></thead><tbody>
-       ${line('融资净买入',moneyAvailable?money.slice(2,6).map(amount):[f?.end===day?'未覆盖':'无同日快照','—','—','—'])}
+       ${line('融资净买入'+(f&&f.end!==day?' · '+f.end:''),moneyAvailable?money.slice(2,6).map(amount):[f?'未覆盖':'无可用快照','—','—','—'])}
        ${line('主力净额',[mf,local?amount(agg(5,3)):'—',local?amount(agg(20,3)):'—','—'])}
        ${local?line('成交额',[1,5,20].map(n=>price(agg(n,4))).concat('—')):''}
        </tbody></table></div>`;
@@ -197,10 +199,11 @@ window.Research=(()=>{
        out+=row('股东减持',hits(events.sell.filter(x=>x[0]===key),x=>price(x[2])+' 万股 · 最近公告 '+x[6],'无匹配公告')+'<small>'+events.start+' 至 '+R.asof+' · 按披露统计</small>');
        out+=row('公司回购',hits(events.buy.filter(x=>x[0]===key),x=>html(x[2])+' · 新方案 '+x[3]+' 项，完成 '+x[4]+' 项'+(ok(x[5])?'，已披露实付 '+price(x[5])+' 亿':''),'同区间无匹配方案'));
      }else out+=row('减持与回购','汇总截至 '+R.asof+'，不代入更早的复盘日。');
-     out+=row('限售解禁',local&&latest?hits(D.unlockEvents.filter(x=>code(x[1])===key),x=>x[0]+' · '+html(x[3])+' · '+price(x[5])+' 亿股','当前日历未见记录')+' <small>日历快照 '+html(D.unlockCalendar.stamp.slice(0,10))+'，不代表实际减持。</small>':local?'历史日不使用最新解禁日历':'个股明细仅在本机，公开页按行业统计。');
-     const pledges=window.ETF_BOARDS_DATA.pledge?.find(x=>x.day===day);
+     out+=row('限售解禁',local&&individualCalendar?hits(D.unlockEvents.filter(x=>code(x[1])===key),x=>x[0]+' · '+html(x[3])+' · '+price(x[5])+' 亿股','当前日历未见记录')+' <small>日历快照 '+html(calendar.stamp.slice(0,10))+'，不代表实际减持。</small>':local?(calendar?'仅有 '+html(calendar.stamp.slice(0,10))+' 行业汇总，没有同版逐股记录。':'所选日没有可核的解禁日历。'):'个股明细仅在本机，公开页按行业统计。');
+     const boards=window.ETF_BOARDS_DATA,visible=boards.flowRisk?.announcementAvailable;
+     const pledges=boards.pledge?.filter(x=>x.day<=day&&(!knownBy||visible?.[x.day]<=knownBy)).sort((a,b)=>a.day.localeCompare(b.day)).at(-1);
      const pledge=pledges?.issuerRows?.find(x=>code(x[0])===key);
-     out+=row('质押公告',pledge?'正剩余记录 '+pledge[2]+' 条，其中 '+pledge[3]+' 条已过预计到期日。最近公告 '+html(pledge[4])+'，记录数不是存续合同数。':local?'当前快照未匹配':'逐股记录仅本机可查');
+     out+=row('质押公告',local?(pledges?html(pledges.day)+' 快照 · '+(pledge?'正剩余记录 '+pledge[2]+' 条，其中 '+pledge[3]+' 条已过预计到期日。最近公告 '+html(pledge[4])+'，记录数不是存续合同数。':'该股未匹配'):'所选日无已取得的质押记录。'):'逐股记录仅本机可查');
      const notes=(window.LOCAL_REVIEW_NOTES||[]).filter(x=>code(x[0])===key&&x[1]<=day).sort((a,b)=>b[1].localeCompare(a[1])).slice(0,3);
      const link=new URL(document.querySelector('#close-link').href);link.searchParams.set('date',day);link.hash='review-daily';
      out+=row('个股日报',(local?hits(notes,x=>x[1]+' · '+html(x[2]),'已核验摘要未匹配。'):'')+` <a href="${html(link.href)}">${day} 日报 →</a>`);

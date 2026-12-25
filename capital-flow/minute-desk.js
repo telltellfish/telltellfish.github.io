@@ -14,27 +14,61 @@
     return end&&new Date(day+'T00:00:00Z').getUTCDay()%6!==0?{day,end}:null;
   }
   const nullable=v=>v===null||num(v),label=v=>typeof v==='string'&&v.length>0&&v.length<=80;
+  const near=(x,y)=>num(x)&&num(y)&&Math.abs(x-y)<.000002;
+  function checkBaskets(rows,funds){
+    for(const [g,a] of Object.entries(rows)){
+      if(Object.hasOwn(funds,g))continue;
+      const members=Object.keys(funds).filter(k=>g==='all'||g==='g:'+funds[k][0]);
+      if(!members.length||!a.every((v,i)=>near(v,total(members.map(k=>rows[k]?.[i]??NaN)))))throw Error('篮子与逐只分钟不符');
+    }
+  }
   function checkDesk(d){
     const s=d?.summary,n=s?.times?.length,ticks=window.ETFBoards.tradingMinutes;
     if(d?.v!==1||s?.mode!=='live'||s.v!==1||!/^\d{4}-\d\d-\d\d$/.test(s.day)||!n||n>ticks.length||
       !vec(s.times,n,(t,i)=>t===ticks[i])||!vec(s.amount,n,pos)||!vec(s.pct,n,num)||!(s.mean===null||vec(s.mean,n,pos))||
       Date.parse(s.day+'T'+last(s.times)+':00+08:00')>Date.now()||!/^[0-9a-f]{20}$/.test(d.ref))throw Error('无效分钟');
     const funds=Object.entries(d.funds),idx=Object.entries(d.indices),r=d.ranking;
-    if(funds.length!==20||!funds.every(([k,a])=>code(k)&&a.length===2&&label(a[0])&&vec(a[1],n,v=>!d.full&&v===null||pos(v)))||
+    if(typeof d.full!=='boolean'||funds.length!==20||!funds.every(([k,a])=>code(k)&&a.length===2&&label(a[0])&&vec(a[1],n,v=>!d.full&&v===null||pos(v)))||
       !d.groups||!Object.values(d.groups).every(a=>vec(a,n,pos))||!vec(d.groups.all,n,(v,i)=>Math.abs(v-s.amount[i])<.000002)||
       !idx.length||!idx.every(([k,a])=>code(k)&&a.length===2&&label(a[0])&&vec(a[1],n,nullable))||
       !vec(d.indices['000852.SH']?.[1],n,(v,i)=>v===s.pct[i])||
       !r||r.day!==s.day||r.time!==last(s.times)||!vec(r.rows,20,row=>{
         const a=d.funds[row.code]?.[1];return a&&label(row.name)&&pos(row.total)&&pos(row.last)&&nullable(row.pct)&&vec(row.history,3,v=>v===null||pos(v))&&vec(row.bins,Math.ceil(n/5),pos)&&Math.abs(total(row.bins)-row.total)<.00004&&
-          (!d.full||Math.abs(total(a)-row.total)<.00001)&&Math.abs(last(a)-row.last)<.000002;
+          (!d.full||Math.abs(total(a)-row.total)<.00001&&row.bins.every((v,i)=>near(v,total(a.slice(i*5,i*5+5)))))&&near(last(a),row.last);
       })||new Set(r.rows.map(x=>x.code)).size!==20||Math.abs(total(r.rows.map(x=>x.total))-total(s.amount))>.00015||Math.abs(total(r.rows.map(x=>x.last))-last(s.amount))>.00002)throw Error('分钟未对平');
+    if(d.full)checkBaskets({...d.groups,...Object.fromEntries(funds.map(([k,a])=>[k,a[1]]))},d.funds);
     return d;
   }
   function checkRef(ref,d){
     const n=ETFBoards.tradingMinutes.length;
     if(ref?.day!==d.summary.day||!(ref.mean===null||vec(ref.mean,n,pos))||!ref.history||Object.keys(ref.history).length>2||
       !Object.entries(ref.history).every(([day,rows])=>/^\d{4}-\d\d-\d\d$/.test(day)&&day<ref.day&&Object.entries(rows).every(([k,a])=>(Object.hasOwn(d.funds,k)||Object.hasOwn(d.groups,k))&&vec(a,n,v=>v===null||pos(v)))))throw Error('历史参照不符');
+    if(d.full)for(const rows of Object.values(ref.history))checkBaskets(rows,d.funds);
     return ref;
+  }
+  const sameFunds=(a,b)=>Object.entries(a.funds).every(([k,[g]])=>b.funds[k]?.[0]===g);
+  function historyRows(d,day,rows,close){
+    // Old relay slots are immutable. Only fill from the matching verified close, never from a different roster.
+    if(d.full||!close||!sameFunds(d,close.desk)||close.desk.summary.day>=d.summary.day)return rows;
+    const source=day===close.desk.summary.day
+      ?Object.fromEntries(Object.entries(close.desk.funds).map(([k,a])=>[k,a[1]]))
+      :close.reference.history[day];
+    const codes=Object.keys(d.funds);
+    if(!source||!codes.every(k=>source[k]?.every(pos)&&(!rows[k]||rows[k].every((x,i)=>x===null||near(x,source[k][i])))))return rows;
+    for(const [g,a] of Object.entries(rows)){
+      if(Object.hasOwn(d.funds,g))continue;
+      const members=codes.filter(k=>g==='all'||g==='g:'+d.funds[k][0]);
+      if(!members.length||!a.every((v,i)=>v===null||near(v,total(members.map(k=>source[k][i])))))return rows;
+    }
+    return source;
+  }
+  function preferDesk(current,next,src,source){
+    if(current===next)return true;
+    if(!sameFunds(current,next)||!current.summary.amount.every((x,i)=>near(x,next.summary.amount[i])))return false;
+    if(current.full&&!next.full)return false;
+    if(!Object.entries(current.funds).every(([k,a])=>a[1].every((x,i)=>x===null||near(x,next.funds[k][1][i]))))return false;
+    if(!current.full&&next.full)return true;
+    return src===source||source===(next.full?'随站收盘快照':'分钟中继');
   }
   let saved;
   function closingSnapshot(){
@@ -57,7 +91,7 @@
     const first=plot('所选样本分钟成交与指数','待核验',{xAxis:dateAxis(ticks),yAxis:[axis('亿元'),{...axis('较昨收 %',true),splitLine:{show:false}}],series:[]},' ',330);
     const second=plot('20只 ETF 当日分钟累计成交额','全样本',{xAxis:dateAxis(ticks),yAxis:axis('亿元'),series:[]},' ',300);
     const ranks=minuteRanking(),check=root.querySelector('#relay-check'),pause=root.querySelector('#relay-pause');
-    let desk=null,ref=null,key='',referenceKey='',cumulative=false,paused=false,closed=false,busy=null,src='',notice='';
+    let desk=null,ref=null,close=null,key='',referenceKey='',cumulative=false,paused=false,closed=false,busy=null,src='',notice='';
     const siteStamp=document.getElementById('stamp'),previousStamp=siteStamp.textContent;
     siteStamp.textContent='正在核验分时时点';
     const meta=(chart,s,note)=>{const panel=chart.getDom().parentElement;panel.querySelector('.pill').textContent=s;panel.querySelector('.note').textContent=note};
@@ -93,10 +127,13 @@
       [fmt(last(running))+' 亿',fmt(last(amounts))+' 亿',num(last(prices))?sg(last(prices))+'%':'—',num(weight)?sg(weight)+'%':'—'].forEach((v,i)=>fields[i].textContent=v);
       const ss=[cumulative?line('累计成交额',running,'#4f69c2'):{...bar('分钟成交额',amounts,'#4f69c2'),markArea:ETFBoards.windowMarks(ws)},line(name+'较昨收',prices,'#ce5834',{yAxisIndex:1})],notes=[];
       if(compare.checked){
-        for(const [day,rows] of Object.entries(ref?.history||{}).sort()){
-          const a=rows[g]?.slice(0,n)||s.times.map((_,i)=>fromRows(picked.map(c=>rows[c]),i)),valid=a.filter(num).length;notes.push(day.slice(5)+'：'+valid+'/'+n+' 个时点');
+        for(const [day,original] of Object.entries(ref?.history||{}).sort()){
+          const rows=historyRows(desk,day,original,close);
+          const a=rows[g]?.slice(0,n)||s.times.map((_,i)=>fromRows(picked.map(c=>rows[c]),i));
+          const values=cumulative?cum(a):a,valid=values.filter(num).length;
+          notes.push(day.slice(5)+'：'+valid+'/'+n+' 个时点'+(rows!==original?'（收盘核对）':'')+(cumulative&&valid&&valid<n?'，累计至 '+s.times[valid-1]:''));
           if(!valid)continue;
-          ss.push(line(day.slice(5)+' 同期',cumulative?cum(a):a,ss.length===2?'#8776a6':'#397e8a',{lineStyle:{width:1.4,type:'dashed'}}));
+          ss.push(line(day.slice(5)+' 同期',values,ss.length===2?'#8776a6':'#397e8a',{lineStyle:{width:1.4,type:'dashed'}}));
         }
         if(!notes.length)notes.push('尚无同篮子历史记录');
       }
@@ -110,7 +147,12 @@
     }
     function accept(d,r,source){
       checkDesk(d);if(r)checkRef(r,d);const next=d.summary.day+' '+last(d.summary.times);
-      if(closed||next<key||(next===key&&src==='分钟中继'&&source!=='分钟中继'))return;
+      if(closed)return;
+      if(source==='随站收盘快照'&&d.full&&r&&last(d.summary.times)==='15:00'){
+        close={desk:d,reference:r};
+        if(next<key){draw();return}
+      }
+      if(next<key||(next===key&&!preferDesk(desk,d,src,source)))return;
       if(key!==next||src!==source||desk!==d){
         if(referenceKey!==d.ref){ref=null;referenceKey=d.ref}
         desk=d;key=next;src=source;choices(d);

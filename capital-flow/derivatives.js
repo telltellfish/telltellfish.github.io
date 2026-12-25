@@ -1,5 +1,5 @@
 'use strict';
-window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,ok,fmt,sg,sum,esc,select,head,chapter,statline,chart1,bar,line,table,signal,calendar}){
+window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()=>null,observed=()=>true,ok,fmt,sg,sum,esc,select,head,chapter,statline,chart1,bar,line,table,signal,calendar}){
  const books=D.derivatives||{}, dates=Object.keys(books).sort(), names={IF:'沪深300',IH:'上证50',IC:'中证500',IM:'中证1000',IO:'沪深300',HO:'上证50',MO:'中证1000'};
  const indices=['MO','IO','HO'],funds=['510300','588000','159915','510500'],etfs=D.etfOptions||{},fundDates=Object.keys(etfs).sort();
  Object.assign(names,{'510300':'沪深300 ETF','588000':'科创50 ETF','159915':'创业板 ETF','510500':'中证500 ETF'});
@@ -30,7 +30,7 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,ok,fmt,sg,
    const book=books[day],r=ranked(book?.f||{}),order=['MO','IO','HO'].filter(p=>ok(book?.research?.[p]?.iv30)).sort((a,b)=>book.research[b].iv30-book.research[a].iv30);
    const ps=Object.values(D.futuresPositions?.[day]||{}),changes=ps.map(g=>g.dayChange);
    const breadth=changes.length===4&&changes.every(ok)?'四个品种中 '+changes.filter(v=>v>0).length+' 个增仓、'+changes.filter(v=>v<0).length+' 个减仓。':'';
-   return {seats:book?breadth+seatText(r)+'完整双榜覆盖 '+r.cover+' 个挂牌合约。':'当日无已核验席位榜。',
+   return {seats:book&&Object.keys(book.f||{}).length?breadth+seatText(r)+'完整双榜覆盖 '+r.cover+' 个挂牌合约。':'当日无已核验席位榜。',
      options:pricingSummary(day,order)+etfSummary(day)}
  }
  function etfSummary(day){
@@ -100,7 +100,7 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,ok,fmt,sg,
    const op={IM:'MO',IF:'IO',IH:'HO'}[p],prev=calendar.filter(d=>d<day).at(-1);
    const opt=books[day]?.research?.[op],old=books[prev]?.research?.[op],diff=(a,b)=>ok(a)&&ok(b)?a-b:null;
    const iv=diff(opt?.iv30,old?.iv30),sk=diff(opt?.skew,old?.skew),wing=diff(opt?.p25,opt?.iv30);
-   const c=window.ETF_BOARDS_DATA?.subscriptionCost,j=c?.categories.indexOf(names[p])??-1,obs=j<0?null:c.history.filter(r=>r[0]<=day).at(-1);
+   const c=window.ETF_BOARDS_DATA?.subscriptionCost,j=c?.categories.indexOf(names[p])??-1,obs=j<0?null:c.history.filter(r=>r[0]<=day&&(!knownBy()||observed('fixed',r[0]))).at(-1);
    const [cost,value]=obs?.[j+1]||[],gap=cost>0&&value>0?(value/cost-1)*100:null;
    const [cycles,avg]=x.peers[6],other=diff(g.dayChange,ch);
    const details=[
@@ -120,7 +120,19 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,ok,fmt,sg,
    ctrl+=select('seatMonth','合约范围',[['all','全部挂牌月'],...months.map(m=>[m,m])],'all');
    head('期指持仓','中金所股指期货 · 挂牌合约与前20名会员榜',ctrl);
    const filter=state.seatMonth==='all'?p:state.seatMonth,ks=codes(book,filter),r=ranked(book,filter),ds=dates.filter(d=>d<=day).slice(-20),rs=ds.map(d=>ranked(books[d].f,filter));
-   const g=D.futuresPositions[day][p],focus=state.seatMonth==='all'?months[0]:filter,x=g.contracts[focus],ch=book[focus][2];
+   const g=D.futuresPositions[day]?.[p];
+   if(!g){
+     const totals=ks.map(k=>book[k]);
+     statline([['成交量',num(sum(totals.map(v=>v[0])),' 手'),'所选合约'],
+       ['总持仓',num(sum(totals.map(v=>v[1])),' 手'),'交易所日表'],
+       ['持仓日变化',num(r.oi,' 手',true),'同合约增减合计'],['双榜覆盖',r.cover,'完整披露 / 所选合约']]);
+     table('挂牌合约与持仓',['合约','成交量（手）','总持仓（手）','持仓日变化（手）','前20多头增减','前20空头增减'],
+       ks.map(k=>{const [v,o,ch,a]=book[k];return [k,v,o,ch,a?.[2]??null,a?.[3]??null]}),['','int','int','sign','sign','sign']);
+     chart1('持仓日变化',filter,ds,[bar('同合约日增减合计',rs.map((v,i)=>codes(books[ds[i]].f,filter).length?v.oi:null),col[0])],'手','同一挂牌月的增减，不计退出合约。');
+     signal(seatText(r)+'当时可核验合约日表，价格、基差和隐波的联动研究尚未齐备。');
+     return;
+   }
+   const focus=state.seatMonth==='all'?months[0]:filter,x=g.contracts[focus],ch=book[focus][2];
    productStrip(day,p);
    const read=positionReadout(x,ch,g,p);
    const panel=document.createElement('section');panel.className='position-reading';
@@ -131,9 +143,9 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,ok,fmt,sg,
    if(ok(x.z20))signal(focus+' 今日持仓增减比此前20个交易日的日均增减'+(x.z20<0?'低 ':x.z20>0?'高 ':'相差 ')+fmt(Math.abs(x.z20))+' 个标准差；衡量变化是否异常，不是涨跌概率。');
    const roll=g.rollCap==null?'近月不可比，不判断移仓。':g.rollCap>0?'近月减仓、较远合约 '+g.farAdds.join('、')+' 增仓；最多 '+fmt(g.rollCap,0)+' 手在数量上相互抵消，不是已确认的移仓量。':'未见近月减仓与同合约远月增仓同时出现。';
    signal(names[p]+'全品种｜总持仓日变 '+num(g.dayChange,' 手',true)+'；跨日共有合约 '+num(g.matched,' 手',true)+'，新挂牌持仓 '+num(g.entered,' 手')+'，退出合约前日持仓 '+num(g.exited,' 手')+'。'+roll);
-   chart1('近20日 · 持仓日变化',filter,ds,[bar(state.seatMonth==='all'?'品种总持仓日变':focus+' 日变',ds.map(d=>state.seatMonth==='all'?D.futuresPositions[d][p].dayChange:books[d].f[focus]?.[2]??null),col[0])],'手','总持仓比较两日全部挂牌月；单月只看同一真实合约，上市前不记零。');
+   chart1('近20日 · 持仓日变化',filter,ds,[bar(state.seatMonth==='all'?'品种总持仓日变':focus+' 日变',ds.map(d=>state.seatMonth==='all'?D.futuresPositions[d]?.[p]?.dayChange??null:books[d].f[focus]?.[2]??null),col[0])],'手','总持仓比较两日全部挂牌月；单月只看同一真实合约，上市前不记零。');
    table('同交割阶段的历史基差 · '+focus,['历史范围','有效周期','当前基差（点）','同期均值（点）','当前减均值（点）'],[3,6,9].map(n=>{const [count,mean]=x.peers[n];return ['前'+n+'个交割周期',count+' / '+n,x.basis,mean,ok(mean)&&ok(x.basis)?x.basis-mean:null]}),['','','sign','sign','sign']);
-   const hist=ds.map(d=>D.futuresPositions[d][p].contracts[focus]);
+   const hist=ds.map(d=>D.futuresPositions[d]?.[p]?.contracts[focus]);
    chart1('当前合约基差与历史同期',focus,ds,[line('同合约收盘基差',hist.map(v=>v?.basis??null),col[0]),
      line('过去6周期同期均值',hist.map(v=>v?.peers[6][1]??null),col[1],{lineStyle:{type:'dashed'}})],'点','每个日期仅采用当时可见的已完成周期；缺同期限样本时保留断点。');
    signal('本期'+(ok(g.cycleDay)?'为上次近月退出后第 '+g.cycleDay+' 个交易日':'交割序号未核齐')+'。历史只取相同交易日序号、相同相对近月的月份间隔；至少两个有效周期才给均值。基差以点计，指数水平不同也会影响跨期比较。');
@@ -274,8 +286,8 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,ok,fmt,sg,
    etfActivity(day,p);
  }
  function options(){
-   if(!dates.length&&!fundDates.length){head('指数期权','暂无经过核验的合约链。');return}
-   const choices=[...(dates.length?indices:[]),...(fundDates.length?funds:[])];
+   if(!dates.length&&!etfDays.length){head('指数期权','暂无经过核验的合约链。');return}
+   const choices=[...(dates.length?indices:[]),...(etfDays.length?funds:[])];
    const requested=new URL(location.href).searchParams.get('option');
    const product=select('opProd','期权标的',choices.map(opt),choices.includes(requested)?requested:choices[0]);
    const p=state.opProd,isFund=funds.includes(p),source=chainFor(p),key=isFund?'etfoDay':'derDay';
@@ -311,7 +323,8 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,ok,fmt,sg,
    chapter(3,'合约明细','同一到期月',months.length?select('opMonth','到期合约月',months,months[0]):'');
    optionContracts(day,p,book,months);
    chapter(4,'历史验证','仅计已结束的窗口');
-   if(isFund&&x?.audit&&!x.audit.matured)signal('历史验证｜'+names[p]+' 期权从 '+x.audit.since+' 开始归档，截至观察日还没有走完 30 个自然日的有效样本。');
+   if(x?.historyPending)signal('当日合约已经核验，历史回执尚未齐备。暂不展示后补批次计算的分位、量仓相关和历史验证。');
+   else if(isFund&&x?.audit&&!x.audit.matured)signal('历史验证｜'+names[p]+' 期权从 '+x.audit.since+' 开始归档，截至观察日还没有走完 30 个自然日的有效样本。');
    else if(x?.audit)research(day,p,'历史验证');else signal('截至观察日暂无可回访数据。');
  }
  function optionContracts(day,p,book,months){
