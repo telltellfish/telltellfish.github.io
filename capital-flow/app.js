@@ -2,7 +2,7 @@
 (() => {
 const D=window.FLOW,$=q=>document.querySelector(q),root=$('#body'),local=!!D?.detail;
 if(!D||!window.echarts){root.textContent='资金数据或图表组件未加载，请重新打开完整页面。';return}
-const tabs={overview:'资金总览',boards:'ETF 盘后分析',etf:'宽基申赎',cross:'资金与盘面',minute:'ETF盘中分时',margin:'融资看盘',rates:'资金价格',basis:'期指基差',band:'指数波动带',risk:'雪球',week:'周度视角'};
+const tabs={overview:'资金总览',boards:'ETF 综合看板',etf:'宽基申赎',cross:'资金与盘面',minute:'ETF盘中分时',margin:'融资看盘',rates:'资金价格',basis:'期指基差',band:'指数波动带',risk:'雪球',week:'周度视角'};
 const navSections=[
  ['总览与复盘',['overview','cross','week','marketReview','rescue']],
  ['ETF 资金',['minute','boards','etf','etfCost','costReplay','indexReview','activeETF']],
@@ -38,7 +38,7 @@ function dateStatus(){
  const actual=control?.value;
  const back=local?(window.LOCAL_REVIEW_URL||'https://telltellfish.github.io/'):location.protocol==='file:'&&/\/public\//.test(location.pathname)?'https://telltellfish.github.io/':'../index.html';
  $('#close-link').href=$('#home').href=back+(day?'?date='+day:'');
- const intraday=root.querySelector('.fa-state')?.dataset.asof;
+ const intraday=root.querySelector('.fa-state,.topic-status')?.dataset.asof;
  $('#stamp').textContent=day?'回看基准 '+day:intraday?intraday:actual?'观察日 '+actual:'收盘基准 '+D.asof;
  if(!day)return;
  if(actual===day||(!actual&&day===D.asof))return;
@@ -283,7 +283,9 @@ function mainFlow(){
 }
 function etfHeat(rows){
  const wide=window.ETF_BOARDS_DATA?.broadDaily,labels=wide?.labels??[];
- const byDay=new Map(wide?.rows.map(([d,...vs])=>[d,vs])??[]);
+ const cutoff=selectedDate(),history=window.ETF_BOARDS_DATA?.equityEtfHistory;
+ const eligible=new Set((history?.series||[]).filter(r=>!cutoff||r.available<=cutoff).map(r=>r.day));
+ const byDay=new Map(wide?.rows.filter(([d])=>!cutoff||!history||eligible.has(d)).map(([d,...vs])=>[d,vs])??[]);
  const aligned=rows.map(([d])=>byDay.get(d)),common=D.categories.map(g=>labels.indexOf(g));
  const extras=labels.map((g,i)=>[g,i]).filter(([,i])=>!common.includes(i));
  const hasWide=common.every(i=>i>=0)&&aligned.some(Boolean);
@@ -417,7 +419,10 @@ function relayView(mode){
  const demo=mode==='demo',title=demo?'模拟测试 · 非行情':'盘中汇总',clock=ETFBoards.tradingMinutes;
  head('ETF盘中分时 · '+title,demo?'独立传输测试，数字全部为模拟值。':'20只 ETF 合计成交额与中证1000涨跌幅 · 北京时间',
    '<button type="button" id="relay-check">立即刷新</button><button type="button" id="relay-pause" aria-pressed="false">暂停自动刷新</button>');
- const ret=document.createElement('a');ret.className='evidence-more';ret.href='index.html?minuteView=close#minute';ret.textContent='查看已核验收盘回放';root.append(ret);
+ const links=document.createElement('div');links.className='tape-links';root.append(links);
+ for(const [href,name] of [['index.html?minuteView=close#minute','查看已核验收盘回放'],['#boards/theme','13 组主题分时'],['#activeETF','18 只主动 ETF 分时']]){
+   const a=document.createElement('a');a.className='evidence-more';a.href=href;a.textContent=name;links.append(a);
+ }
  const stamp=document.createElement('p');stamp.className='reader-note';stamp.setAttribute('role','status');root.append(stamp);
  const first=plot('分钟成交与指数涨跌',title,{xAxis:dateAxis(clock),yAxis:[axis('亿元'),axis('%')],series:[]});
  const minuteNote=document.createElement('p');minuteNote.className='note';first.getDom().parentElement.append(minuteNote);
@@ -758,7 +763,7 @@ function unlockWeek(){
 }
 function unlocks(){
  const context=window.flowSupply({D,root,state,local,head,chapter,statline,chart1,plot,bar,line,axis,
-   dateAxis,table,fmt,ok,sg,select,esc,render,selectedDate});
+   dateAxis,table,fmt,ok,sg,select,esc,render,selectedDate,onDay:day=>{pinDate(day);render()}});
  if(context)unlockSameMonth(context.calendar,context.month);
 }
 function unlockSameMonth(u,m){
