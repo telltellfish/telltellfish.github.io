@@ -2414,3 +2414,96 @@ body :is(a,button,input,select,summary):focus-visible{outline:2px solid var(--ac
   .etfb .ffa-cell:nth-child(2) {text-align:left}
   .etfb .ffa-effect {grid-column:span 1}
 }
+
+/* Local to the insurance extension in the institution-cost chapter. */
+.etfb .ins-root {
+  container:insPanel / inline-size;
+  min-width:0;
+  color:#193957;
+  font-size:13px;
+  line-height:1.55;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.etfb .ins-root :is(.ins-tools,.ins-sub) {
+  display:flex;align-items:center;justify-content:space-between;gap:6px 14px;
+  flex-wrap:wrap;margin:8px 0;
+}
+.etfb .ins-root .ins-tools label {display:inline-flex;align-items:center;max-width:100%}
+.etfb .ins-root .ins-tools select {min-width:0;max-width:100%}
+.etfb .ins-root :is(.ins-tools,.ins-sub) strong {font-size:15px}
+.etfb .ins-root .ins-sub {border-top:1px solid #d5e1eb;margin-top:18px;padding-top:12px}
+.etfb .ins-root .ins-sub span,.etfb .ins-root small {color:#536b83;font-size:12px;font-weight:400}
+.etfb .ins-root .ins-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#f1f6fb}
+.etfb .ins-root .ins-stat {display:grid;padding:10px 14px;align-content:start;gap:1px;border-left:2px solid white}
+.etfb .ins-root .ins-stat span {color:#47617c;font-size:12px}
+.etfb .ins-root .ins-stat strong {font-size:19px;line-height:1.45}
+.etfb .ins-root .ins-up {color:#af3343}
+.etfb .ins-root .ins-down {color:#02745e}
+.etfb .ins-root .ins-grid {margin:10px 0;border-bottom:1px solid #dbe5ee}
+.etfb .ins-root .ins-row {
+  display:grid;grid-template-columns:1.25fr 3.4fr repeat(3,1fr);gap:6px 12px;
+  align-items:center;text-align:right;padding:8px;border-top:1px solid #e0e9f1;
+}
+.etfb .ins-root .ins-row>:first-child {text-align:left}
+.etfb .ins-root .ins-labels {background:#eef4fa;color:#405e7b;font-size:12px}
+.etfb .ins-root .ins-period small {display:block}
+.etfb .ins-root .ins-num small {display:none}
+.etfb .ins-root .ins-bars>div {
+  display:grid;grid-template-columns:2.1em minmax(0,1fr) 5.6em;gap:6px;
+  align-items:center;font-size:12px;
+}
+.etfb .ins-root .ins-bars i {height:8px;background:#3566b8}
+.etfb .ins-root .ins-bars>div+div i {background:#bb7831}
+.etfb .ins-root .ins-sensitivity {
+  display:flex;align-items:center;gap:5px 15px;flex-wrap:wrap;
+  margin:9px 0;font-size:12px;
+}
+.etfb .ins-root .ins-sensitivity>b {margin-right:auto}
+.etfb .ins-root .ins-chosen {box-shadow:inset 0 -2px #3262ae;padding-block:3px}
+.etfb .ins-root p.ins-note {color:#506882;font-size:12px;line-height:1.6;margin:5px 0}
+.etfb .ins-root details.ins-proof {border-color:#acc5de;background:#f6f9fc;padding:6px 12px;margin:7px 0}
+.etfb .ins-root summary {color:#245186;font-size:12px;font-weight:600}
+.etfb .ins-root .ins-scroll {overflow:auto;max-height:320px;margin-top:7px}
+.etfb .ins-root .ins-scroll table {width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}
+.etfb .ins-root .ins-scroll :is(td,th) {padding:6px 9px;border-bottom:1px solid #dce6ef;text-align:right}
+.etfb .ins-root .ins-scroll th {position:sticky;top:0;background:#edf4fa}
+.etfb .ins-root .ins-limit {border-left:3px solid #c97922;background:#fff7ec;padding:10px 14px;margin:12px 0}
+.etfb .ins-root .ins-limit>b {color:#8a4710;font-size:14px}
+.etfb .ins-root .ins-test {display:flex;flex-wrap:wrap;align-items:center;gap:5px 16px;margin:6px 0}
+.etfb .ins-root .ins-test span {border-bottom:2px solid #b56328;padding:1px 0}
+.etfb .ins-root .ins-test span+span {border-color:#237773}
+.etfb .ins-root .ins-test strong {color:#894615}
+.etfb .ins-root .ins-cap {
+  display:grid;grid-template-columns:6em minmax(54px,1fr) 17em 8em 9em;
+  gap:5px 12px;align-items:center;padding:4px 0;font-size:12px;
+}
+.etfb .ins-root .ins-cap strong {text-align:right;color:#904918}
+.etfb .ins-root .ins-cap-scale {display:grid;gap:3px}
+.etfb .ins-root .ins-cap-scale i {height:7px;background:#b56328}
+.etfb .ins-root .ins-cap-scale i+i {background:#237773}
+@container insPanel (max-width:730px) {
+  .etfb .ins-root .ins-stats {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:4px}
+  .etfb .ins-root .ins-stat {padding:8px 10px}
+  .etfb .ins-root .ins-stat strong {font-size:17px}
+  .etfb .ins-root .ins-labels {display:none}
+  .etfb .ins-root .ins-row:not(.ins-labels) {grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 8px}
+  .etfb .ins-root .ins-period {grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap}
+  .etfb .ins-root .ins-bars {grid-column:1/-1}
+  .etfb .ins-root .ins-num {text-align:center}
+  .etfb .ins-root .ins-num small {display:block}
+  .etfb .ins-root .ins-cap {grid-template-columns:1fr 1fr;border-top:1px solid #f2dfc7;padding:7px 0}
+  .etfb .ins-root .ins-cap :is(span,.ins-cap-scale) {grid-column:1/-1}
+  .etfb .ins-root .ins-cap strong {grid-area:1/2}
+  .etfb .ins-root .ins-cap small {grid-column:1/-1}
+  .etfb .ins-root .ins-test {display:grid;justify-items:start;gap:5px}
+  .etfb .ins-root .ins-sensitivity {display:grid;grid-template-columns:1fr 1fr;gap:5px 8px}
+  .etfb .ins-root .ins-sensitivity>b {grid-column:1/-1}
+  .etfb .ins-root .ins-sensitivity span {display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px}
+}
+@container insPanel (max-width:345px) {
+  .etfb .ins-root .ins-stat {padding:6px}
+  .etfb .ins-root .ins-stat strong {font-size:15px}
+  .etfb .ins-root .ins-sensitivity {grid-template-columns:1fr}
+  .etfb .ins-root .ins-tools label {width:100%;justify-content:space-between}
+}
