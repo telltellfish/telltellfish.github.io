@@ -31,11 +31,11 @@ function selectedDate(){
 const cutoffTabs=new Set(['overview','etf','activeETF','week','margin','cross','terminal','stockMargin','mainFlow','seats','options']);
 const received=window.ETF_BOARDS_DATA?.receiptDays||{};
 function boardTimeline(){
- return tab==='etfCost'||tab==='boards'&&['daily','signals','minute'].includes(boardId());
+ return ['etfCost','marketReview','rescue'].includes(tab)||tab==='boards'&&['daily','signals','minute'].includes(boardId());
 }
 function knownBy(){
  // The embedded boards change subviews without remounting the page.
- return (cutoffTabs.has(tab)||tab==='boards'||tab==='etfCost')&&new URLSearchParams(location.search).get('basis')!=='revised'?selectedDate():null;
+ return (cutoffTabs.has(tab)||tab==='boards'||boardTimeline())&&new URLSearchParams(location.search).get('basis')!=='revised'?selectedDate():null;
 }
 function observed(kind,d,cut=knownBy()){
  return !cut||(d<=cut&&received[kind]?.[d]<=cut);
@@ -1063,7 +1063,7 @@ const views={seats:()=>desk.seats(),options:()=>desk.options(),vix:()=>desk.vix(
 function mountBoard(ids,id){
  const onDay=day=>{pinDate(day);render()};
  return window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:id,ids,minuteRefresh,asOf:selectedDate(),onDay,
-   ...((tab==='boards'||tab==='etfCost')?{knownBy:knownBy()}:{}),
+   ...((tab==='boards'||boardTimeline())?{knownBy:knownBy()}:{}),
    latest:()=>onDay(null),replayDay:location.hash.split('/')[2],onViewChange:k=>{
      history.replaceState(null,'','#boards/'+k);
      if(selectedDate()){root.querySelector(':scope > .date-note')?.remove();dateStatus()}

@@ -139,7 +139,7 @@
         const bin=k=>{const v=traces?.[k];if(!v)return null;const a=v.filter((_,i)=>times[i]!=='13:00');return a.length===241&&a.every(Number.isFinite)?Array.from({length:25},(_,i)=>a.slice(i*10,(i+1)*10).reduce((t,x)=>t+x,0)):null};
         const relative=m.ranking.map(r=>[r[0],r[1],r[2],r[8]>0?r[3]/r[8]:null,bin(r[0]),r[3],r[8],r[4],r[5]]).sort((a,b)=>(b[3]??-1)-(a[3]??-1));
         table('单只 ETF · 按成交倍数排序',['代码','名称','分类','较前20日均值(倍)','日内分布','成交额(亿)','前20日均(亿)','涨跌(%)','占比(%)'],relative);
-      }
+      } else window.flowTurnover?.(context(),m);
     }
     function signals(){
       const mode=select('evt','观测日',['异动与最近三日','大额净申购','大额净赎回','成交放量','全部'],'异动与最近三日');
@@ -513,7 +513,9 @@
         ev.slice().reverse().map(r=>[r.day,r.title,r.through+'（'+offset(r.dates.length-21)+'）',r.paths[index].at(-1),
           ...ends.map(k=>Number.isFinite(r.paths[index][20+k])?r.paths[index][20+k]:future(r,k)?'未到期 · 还差'+(20+k-r.dates.length+1)+'个交易日':'行情待核验')]));
       note('T为所列事件交易日，0%基准为前一交易日收盘。事件可能盘后公布，T日涨跌不视为公告反应。这是同期行情回看，不估计政策的因果效果，也不从ETF成交推断买方。');
-      window.flowPolicy({...context(),policyGroup:group});
+      const policy={...context(),policyGroup:group,selectedEvent:selected};
+      window.flowAfterpolicy?.(policy);
+      window.flowPolicy(policy);
     }
     const views={minute:intraday,signals,daily,fundMargin,theme,margin,pledge,private:privateFunds,cost,rescue,marketReview,costReplay,institutionCost};
     function render(){if(!alive)return;if(!Object.hasOwn(views,tab))throw Error('未知看板: '+tab);
@@ -912,6 +914,7 @@
   window.flowMarket = function(ctx) {
     const {data, select, privateView} = ctx, model = data.flowMarket;
     const v = view(ctx, 'fm-market');
+    if (window.flowPaths?.(ctx,{v,indices,recovery,comparison})) return;
     if (!model?.through || (data.asof && model.through > data.asof)) {
       v.text('本期尚无可核对的共同交易日，不引用较晚快照。');
       return;
@@ -1070,7 +1073,7 @@
     const events = available.filter(group => scope === '全部' || group === scope)
       .flatMap(group => pool.filter(e => groupOf(e) === group));
     const focus = val('rescueIndex',[CSI,SH],CSI), names = [focus, focus === CSI ? SH : CSI];
-    const active = val('rescueDate',pool.map(e => e.day),pool.at(-1)?.day);
+    const active = ctx.selectedEvent || val('rescueDate',events.map(e => e.day),events.at(-1)?.day);
     const head = title('稳市事件前后 105 个交易日', scope + ' · ' + events.length + ' 个事件 · ' + focus + ' 为主线');
     if (!events.length) { text('当前没有可核验的重点事件。'); return; }
     const axis = picker(head, 'fmPolicyAxis', '纵轴', ['统一刻度','逐图刻度'], '统一刻度');
@@ -1110,7 +1113,7 @@
     names.forEach((name,j) => el('span',name,legend,j ? 'fm-second' : 'fm-first'));
     el('span','T 事件日',legend,'fm-event');
     el('span','0% 为 T 前一交易日收盘',legend);
-    text('T 是事件交易日，主组为原始事件，补充组单列。链接日期来自网址，晚于 T 的材料标为回顾来源。首次披露时点未核实，T 日涨跌不视为公告反应。');
+    text('T 是事件交易日，主组为原始事件，补充组单列。链接日期来自网址，晚于 T 的材料标为回顾来源。报道时间未必是首次披露时间，不能将 T 日涨跌全部归因于公告。');
     if (ctx.asOf) text('回看基准 ' + until + ' · 事件为事后归组，不是当日已知清单。来源晚于回看日的事件仅留行情，不计入统计；未标日期不代表当时已披露。');
     const gallery = el('div',null,root,'fm-gallery');
     const common = bounds(samples.flatMap(r => r.paths));
@@ -3367,12 +3370,14 @@ window.flowFinancing=ctx=>{
     }
 
     if(data.privateBreadth)window.privateBreadth({data,el,note,format,charts},{section,grid,plot,strip,day});
-    if(privateView&&data.strategyWeekly&&data.newfortune){
-      window.researchWeek({data,day,section,el,body,table,note,select,format},ui);
-    }
-    if(research.length){
-      section('策略月报','私募策略 · 收益与超额');
-      window.strategyLens.draw(research,{el,body,table,note,select,format,calendar,report,day},ui);
+    if(!window.flowStrategyplus?.({data,privateView,day,section,el,body,table,note,select,format,calendar,ui})){
+        if(privateView&&data.strategyWeekly&&data.newfortune){
+          window.researchWeek({data,day,section,el,body,table,note,select,format},ui);
+        }
+        if(research.length){
+          section('策略月报','私募策略 · 收益与超额');
+          window.strategyLens.draw(research,{el,body,table,note,select,format,calendar,report,day},ui);
+        }
     }
     const versions=new Map();
     if(privateView)for(const r of [...(funds.priorReadings||[]),...(funds.readings||[])]) {
@@ -4450,7 +4455,7 @@ window.flowInstitutions=function(ctx){
    const start=select('mixStart','共同起算报告',starts,starts[0],controls);
    const periods={'近一月':20,'近一季':60,'近一年':250,'全部可比日':Infinity};
    const range=select('mixWindow','估值区间',Object.keys(periods),'近一年',controls);
-   const dates=hist.filter(r=>r[1]&&r[1]>=start).slice(-periods[range]);
+   const dates=hist.filter(r=>r[0]<=day&&r[1]&&r[1]>=start).slice(-periods[range]);
    const sum=a=>a.reduce((t,v)=>t+v,0);
    const costs=cohorts[start],basis=sum(costs),market=sum(marks);
    const diff=100*(market/basis-1);
@@ -4466,7 +4471,11 @@ window.flowInstitutions=function(ctx){
    el('b','组合估值'+(Math.abs(diff)<.005?'接近':diff>0?'高于':'低于')+'估算成本'+(Math.abs(diff)<.005?'':' '+f(Math.abs(diff))+'%')+'。',brief);
    el('span',m.groups[leader[0]]+'影响最大，贡献 '+signed(leader[1])+' 个百分点。'+
        '三类先折算为市值再合计，不是机构账户的实际盈亏。',brief);
-   if(day<hist.at(-1)[0])note('最新共同估值日为 '+day+'，此后至少一类数据不完整。');
+   if(day<hist.at(-1)[0]){
+     const end=hist.at(-1)[0],pending=m.groups.filter(g=>
+       !book.assets[g]?.chart.some(r=>r[0]===end&&Number.isFinite(r[1])&&Number.isFinite(r[2])));
+     note('图表与合计均截至 '+day+'。'+end+' '+(pending.length?pending.join('、')+'估值未齐。':'缺少三类可比估值。'));
+   }
    metrics(body,[['合计偏离',signed(diff,'%'),'按估算成本加权',diff],...m.groups.map((g,i)=>{
      const v=100*(marks[i]/costs[i]-1);
      return [g+' · 偏离',signed(v,'%'),'贡献 '+signed(impact[i])+' 个百分点',v];
@@ -6513,4 +6522,651 @@ window.flowFof=(ctx,ui)=>{
     }
     return true;
   };
+})();
+
+;
+/* Public-safe counts. Source-level rendering lives only in the local script. */
+(() => {
+  'use strict';
+  const horizons={ytd:'年初至今','1y':'近一年','2y':'近两年','3y':'近三年','5y':'近五年'};
+  const iso=d=>typeof d==='string' && /^\d{4}-\d\d-\d\d$/.test(d) &&
+    Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
+
+  window.flowStrategyplus=function(ctx){
+    const {data,privateView,section,body,note,format,table}=ctx;
+    const plus=data?.flowStrategyplus,ui=ctx.ui||ctx;
+    const day=ctx.day??ctx.asOf??data?.asof;
+    if(plus?.schema!=='strategyplus.v1'||plus.classes!==8||!iso(day)||!iso(plus.asof)||
+       data.asof!==plus.asof||typeof plus.strict!=='boolean')return false;
+    const cutoff=day>plus.asof?plus.asof:day;
+    if(privateView===true){
+      if(plus.localOnly!==true||!window.strategyLens?.enhanced)return false;
+      return window.strategyLens.enhanced({...ctx,ui,day:cutoff},plus);
+    }
+    if(plus.localOnly!==false||!Array.isArray(plus.breadth))return false;
+    const visible=plus.breadth.filter(r=>iso(r.end)&&iso(r.knownAt)&&r.end<=r.knownAt&&
+      r.knownAt<=cutoff&&Number.isInteger(r.up)&&r.up>=0&&r.up<=8);
+    if(!visible.length)return true;
+    const weekly=visible.filter(r=>r.horizon==='1w').sort((a,b)=>a.end.localeCompare(b.end));
+    const monthly=visible.filter(r=>Object.hasOwn(horizons,r.horizon));
+    section('多期扩散','固定八类 · 不同期限的正收益覆盖');
+    const pct=r=>r?r.up*12.5:null;
+    if(weekly.length){
+      const last=weekly.at(-1);
+      ui.plot(body,'策略指数周收益为正的类别占比（%）',weekly.map(r=>r.end.slice(2)),
+        [['正收益覆盖',weekly.map(pct),'bar',0,{color:'#25796f'}]],['%']);
+      note('截至 '+last.end+'，八类中 '+last.up+' 类指数上涨。可知日 '+last.knownAt+
+        '。不同于成分收益中位数；各周独立，不跨空档计收益。');
+    }
+    if(monthly.length){
+      const dates=[...new Set(monthly.map(r=>r.end))].sort().reverse();
+      const keys=Object.keys(horizons).filter(k=>monthly.some(r=>r.horizon===k));
+      const find=(d,k)=>monthly.find(r=>r.end===d&&r.horizon===k);
+      const t=table('分策略平均收益为正的类别占比（%）',
+        ['统计截至',...keys.map(k=>horizons[k]),'可知日'],
+        dates.map(d=>[d,...keys.map(k=>{const r=find(d,k);return r?format(pct(r)):'—'}),
+          monthly.filter(r=>r.end===d).map(r=>r.knownAt).sort().at(-1)]));
+      t.classList.add('fsp-summary');
+      for(const [i,row] of [...t.tBodies[0].rows].entries())keys.forEach((k,j)=>{
+        const r=find(dates[i],k);
+        if(!r){row.cells[j+1].classList.add('fsp-gap');return}
+        const cell=row.cells[j+1];
+        cell.style.backgroundColor='rgba(33,124,113,'+(.04+.27*r.up/8)+')';
+        cell.title=horizons[k]+' · '+r.up+' / 8 类为正';
+      });
+    }
+    note('周度与月度各取固定八类，不跨来源合并。分母为类别，不是产品。'+
+      (plus.strict?'按本机首次核验日。':'可知日为来源版本代理日，不代表实际接收时间。'));
+    return true;
+  };
+})();
+
+;
+/* The old case archive contains turnover only. No file reads or live fallbacks. */
+(() => {
+  'use strict';
+  const hhmm = t => String(Math.floor(t / 60)).padStart(2,'0') + ':' + String(t % 60).padStart(2,'0');
+  const slots = Array.from({length:24}, (_,i) => {
+    const t = (i < 12 ? 570 : 780) + (i % 12) * 10;
+    return hhmm(i ? t + 1 : t) + ' 至 ' + hhmm(t + 10);
+  });
+  const valid = Number.isFinite;
+  const amount = x => Number.isSafeInteger(x) && x >= 0;
+  const sum = a => a.reduce((s,x) => s+x,0);
+
+  function unpack(ctx, m) {
+    const {data, asOf, knownBy} = ctx;
+    // A dated legacy host without an explicit revised basis also fails closed.
+    if (ctx.strict || (knownBy === undefined ? !!asOf : knownBy !== null) || !m || m.ranking) return;
+    const h = data?.turnoverHistory, d = m.day;
+    if (h?.retrospective !== true || h.v !== 1 || h.asof !== data.asof ||
+        !/^\d{4}-\d\d-\d\d$/.test(d) || d > h.asof || (asOf && d > asOf) ||
+        data.minutes?.some(r => r.day === d) || !data.caseMinutes?.some(r => r.day === d) ||
+        !Array.isArray(h.funds) || !Array.isArray(m.amount) || m.amount.length !== 241 ||
+        !m.amount.every(v => valid(v) && v >= 0)) return;
+    const entry = h.days?.[d];
+    if (!Array.isArray(entry) || entry.length !== 4) return;
+    const [start, second, prior, records] = entry;
+    if (!(start < second && second < prior && prior < d) ||
+        !Array.isArray(records) || records.length !== 20) return;
+    const rows = [], seen = new Set();
+    for (const r of records) {
+      if (!Array.isArray(r) || r.length !== 7 || !r.slice(0,3).every(amount) ||
+          !r.slice(3,6).every(v => v === null || Number.isSafeInteger(v)) ||
+          !Array.isArray(r[6]) || r[6].length !== 24 || !r[6].every(amount) ||
+          Math.abs(sum(r[6])*100-r[1]) > 1200) return;
+      const fund = h.funds[r[0]];
+      if (!Array.isArray(fund) || fund.length !== 3 || !fund.every(x => typeof x === 'string') ||
+          !/^\d{6}\.(SH|SZ)$/.test(fund[0]) || seen.has(fund[0])) return;
+      seen.add(fund[0]);
+      const [code,name,group] = fund;
+      rows.push({code,name,group,cash:r[1]/1e6,mean:r[2]/1e6,ratio:r[2] ? r[1]/r[2] : null,
+        prev:r[3],prev2:r[4],price:r[5],bins:r[6]});
+    }
+    const total = sum(rows.map(r => r.cash));
+    if (!(total > 0) || Math.abs(total-sum(m.amount)) > .000011) return;
+    const earlier = h.days[prior]?.[3];
+    const previous = Array.isArray(earlier) && earlier.length === 20 ?
+      new Set(earlier.map(r => r?.[0]).filter(id => amount(id) && id < h.funds.length)) : null;
+    const entrants = previous?.size === 20 ?
+      new Set(records.filter(r => !previous.has(r[0])).map(r => h.funds[r[0]][0])) : null;
+    return {start,second,prior,rows,total,entrants};
+  }
+
+  window.flowTurnover = function(ctx, m) {
+    const {body,el,format,opts = {}} = ctx;
+    for (const node of Array.from(body.children)) if (node.className === 'ftv-history') node.remove();
+    const pack = unpack(ctx,m);
+    if (!pack) return false;
+    const {start,second,prior,rows,total,entrants} = pack;
+    const prices = rows.filter(r => valid(r.price)).length;
+    const pct = v => valid(v) ? (v>0 ? '+' : '')+format(v/100)+'%' : '未核';
+    const root = el('section',null,body,'ftv-history');
+    root.setAttribute('aria-label','历史单只 ETF 成交排名');
+    const head = el('div',null,root,'ftv-head');
+    el('h3','单只 ETF 成交排名',head);
+    el('span',m.day+' · 滚动 20 只 · 事后复算',head,'ftv-stamp');
+    if (entrants) el('span',entrants.size ? '较前日更换 '+entrants.size+' 只' : '与前日成分相同',
+                     head,'ftv-change');
+    const tools = el('div',null,root,'ftv-tools');
+    function picker(label,items,value) {
+      const wrap = el('label',label,tools), s = el('select',null,wrap);
+      s.setAttribute('aria-label',label);
+      for (const [key,text] of items) el('option',text,s).value = key;
+      s.value = items.some(([k]) => k === value) ? value : items[0][0];
+      return {input:s,wrap};
+    }
+    const periods = [['day','全日'],...slots.map((s,i) => [String(i),s])];
+    const order = [['ratio','全日成交倍数'],['cash','全日成交额'],['mean','前20日均额'],
+      ['prev','较前日变化'],['prev2','较前二日变化']];
+    if (prices) order.push(['price','收盘变动']);
+    const {input:span} = picker('成交时段',periods,opts.ftvSpan);
+    const {input:sort,wrap:sortLabel} = picker('排名依据',order,opts.ftvSort);
+    const segmentLabel = el('span','按时段成交额从高到低',tools,'ftv-sorting');
+    const readout = el('div',null,tools,'ftv-summary');
+    readout.setAttribute('aria-live','polite');
+    const scroll = el('div',null,root,'ftv-scroll');
+    scroll.tabIndex = 0;
+    const table = el('table',null,scroll);
+    table.setAttribute('aria-label','滚动20只历史成交贡献');
+    const header = el('tr',null,el('thead',null,table)), tbody = el('tbody',null,table);
+    function spark(row,cell,slot) {
+      const spark = el('span',null,cell,'ftv-bars');
+      const peak = Math.max(1,...row.bins);
+      const pos = row.bins.indexOf(peak);
+      spark.setAttribute('role','img');
+      spark.setAttribute('aria-label',pos < 0 ? '未见分段成交' :
+        '峰值时段 '+slots[pos]+'，'+format(peak)+' 万元');
+      row.bins.forEach((v,i) => {
+        const bar = el('i',null,spark,i === slot ? 'ftv-highlight' : '');
+        bar.style.height = (v ? Math.max(4,100*v/peak) : 0)+'%';
+        bar.title = slots[i]+' · '+format(v)+' 万元';
+      });
+    }
+    function draw() {
+      const day = span.value === 'day', slot = day ? -1 : Number(span.value);
+      segmentLabel.hidden = day;
+      sortLabel.hidden = !day;
+      const key = day ? sort.value : 'segment', value = r => day ? r.cash : r.bins[slot]/1e4;
+      const ranked = rows.map(r => ({...r,segment:value(r)}));
+      const compare = (a,b) => a.code.localeCompare(b.code);
+      ranked.sort((a,b) => b.segment-a.segment || compare(a,b));
+      const bucket = day ? total : sum(ranked.map(r => r.segment));
+      const top = sum(ranked.slice(0,3).map(r => r.segment));
+      const share = value => bucket > 0 ? format(100*value/bucket)+'%' : '未核';
+      readout.textContent = (day ? '全日' : slots[slot])+' · 成交前三占 '+share(top)+'　'+
+        (day ? '高于自身均额 '+rows.filter(r => r.mean>0 && r.cash>r.mean).length+' / '+
+           rows.filter(r => r.mean>0).length+' 只' : '时段合计 '+format(bucket)+' 亿元');
+      ranked.sort((a,b) => (b[key] ?? -Infinity)-(a[key] ?? -Infinity) || compare(a,b));
+      const heading = day ? '全日' : '时段';
+      const labels = ['基金／分类',heading+'额（亿）',heading+'占比','日内分布','全日倍数',
+        '前20日均（亿）','较前日','较前二日','收盘变动'];
+      const keys = ['',day ? 'cash' : 'segment','','','ratio','mean','prev','prev2','price'];
+      // Keep the sorted metric next to the sticky fund name on narrow screens.
+      const columns = [0,keys.indexOf(key),...keys.map((_,i) => i).filter(i => i && keys[i] !== key)];
+      header.replaceChildren();
+      columns.forEach(i => {
+        const th = el('th',labels[i],header); th.scope = 'col';
+        if (keys[i] === key) th.setAttribute('aria-sort','descending');
+      });
+      tbody.replaceChildren();
+      ranked.forEach((r,i) => {
+        const tr = el('tr',null,tbody), fund = el('td',null,tr);
+        const block = el('div',null,fund,'ftv-fund');
+        el('b',String(i+1),block);
+        const label = el('div',null,block);
+        el('strong',r.name.replace(/etf|a500|csi/gi,t=>t.toUpperCase()),label);
+        const detail = el('span',r.code+' · '+r.group,label);
+        if (entrants?.has(r.code)) el('em','新入选',detail,'ftv-change');
+        const cells = [];
+        for (const j of columns.slice(1)) cells[j] = el('td',null,tr);
+        cells[1].textContent = format(r.segment);
+        cells[1].className = 'ftv-cash';
+        cells[2].textContent = share(r.segment);
+        cells[2].className = 'ftv-share';
+        if (bucket>0) cells[2].style.setProperty('--ftv-share',100*r.segment/bucket+'%');
+        spark(r,cells[3],slot);
+        cells[4].textContent = valid(r.ratio) ? format(r.ratio)+' 倍' : '未核';
+        cells[4].className = 'ftv-ratio';
+        cells[5].textContent = format(r.mean);
+        for (const j of [6,7,8]) {
+          const v = r[keys[j]];
+          cells[j].textContent = pct(v);
+          cells[j].className = v === null ? 'ftv-muted' : v>0 ? 'ftv-up' : v<0 ? 'ftv-down' : '';
+        }
+      });
+    }
+    sort.onchange = () => { opts.ftvSort = sort.value; draw(); };
+    span.onchange = () => { opts.ftvSpan = span.value; draw(); };
+    draw();
+    el('p','各日独立选样，非固定十类。全日倍数按同只 '+start+' 至 '+prior+' 的 20 个交易日均额计算。'+
+       '较前日（'+prior+'）、前二日（'+second+'）均比较同只全日成交额，非同刻对照。',root,'etfb-note');
+    el('p','占比以所选时段这 20 只成交合计为分母。每只按自身峰值缩放，上午、下午各 12 段，首段含开盘；分段取整至万元。'+
+       '收盘变动按相邻交易日收盘比计算（'+prices+' / 20 只可核），不等于除息参考价涨跌或含息收益。',root,'etfb-note');
+    return true;
+  };
+})();
+
+;
+'use strict';
+
+window.flowAfterpolicy = function(ctx) {
+  const {data, asOf, knownBy, body, el, val, format} = ctx;
+  const book = data?.flowAfterpolicy;
+  const iso = x => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) &&
+    Number.isFinite(Date.parse(x)) && new Date(x).toISOString().slice(0,10) === x;
+  if (book?.schema !== 'after-policy/1' || !book.retrospective || !iso(book.asof) ||
+      data.asof !== book.asof || !iso(book.through) || book.through > book.asof ||
+      !iso(book.observedOn) || book.asof > book.observedOn || book.verifiedOn !== '2026-12-25' ||
+      book.verifiedOn > book.observedOn || !Array.isArray(book.events) ||
+      [asOf,knownBy].some(d=>d!=null && !iso(d))) return false;
+  const until = [asOf,knownBy,book.asof].filter(Boolean).sort()[0];
+  const last = until < book.through ? until : book.through;
+  const seen = knownBy && knownBy < book.observedOn ? knownBy : book.observedOn;
+  const visible = x => iso(x?.available) && x.available >= book.verifiedOn && x.available <= seen;
+  const finite = Number.isFinite;
+  const indices = ['沪深300','上证综指'];
+  const index = val?.('rescueIndex',indices,indices[0]) || indices[0];
+  const days = [1,5,20,60], evening = '有晚间报道依据';
+  const clock = t => typeof t === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t);
+  const validProof = e => {
+    if (!iso(e.proofOn) || e.proofOn > until || e.proofOn > e.available ||
+        (e.proofClock != null && !clock(e.proofClock)) ||
+        e.clock !== (e.proofOn === e.day ? e.proofClock : null)) return false;
+    if (e.role === '仅事件窗') return ['时间待核','此前已公开','盘前','盘中','午间休市'].includes(e.phase);
+    if (e.sourceOn !== e.day || !clock(e.clock)) return false;
+    if (e.role === evening) return e.phase === evening && e.clock > '15:00';
+    return e.role === '盘中参照' && e.phase === '盘中' && e.clock >= '09:30' && e.clock < '15:00';
+  };
+  const pool = book.events.filter(e=>visible(e) && iso(e.day) && e.day <= last &&
+    iso(e.sourceOn) && e.day <= e.sourceOn && e.sourceOn <= until && e.sourceOn <= e.available &&
+    iso(e.prior) && e.prior < e.day && Array.isArray(e.windows) && validProof(e));
+  if (!pool.length || new Set(pool.map(e=>e.day)).size !== pool.length) return false;
+  const scope = ctx.policyGroup || val?.('fmPolicyGroup',['全部','主组','补充组'],'全部') || '全部';
+  const group = pool.filter(e=>scope === '全部' || e.cohort === scope);
+  if (!group.length) return false;
+  // The parent can select a price-only day before its source is visible.
+  // Do not silently highlight a different event in that case.
+  const choices = (Array.isArray(data.stability) ? data.stability : group)
+    .filter(e=>iso(e?.day) && e.day<=last && (scope==='全部' || e.cohort===scope))
+    .map(e=>e.day).sort();
+  const active = ctx.selectedEvent || val?.('rescueDate',choices,choices.at(-1)) || choices.at(-1);
+  const selected = group.find(e=>e.day === active);
+  const after = group.filter(e=>e.role === evening).reverse();
+  const controls = group.filter(e=>e.role === '盘中参照');
+  const names = new Map(pool.map(e=>[e.day,e.title]));
+  const matured = (e,w) => visible(w) && iso(w.end) && w.end <= last && w.end > e.day &&
+    w.end <= w.available && w.available >= e.available && days.includes(w.n);
+  const points = new Map();
+  for (const e of [...after,...controls]) {
+    const byN = new Map();
+    for (const w of e.windows) {
+      if (!matured(e,w)) continue;
+      const pair = w.values?.[index];
+      if (!finite(pair?.eventPct) || !finite(pair.closePct) || !finite(e.dayPct?.[index]) ||
+          !Array.isArray(w.overlaps) || byN.has(w.n)) return false;
+      const replay = (1+e.dayPct[index]/100)*(1+pair.closePct/100);
+      if (Math.abs(100*(replay-1)-pair.eventPct)>1e-6) return false;
+      const crossed = w.overlaps.filter(d=>names.has(d) && d > e.day && d <= w.end);
+      byN.set(w.n,{...pair,end:w.end,crossed});
+    }
+    points.set(e.day,byN);
+  }
+
+  const pct = x => (x >= .005 ? '+' : '')+format(Math.abs(x)<.005?0:x)+'%';
+  const median = a => {
+    const v = a.slice().sort((x,y)=>x-y), m = Math.floor(v.length/2);
+    return v.length%2 ? v[m] : (v[m-1]+v[m])/2;
+  };
+  const root = el('section',null,body,'fap');
+  const head = el('header',null,root,'fap-title');
+  el('h3','稳市事件 · 两种收盘基准',head);
+  el('span',index+' · '+scope+' '+group.length+' 件中 '+after.length+' 件'+evening,head);
+  const note = text => el('p',text,root,'fap-note');
+  const hosts = new Set(['www.cls.cn','m.cls.cn','www.news.cn','www.xinhuanet.com','www.xjhj.gov.cn',
+    'www.mof.gov.cn','news.cctv.com','www.csrc.gov.cn','www.stcn.com','app.www.gov.cn',
+    'finance.people.com.cn','finance.sina.com.cn']);
+  function link(parent,label,href,title) {
+    let url;
+    try { url=new URL(href); } catch { return; }
+    if (url.protocol!=='https:' || url.username || url.password || !hosts.has(url.host)) return;
+    const a = el('a',label,parent);
+    a.href=url.href;
+    a.rel='noopener noreferrer';
+    a.target='_blank';
+    a.title=title;
+    a.setAttribute('aria-label',label+' · '+title);
+  }
+  function source(parent,e,full=false) {
+    const date = full || e.proofOn!==e.day ? e.proofOn+' ' : '';
+    const stamp = date+(e.proofClock||'');
+    link(parent,[e.publisher,stamp.trim()].filter(Boolean).join(' '),e.proofUrl,e.day+' · '+e.timing);
+  }
+  function evidence() {
+    const ledger = el('details',null,root,'fap-evidence');
+    el('summary','逐件核验时间与来源 · '+group.length+' 件 · 截至 '+until,ledger);
+    el('p','标题日期为事件日，链接标注报道日期和北京时间，不保证首次发布时间。原事件页与报道不同的，分别列出。',ledger,'fap-note');
+    for (const e of group.slice().reverse()) {
+      const line = el('div',null,ledger,'fap-proof'+(e.day===active?' fap-active':''));
+      const title = el('div',null,line,'fap-subject');
+      el('b',e.day,title);
+      el('span',e.title,title);
+      const status = el('div',null,line,'fap-status');
+      el('b',e.phase,status);
+      el('small',e.role===evening?'纳入配对中位数':e.role,status);
+      const detail = el('div',null,line,'fap-detail');
+      const links = el('div',null,detail,'fap-stamp');
+      source(links,e,true);
+      if (e.url!==e.proofUrl) {
+        const original = ['原事件页',e.sourceOn,e.sourceClock].filter(Boolean).join(' ');
+        link(links,original,e.url,e.day+' · '+e.title);
+      }
+      el('span',e.timing,detail);
+    }
+  }
+  if (selected?.role === '仅事件窗') {
+    const first = selected.windows.find(w=>matured(selected,w) && w.n===1);
+    const change = first?.values?.[index]?.eventPct;
+    const original = finite(change)?first.end+' 较 T 前收盘 '+pct(change):'未到期';
+    const info = note(selected.day+' · '+selected.phase+' · 仅事件窗 T+1：'+original+'。'+selected.timing);
+    source(info,selected);
+  }
+  if (!after.length && !controls.length) {
+    evidence();
+    return true;
+  }
+  const subtitle = el('div',null,root,'fap-key');
+  el('span','事件窗：T 前收盘起算',subtitle);
+  el('b','剔除当日：T 收盘起算',subtitle);
+  el('span','终点相同 · 交易日 · 截至 '+last,subtitle);
+  const stats = new Map();
+  for (const n of days) {
+    const pairs = after.map(e=>points.get(e.day).get(n)).filter(Boolean);
+    if (!pairs.length) continue;
+    const mid = key=>median(pairs.map(p=>p[key]));
+    stats.set(n,{eventPct:mid('eventPct'),closePct:mid('closePct'),count:pairs.length,
+      others:pairs.filter(p=>p.crossed.length).length});
+  }
+  const scales = new Map(days.map(n=>[n,Math.max(.01,...[...points.values()].map(p=>p.get(n))
+    .filter(Boolean).flatMap(p=>[Math.abs(p.closePct),Math.abs(p.eventPct)]))]));
+  const table = el('div',null,root,'fap-table');
+  table.setAttribute('role','table');
+  table.setAttribute('aria-label',index+' 事件窗与收盘后累计涨跌幅');
+  function row(cls) {
+    const line = el('div',null,table,'fap-row '+cls);
+    line.setAttribute('role','row');
+    return line;
+  }
+  function cell(parent,cls,role='cell') {
+    const node = el('div',null,parent,cls);
+    node.setAttribute('role',role);
+    return node;
+  }
+  const labels = row('fap-head');
+  for (const label of ['事件及当日证据',...days.map(n=>'T+'+n)]) {
+    cell(labels,'','columnheader').textContent=label;
+  }
+  function value(parent,x,n,second) {
+    const number = el('div',null,parent,'fap-rate '+(second?'fap-new':'fap-old'));
+    const bar = el('i',null,number,x<0?'fap-down':'fap-up');
+    bar.style.width = 49*Math.abs(x)/scales.get(n)+'%';
+    bar.setAttribute('aria-hidden','true');
+    el('span',pct(x),number);
+  }
+  function draw(e) {
+    const control = e?.role === '盘中参照';
+    const line = row(!e?'fap-mid':(control?'fap-control ':'')+(e.day===active?'fap-selected':''));
+    const first = cell(line,'fap-event','rowheader');
+    if (!e) {
+      el('b','晚间报道组 · 配对中位数',first);
+      el('small','仅计同窗到期样本',first);
+    } else {
+      const stamp = el('div',null,first,'fap-stamp');
+      el('b',e.day,stamp);
+      source(stamp,e);
+      el('span',e.title,first);
+      if (control) el('small','盘中参照 · 不计中位数。'+e.timing,first);
+      else {
+        el('small',e.cohort+' · T 日 '+pct(e.dayPct[index]),first);
+        if (e.day===active || e.proofUrl!==e.url) el('small',e.timing,first);
+      }
+    }
+    const values = e?points.get(e.day):stats;
+    for (const n of days) {
+      const box = cell(line,'fap-box'), p = values.get(n);
+      el('span','T+'+n,box,'fap-mobile');
+      if (!p) {
+        el('span',e?'未到期':'无到期样本',box,'fap-empty');
+        continue;
+      }
+      value(box,p.eventPct,n,false);
+      value(box,p.closePct,n,true);
+      const tag = e?p.end:p.count+' 件';
+      el('small',tag,box);
+      box.setAttribute('aria-label','T+'+n+' · '+tag+' · 事件窗 '+pct(p.eventPct)+'，T 收盘起 '+pct(p.closePct));
+      if (e) {
+        box.title = e.prior+' / '+e.day+' 至 '+p.end;
+        for (const d of p.crossed) {
+          const flag = el('small','跨 '+d,box,'fap-cross');
+          flag.title = names.get(d);
+        }
+      } else if (p.others) el('small',p.others+' 件跨事件',box,'fap-cross');
+    }
+  }
+  if (after.length) draw(null);
+  after.forEach(draw);
+  controls.forEach(draw);
+  note('上行含 T 日，下行剔除 T 日，均至 T+n 收盘。条长按列比较。晚间报道组仅有当晚报道依据，不保证首次发布时间。');
+  note('按事后核验的事件回看。跨事件标记覆盖其他组；相邻窗口可能重叠，不能视为独立样本或政策效果。');
+  evidence();
+  return true;
+};
+
+;
+/* Optional flowMarket adapter. The parent supplies its own view, ranked table and bond chart. */
+(() => {
+  'use strict';
+  const SH = '上证综指', date = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  const mark = n => n ? 'D+' + n : 'D';
+  const colors = ['#213956','#58748d','#ac6029','#79548d','#087d70','#b2435d','#2089af'];
+  const windows = {'年初至今':'ytd','120 交易日':'120','250 交易日':'250','500 交易日':'500'};
+
+  function phase(b, id, end, width, label, frame) {
+    const w = b.waves[id];
+    if (!w) return null;
+    const [top, low, drop, hits, track] = w, n = end - low, start = end - width + 1;
+    if (!(0 <= start && start <= top && top < low && n >= 0 && end < b.days.length &&
+        drop < 0 && drop > -100 && b.paths[track]?.length > n)) return null;
+    const path = [];
+    let bestRate = -Infinity, best, rebound;
+    for (let i = 0; i <= n; ++i) {
+      const value = b.paths[track][i];
+      if (!Number.isFinite(value)) return null;
+      rebound = value / b.scale;
+      const rate = rebound * (100 + drop) / -drop;
+      if (rate > bestRate) { bestRate = rate; best = b.days[low+i]; }
+      path.push([b.days[low+i], rate]);
+    }
+    const points = frame != null && b.points?.[id];
+    const [high, bottom] = points || [100, 100 + drop];
+    const last = points ? b.closes?.[b.names.indexOf(label)]?.[frame] : bottom*(1+rebound/100);
+    if (![high,bottom,last].every(x => Number.isFinite(x) && x > 0)) return null;
+    const mid = (high+bottom)/2;
+    return {label, start:b.days[start], end:b.days[end], peak:b.days[top], bottom:b.days[low],
+      days:low-top, high, low:bottom, mid, last, drop, rebound, recovered:path.at(-1)[1], best, bestRate,
+      gapPct:100*(mid/last-1), vsMidPct:100*(last/mid-1), zero:0, path,
+      hits:hits.map(i => Number.isInteger(i) && i >= 0 && i <= n ? i : null)};
+  }
+
+  function at(b, day, name, mode, key, knownBy = null) {
+    if (b?.schema !== 'market-paths/1' || b.scale !== 1e9 || !date(day) || day > b.asof ||
+        (knownBy !== null && (!date(knownBy) || day > knownBy))) return null;
+    const frame = b.frames.findIndex(([pos]) => b.days[pos] === day);
+    if (frame < 0) return null;
+    const [end, year, cells] = b.frames[frame];
+    const lane = b.lanes.findIndex(([s,m,k]) => s === name && m === mode && k === String(key));
+    const cell = b.cells[cells[lane]];
+    if (!cell) return null;
+    const [wave, stamp, links] = cell, available = b.stamps[stamp];
+    if (!date(available) || available < day || available > b.observedOn ||
+        (knownBy !== null && available !== day)) return null;
+    const sessions = key === 'ytd' ? year : Number(key);
+    const current = phase(b, wave, end, sessions, name, frame);
+    if (!current) return null;
+    const progress = current.path.length-1, samples = [], excluded = [];
+    for (const [i, [ref, proof]] of links.entries()) {
+      const [label, start, stop] = b.anchors[i];
+      if (stop >= day) continue;
+      const arrived = b.stamps[proof];
+      if (knownBy !== null && (!date(arrived) || arrived > day)) continue;
+      if (ref < 0) {
+        excluded.push({label, reason:b.reasons[-ref-1]});
+        continue;
+      }
+      const target = b.waves[ref]?.[1] + progress;
+      const p = phase(b, ref, target, sessions, label);
+      if (!p || p.bottom < start || p.bottom > stop || stop >= current.peak || p.end >= current.peak ||
+          samples.at(-1)?.end >= p.peak || !date(arrived) || arrived < p.end || arrived > b.observedOn) continue;
+      samples.push({...p, available:available > arrived ? available : arrived});
+    }
+    return {current, through:day, progress, sessions, available, samples, excluded, retrospective:true};
+  }
+
+  function recent(ctx, v, book, days, day, name, mode, key, known) {
+    const i = days.indexOf(day);
+    if (i < 1) return;
+    const strip = ctx.el('div', null, v.root, 'mp-days');
+    let prior;
+    for (const d of days.slice(Math.max(0,i-4),i+1)) {
+      const row = at(book,d,name,mode,key,known), p = row?.current;
+      const button = ctx.el('button', null, strip);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(d === day));
+      button.disabled = !p;
+      button.title = d + (p ? ' · 峰值 ' + p.peak + ' · 低点 ' + p.bottom : ' · 无可核截面');
+      ctx.el('span', d.slice(5), button);
+      ctx.el('strong', p ? v.pct(p.recovered) : '无截面', button);
+      const change = prior && p && (prior.peak !== p.peak || prior.bottom !== p.bottom);
+      ctx.el('small', p ? mark(row.progress) + (change ? ' · 换段' : '') : '不连算', button,
+        change ? 'mp-shift' : '');
+      button.onclick = () => { ctx.opts.mpDay = d; ctx.render(); };
+      prior = p;
+    }
+  }
+
+  function compare(v, group, name, mode, horizon) {
+    const {current:p, progress:n, samples, excluded} = group;
+    const values = samples.map(r => r.recovered).sort((a,b) => a-b), k = values.length;
+    const mid = k ? (values[(k-1)>>1]+values[k>>1])/2 : null;
+    const delta = p.recovered - mid;
+    const status = p.recovered >= 100 ? '已收复峰值' : p.recovered >= 50 ? '已达半山腰' :
+      p.hits[1] !== null ? '回落至中点以下' : '尚未回到半山腰';
+    v.lead(name + ' · ' + p.end + ' 收盘 · ' + mark(n),
+      '修复 ' + v.pct(p.recovered) + '，' + status, k
+        ? k + ' 次同窗同进度修复中位数 ' + v.pct(mid) + '，本轮' +
+          (Math.abs(delta) < .005 ? '与之持平。' : (delta > 0 ? '高出 ' : '低于中位数 ') +
+            v.num(Math.abs(delta)) + ' 个百分点。')
+        : '暂无合格同窗样本，不用其他指数或固定事件替代。');
+    v.title(name + ' · 主跌浪后同进度修复', horizon + ' · ' + mode + ' · D 为低点交易日');
+    const labels = p.path.map((_,i) => mark(i)), rows = [p,...samples];
+    const draw = v.plot(name + ' 截至 ' + p.end + ' 的收盘修复路径');
+    draw(labels, rows.map((r,i) => {
+      const color = colors[i % colors.length];
+      const extra = {lineStyle:{color, width:i ? 1.6 : 3}, z:i ? 2 : 6};
+      if (!i) {
+        extra.markLine = {silent:true, symbol:'none', label:{show:false}, data:[{yAxis:0},{yAxis:50}]};
+        extra.markPoint = {silent:true, symbol:'circle', symbolSize:8, label:{show:false},
+          data:[{coord:[mark(n),p.recovered]}]};
+      }
+      return [i ? r.label : '本轮',r.path.map(x => x[1]),color,extra];
+    }), '%', {y:{min:x => Math.min(0,Math.floor(x.min)), max:x => Math.max(50,Math.ceil(x.max))}});
+    const row = v.grid('主跌浪同窗比较',['阶段','峰值日 / 低点日','观察至','阶段跌幅',
+      mark(n)+' 反弹',mark(n)+' 修复','回补25%','回补50%','回补100%','最高修复']);
+    for (const r of rows) {
+      row([r === p ? '本轮' : r.label,[r.peak,r.bottom],r.end,v.pct(r.drop),v.pct(r.rebound,true),
+        [v.pct(r.recovered),null,'fm-blue'],...r.hits.map(t => t === null ? '未达' : mark(t)),
+        [v.pct(r.bestRate),r.best]],r === p);
+    }
+    v.text('反弹以低点为基数；修复＝（收盘－低点）/（峰值－低点）。各段只看到 ' + mark(n) +
+      '，回补日和最高修复同步截断。历史对照以同一指数的阶段低点为锚，向前取含终点的 ' +
+      group.sessions + ' 个交易日重选峰谷，低点须不变。历史阶段事后识别，按时间顺序剔除重叠段，不是当时发布的信号。');
+    if (excluded.length) v.text('未纳入：' + excluded.map(r => r.label+'：'+r.reason).join('；') + '。');
+  }
+
+  function flowPaths(ctx, {v, indices, recovery, comparison}) {
+    const {data, select, asOf} = ctx, b = data.marketPaths, m = data.flowMarket;
+    const cut = typeof ctx.knownBy === 'function' ? ctx.knownBy() : ctx.knownBy;
+    const bound = cut === undefined ? asOf || null : cut;
+    if (b?.schema !== 'market-paths/1' || b.asof !== data.asof || !b.frames?.length) {
+      if (bound === null) return false;
+      v.text('缺少可核对的同日回执档案，不引用后来识别的主跌段。');
+      return true;
+    }
+    const days = b.frames.map(r => b.days[r[0]]).filter(d => d <= data.asof &&
+      (!asOf || d <= asOf) && (bound === null || date(bound) && d <= bound));
+    if (!days.length) {
+      v.text('所选日期早于本期回看范围，不借用较晚截面。');
+      return true;
+    }
+    const day = select('mpDay','观察收盘',[...days].reverse(),days.at(-1));
+    const known = !asOf && bound === null &&
+      select('mpBasis','资料口径',['历史复算','当时可知'],'历史复算') === '当时可知' ? day : bound;
+    const strict = known !== null;
+    const caption = select('fmMode','峰谷口径',['日内高低','收盘'],'日内高低');
+    const mode = caption === '收盘' ? 'close' : 'range';
+    const choice = select('fmWindow','主跌窗口',Object.keys(windows),'250 交易日');
+    const key = windows[choice], annual = key === 'ytd';
+    const groups = new Map();
+    for (const name of b.names) {
+      const row = at(b,day,name,mode,key,known);
+      if (row) groups.set(name,row);
+    }
+    const label = ctx.el('p',null,v.root,'mp-stamp');
+    ctx.el('strong',day + ' 收盘',label);
+    ctx.el('span',strict ? '当时可知 · 仅用当日日终已收齐的行情和日历' :
+      '历史复算 · 含后来补录，非当时发布记录',label);
+    if (!groups.size) {
+      v.text(strict ? '该窗口没有可核的同日完整截面，不引用事后补录或其他日期的峰谷。' :
+        '该窗口无完整行情或尚无跨交易日跌幅，不补零。');
+      if (!strict && comparison && m?.comparison) comparison(v,m.comparison,day);
+      return true;
+    }
+    const fixed = !strict && recovery && day === m?.through && groups.has(SH)
+      ? (m.history?.[mode] || []).filter(p => p.bottom !== groups.get(SH).current.bottom &&
+          p.peak < p.bottom && p.end < groups.get(SH).current.peak && p.path?.at(-1)?.[0] <= day) : [];
+    const classic = fixed.length > 0 &&
+      select('mpView','历史参照',['同窗同进度','上证固定事件'],'同窗同进度') === '上证固定事件';
+    const name = classic ? SH :
+      select('mpIndex','对照指数',[...groups.keys()],groups.has(SH) ? SH : groups.keys().next().value);
+    const group = groups.get(name), rows = {};
+    const horizon = annual ? choice + ' · ' + group.current.start + ' 起 · ' + group.sessions + ' 个交易日' : choice;
+    if (!strict && group.available > day) ctx.el('span','本轮资料齐于 ' + group.available,label);
+    recent(ctx,v,b,days,day,name,mode,key,known);
+    if (classic) recovery(v,group.current,fixed,horizon,caption,null,select);
+    else compare(v,group,name,caption,horizon);
+    const summary = m?.through === day && !m.normalized && m.pointBasis === 'index' &&
+      (annual ? m.ytd?.[mode] : m.windows?.[mode]?.[key]);
+    let points = true;
+    for (const [key,item] of groups) {
+      const p = item.current, prior = summary?.[key];
+      if (prior && prior.peak === p.peak && prior.bottom === p.bottom && prior.end === day &&
+          Math.abs(prior.recovered-p.recovered) < 1e-5) rows[key] = prior;
+      else {
+        rows[key] = p;
+        points = points && ctx.privateView && !!b.points;
+      }
+    }
+    const ranked = {...v, grid(...args) {
+      const row = v.grid(...args);
+      return cells => row(cells,cells[0][0] === name);
+    }};
+    indices(ranked,rows,points,horizon,caption,day);
+    const missing = b.names.filter(s => !groups.has(s));
+    if (missing.length) v.text('无合格截面：' + missing.join('、') + '。');
+    if (!strict && comparison && m?.comparison) comparison(v,m.comparison,day);
+    return true;
+  }
+
+  flowPaths.at = at;
+  window.flowPaths = flowPaths;
 })();
