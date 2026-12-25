@@ -3,7 +3,16 @@
 const D=window.FLOW,$=q=>document.querySelector(q),root=$('#body'),local=!!D?.detail;
 if(!D||!window.echarts){root.textContent='资金数据或图表组件未加载，请重新打开完整页面。';return}
 const tabs={overview:'资金总览',boards:'ETF 盘后分析',etf:'宽基申赎',cross:'资金与盘面',minute:'ETF盘中分时',margin:'融资看盘',rates:'资金价格',basis:'期指基差',band:'指数波动带',risk:'雪球',week:'周度视角'};
-const navSections=[['总览与复盘',['overview','cross','week','rescue']],['ETF 资金',['minute','boards','etf','etfCost','indexReview','activeETF']],['杠杆资金',['margin','stockMargin','marginHistory']],['市场交易',['mainFlow','concentration','rates']],['期货、期权与风险',['seats','basis','options','vix','band','risk']],['机构持仓与基金',['ownership','publicFunds','privateFunds']],['股东与股份供给',['pledge','unlocks','capitalActions']]];
+const navSections=[
+ ['总览与复盘',['overview','cross','week','marketReview','rescue']],
+ ['ETF 资金',['minute','boards','etf','etfCost','costReplay','indexReview','activeETF']],
+ ['杠杆资金',['margin','stockMargin','marginHistory']],
+ ['市场交易',['mainFlow','concentration','rates']],
+ ['期货、期权与风险',['seats','basis','options','vix','band','risk']],
+ ['机构持仓与基金',['ownership','institutionCost','publicFunds','privateFunds']],
+ ['股东与股份供给',['pledge','unlocks','capitalActions']]
+];
+Object.assign(tabs,{marketReview:'行情复盘',costReplay:'宽基成本复盘',institutionCost:'机构成本'});
 tabs.indexReview='指数调样';
 tabs.terminal='行业与个股';navSections[0][1].splice(1,0,'terminal');
 const icons={indexReview:'calendar-days',boards:'layout-dashboard',etf:'layers',minute:'activity',cross:'chart-column-increasing',margin:'landmark',rates:'coins',week:'calendar-days',basis:'chart-line',band:'chart-candlestick',risk:'gauge'};
@@ -29,7 +38,8 @@ function dateStatus(){
  const actual=control?.value;
  const back=local?(window.LOCAL_REVIEW_URL||'https://telltellfish.github.io/'):location.protocol==='file:'&&/\/public\//.test(location.pathname)?'https://telltellfish.github.io/':'../index.html';
  $('#close-link').href=$('#home').href=back+(day?'?date='+day:'');
- $('#stamp').textContent=actual?'观察日 '+actual:'行情截至 '+D.asof;
+ const intraday=root.querySelector('.fa-state')?.dataset.asof;
+ $('#stamp').textContent=day?'回看基准 '+day:intraday?intraday:actual?'观察日 '+actual:'收盘基准 '+D.asof;
  if(!day)return;
  if(actual===day||(!actual&&day===D.asof))return;
  const warn=document.createElement('div');
@@ -46,6 +56,7 @@ Object.assign(icons,{mainFlow:'chart-column-increasing',pledge:'landmark',privat
 Object.assign(tabs,{rescue:'稳市事件复盘',etfCost:'宽基成本'});
 Object.assign(tabs,{rescue:'救市复盘',margin:'两融看板',privateFunds:'私募基金'});
 tabs.activeETF='主动 ETF';icons.activeETF='layers';
+Object.assign(icons,{marketReview:'chart-candlestick',costReplay:'chart-line',institutionCost:'landmark'});
 tabs.publicFunds='公募基金';icons.publicFunds='layers';
 icons['arrow-right']='arrow-right';
 const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>';
@@ -746,33 +757,9 @@ function unlockWeek(){
  const jump=document.createElement('a');jump.href='#unlocks';jump.className='unlock-link';jump.textContent='查看月度解禁日历与行业分布 →';root.append(jump);
 }
 function unlocks(){
- const u=D.unlockCalendar;
- if(!u){head('限售股解禁','尚无已核验日历');signal('未取得来源快照，不能解释为零解禁。');return}
- const months=sorted(u.months),current=u.stamp.slice(0,7),suggested=last(u.week.days)[0].slice(0,7);
- head('限售股解禁','沪深京普通 A 股 · 日历观察 '+uTime(u)+'（北京）',select('um','解禁月份',months,months.includes(suggested)?suggested:current));
- const m=state.um,b=u.months[m],[n,count,qty,amount,priced]=b.stats;
- statline([['日历解禁股数',fmt(qty)+' 亿股',m],['有价部分参考市值',fmt(amount)+' 亿元',priced+' / '+count+' 批有参考价'],['涉及公司',n+' 家','月内按代码去重'],['解禁批次',count+' 批','按日、证券及来源类型']]);
- signal(unlockNote+' 历史月份也按日历数量展示，不等同事后实际上市流通数量；各记录参考价不保证为同一估值日。');
- const monthData=months.map(k=>u.months[k].stats[3]);
- chart1('月度解禁规模','有价部分 · 亿元',months.map(k=>k.slice(2).replace('-','/')),[bar('解禁参考市值',monthData,p=>months[p.dataIndex]===m?'#b57437':months[p.dataIndex]<current?'#739399':'#b7a17e')],'亿元','深橙为所选月份。未来安排可能修改；未定价部分不估值。');
- unlockSameMonth(u,m);
- if(!count){signal('该月快照未列出符合口径的计划。');return}
- chart1('月内解禁日期分布',m,b.days.map(r=>r[0]),[bar('参考市值',b.days.map(r=>r[4]),'#bc8249')],'亿元','按来源列示的解禁日期，仅绘有记录的日期；不顺延或推定上市交易日。');
- const rank=b.industries.filter(r=>ok(r[4])).sort((a,b)=>b[4]-a[4]);
- weekRanks('解禁规模较大的行业',m,rank.slice(0,8).map(r=>[r[0],r[4]]),'按有价部分排序。申万一级映射截至 '+(u.industryDate||'未知')+'，未匹配证券归入“未映射”，不按公司名称猜测。','#537d97');
- const heads=['分组','公司数','批次','股数（亿股）','参考市值（亿元）','有价批次'],styles=['','int','int','','','int'];
- weekDetail('行业解禁规模',heads,b.industries.slice().sort((a,b)=>(b[4]??-1)-(a[4]??-1)),styles);
- weekDetail('限售股份类型',heads,b.types,styles);weekDetail('逐日解禁日历',heads,b.days,styles);
- const sup=window.ETF_BOARDS_DATA?.supplement;
- if(sup?.unlockBands?.[m]){const bands=['不足10%','10%至不足30%','30%及以上','未披露'];chart1('解禁占流通股比例分布',m,bands,[bar('解禁批次',bands.map(k=>sup.unlockBands[m][k]||0),'#386fa2')],'批','按公告批次统计，不等于公司数。来源观察日 '+sup.unlockAsOf+'，与主日历的快照分别列示。');}
- if(local){
- if(sup?.unlockFloat?.length){head('解禁批次排名','独立明细观察日 '+sup.unlockAsOf+'；比例为来源披露的当批解禁占流通股比例，不跨批次相加。',select('unlockSort','排序',['按参考市值','按占流通股比例'],'按参考市值'));
- const j=state.unlockSort==='按参考市值'?4:5;const rk=sup.unlockFloat.filter(r=>r[2].startsWith(m)&&ok(r[j])).sort((a,b)=>b[j]-a[j]);
- browse('按批次排名',['代码','公司','解禁日','股份类型','参考市值（亿元）','占流通股（%）'],rk,[])}
- const rs=D.unlockEvents.filter(r=>r[0].startsWith(m)).sort((a,b)=>a[0].localeCompare(b[0])||(b[7]??-1)-(a[7]??-1));
- browse('本机公司解禁明细',['解禁日','代码','公司','限售类型','申万一级','数量（亿股）','参考价（元）','参考市值（亿元）'],rs,[]);
- }
- const link=document.createElement('a');link.href='https://data.eastmoney.com/dxf/detail.html';link.textContent='数据来源：东方财富解禁个股明细';link.className='unlock-link';root.append(link);
+ const context=window.flowSupply({D,root,state,local,head,chapter,statline,chart1,plot,bar,line,axis,
+   dateAxis,table,fmt,ok,sg,select,esc,render,selectedDate});
+ if(context)unlockSameMonth(context.calendar,context.month);
 }
 function unlockSameMonth(u,m){
  const [year,month]=m.split('-'),current=u.months[m].stats;
@@ -902,9 +889,23 @@ function ownership(){
 }
 const desk=window.makeDerivativeDesk({D,state,root,selectedDate,pinDate,ok,fmt,sg,sum,esc,select,head,chapter,statline,chart1,bar,line,table,signal,calendar:R.calendar});
 const views={seats:desk.seats,options:desk.options,vix:desk.vix,concentration,stockMargin,marginHistory,unlocks,capitalActions,ownership,overview,etf,cross,minute,margin,rates,basis,band,risk:snow,week};
-function mountBoard(ids,id){return window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:id,ids,minuteRefresh,replayDay:location.hash.split('/')[2],onViewChange:k=>history.replaceState(null,'','#boards/'+k)})}
+function mountBoard(ids,id){
+ const onDay=day=>{pinDate(day);render()};
+ return window.ETFBoards.mount(root,window.ETF_BOARDS_DATA,{view:id,ids,minuteRefresh,asOf:selectedDate(),onDay,
+   latest:()=>onDay(null),replayDay:location.hash.split('/')[2],onViewChange:k=>history.replaceState(null,'','#boards/'+k)});
+}
+function activeAsOf(){
+ const p=D.activeETF,det=D.activeETFDetail,day=selectedDate(),tape=window.ETF_BOARDS_DATA.flowActive;
+ if(!day)return {p,det};
+ const visible=Object.fromEntries(Object.entries(p.reports).filter(([d,v])=>d<=day&&v.published<=day));
+ const basket=tape?.baskets?.[day]||(day===p.basket?.day?p.basket:null);
+ const lines=tape?.basketDetail?.[day]||(day===p.basket?.day?det?.basket:null);
+ return {p:{...p,daily:p.daily.filter(r=>r[0]<=day),reports:visible,basket,
+   products:p.products.filter(v=>v.published<=day&&v.listed<=day)},
+   det:det?{...det,basket:lines||{}}:null};
+}
 function activeProducts(){
- const p=D.activeETF,det=D.activeETFDetail,products=p.products,byCode=new Map(products.map(x=>[x.code,x]));
+ const {p,det}=activeAsOf(),products=p.products,byCode=new Map(products.map(x=>[x.code,x]));
  const notice=x=>x.code.endsWith('.SH')?'https://www.sse.com.cn/disclosure/fund/announcement/c/new/'+x.published+'/'+x.code.slice(0,6)+'_'+x.published.replaceAll('-','')+'_'+x.noticeId+'.pdf':'https://static.cninfo.com.cn/finalpage/'+x.published+'/'+x.noticeId+'.PDF';
  const market=choose('activeMarket','全部',['全部','沪市','深市']);
  const controls=select('activeMarket','上市市场',['全部','沪市','深市'],'全部');
@@ -936,19 +937,24 @@ function activeProducts(){
 }
 function activeETF(){
  if(location.hash==='#activeETF/products'){activeProducts();return}
- const p=D.activeETF,det=D.activeETFDetail,all='全部基金';
+ const {p,det}=activeAsOf(),all='全部基金';
+ if(!p.products.length){
+   head('主动 ETF','所选日期尚未覆盖已上市样本。');return
+ }
  const opts=det?[[all,all],...Object.entries(det.names).map(([k,[n]])=>[k,n+' · '+k])]:[[all,all]];
  const fund=det?choose('activeFund',all,opts):all,one=fund!==all;
- const reportDays=sorted(p.reports),period=choose('activePeriod',last(reportDays),reportDays);
+ const reportDays=sorted(p.reports),period=reportDays.length?choose('activePeriod',last(reportDays),reportDays):null;
  const daily=p.daily.map(r=>{if(!one)return r;const x=det.series[r[0]]?.[fund];return [r[0],x?1:0,x?.[1]??null,x?.[2]??null,x?.[0]??null]});
  const i=daily.findLastIndex(r=>ok(r[2])),v=daily[i],prior=daily[i-1];
  head('主动 ETF','境内上市主动股票 ETF · 不含被动指数、指数增强及联接基金。',
    '<a class="ae-catalogue-link" href="#activeETF/products">产品一览 · '+p.products.length+' 只 →</a>'+(det?select('activeFund','基金',opts,all):''));
  const diff=v&&ok(prior?.[2])?v[2]-prior[2]:null,basket=p.basket;
  const holding=one?det.reports[period]?.[fund]?.rows[0]?.[2]:p.reports[period]?.top[0]?.[1];
- const items=one?det.basket[fund]?.length:basket?.counts?sum(Object.values(basket.counts)):null;
- statline([['管理规模',ok(v?.[2])?fmt(v[2])+' 亿':'暂无',ok(diff)?'较前日 '+sg(diff)+' 亿':'无可比前值'],['估算净申赎',ok(v?.[3])?sg(v[3])+' 亿':'暂无',v?.[0]||'无完整日度样本'],[one?'第一大持仓':'共同重仓首位',holding||'暂无',period||'无已核验报告'],['清单变动',ok(items)?items+' 项':'暂无',basket?.day||'无可比清单']]);
- if(v&&v[0]!==D.asof)signal('最新完整份额与净值为 '+v[0]+'，未使用行情日期替代。');
+ const items=one?det.basket?.[fund]?.length:basket?.counts?sum(Object.values(basket.counts)):null;
+ statline([['管理规模',ok(v?.[2])?fmt(v[2])+' 亿':'暂无',v?v[0]+(ok(diff)?' · 较前日 '+sg(diff)+' 亿':''):'无完整日度样本'],['估算净申赎',ok(v?.[3])?sg(v[3])+' 亿':'暂无',v?.[0]||'无完整日度样本'],[one?'第一大持仓':'共同重仓首位',holding||'暂无',period||'无已核验报告'],['清单变动',ok(items)?items+' 项':'暂无',basket?.day||'无可比清单']]);
+ if(v&&v[0]!== (selectedDate()||D.asof))signal('该日份额与净值未齐，显示截至 '+v[0]+' 的最近完整记录。');
+ if(!one)disposeMinuteRelay=window.flowActive({data:window.ETF_BOARDS_DATA.flowActive,root,esc,selectedDate,
+   onDay:day=>{pinDate(day);delete state.activePeriod;render();root.querySelector('.fa-tools select')?.focus({preventScroll:true})}});
  chapter(1,'前十大持仓',period?'持仓截至 '+period+' · 该期最晚公告 '+p.reports[period].published:'',reportDays.length>1?select('activePeriod','持仓报告日',reportDays,last(reportDays)):'');
  function holdings(){
    const r=p.reports[period],doc=one?det.reports[period]?.[fund]:null;
@@ -971,7 +977,7 @@ function activeETF(){
  holdings();
  chapter(2,'申赎清单变动',basket?.day?basket.previous+' 至 '+basket.day:'');
  function basketChanges(){
-   const b=p.basket;if(!b?.day){signal('尚无两个相邻交易日的完整申赎清单。');return}
+   const b=p.basket;if(!b?.day){signal((selectedDate()||'当前')+' 尚无两个相邻交易日的完整申赎清单。');return}
    const labels=['新增正数量','数量上调','数量下调','不再列正数量'],rows=one?det.basket[fund]:null;
    if(one&&!rows){signal('该基金暂无这两个日期的可比清单。');return}
    const n=one?labels.map(x=>rows.filter(r=>r[2]===x).length):labels.map(x=>b.counts[x]||0);
@@ -1388,7 +1394,8 @@ function fundStudy(day,dates){
 }
 
 function privateEnvironment(){
- const dates=sorted(D.market).filter(t=>t<=D.asof&&ok(D.market[t][2])&&D.curve['000905.SH']?.[t]?.length&&D.curve['000852.SH']?.[t]?.length);
+ const cutoff=selectedDate()||D.asof;
+ const dates=sorted(D.market).filter(t=>t<=cutoff&&t<=D.asof&&ok(D.market[t][2])&&D.curve['000905.SH']?.[t]?.length&&D.curve['000852.SH']?.[t]?.length);
  if(!dates.length)return;
  const months=[...new Set(dates.map(t=>t.slice(0,7)))];
  const monthly=months.map(m=>{
@@ -1516,6 +1523,7 @@ views.publicFunds=()=>{
 views.mainFlow=mainFlow;views.pledge=()=>mountBoard(['pledge'],'pledge');
 views.privateFunds=()=>{mountBoard(['private'],'private');privateEnvironment()};
 views.etfCost=()=>mountBoard(['cost'],'cost');views.rescue=()=>mountBoard(['rescue'],'rescue');
+for(const id of ['marketReview','costReplay','institutionCost'])views[id]=()=>mountBoard([id],id);
 tabs.marginStructure='两融看板';
 views.marginStructure=views.margin=()=>{const mode=location.hash==='#margin/index'?'index':'market';
  const nav=document.createElement('div');nav.className='ctrl';nav.innerHTML='<a href="#margin">市场、账户与担保</a>　<a href="#margin/index">指数与行业</a>　<a href="#stockMargin">个股净买入</a>　<a href="#marginHistory">2010 年起历史</a>';root.append(nav);
@@ -1547,7 +1555,7 @@ const coverage=[
  ['复盘啦温度',sorted(D.market).find(d=>ok(D.market[d][0])),sorted(D.market).filter(d=>ok(D.market[d][0])).at(-1),'沿用当时模型版本；不会用资金指标回改已有分数']
 ];
 $('#coverage-text').innerHTML=coverage.map(([name,a,b,info])=>'<div><b>'+esc(name)+'</b><span>'+esc(a)+' 至 '+esc(b)+'</span><span>'+esc(info)+'</span></div>').join('');
-$('#mode').textContent=local?'本机完整版':'公开汇总版';$('#stamp').textContent='行情截至 '+D.asof;$('#tabs').innerHTML=navSections.map(([cap,ids])=>'<div class="nav-group"><div class="nav-caption">'+cap+'</div>'+ids.map(k=>'<button data-tab="'+k+'">'+icon(k)+esc(tabs[k])+'</button>').join('')+'</div>').join('');
+$('#mode').textContent=local?'本机完整版':'公开汇总版';$('#stamp').textContent='收盘基准 '+D.asof;$('#tabs').innerHTML=navSections.map(([cap,ids])=>'<div class="nav-group"><div class="nav-caption">'+cap+'</div>'+ids.map(k=>'<button data-tab="'+k+'">'+icon(k)+esc(tabs[k])+'</button>').join('')+'</div>').join('');
 $('#tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)openTab(b.dataset.tab)};root.onchange=e=>{
  const key=e.target.dataset.key;if(!key)return;
  if(key==='pfQuarter'&&e.target.closest('.reading-chapter'))state.pfJump=true;
@@ -1570,6 +1578,7 @@ function openTab(id){
  location.hash=id;
 }
 const menu=mobileNav.querySelector('select');menu.onchange=()=>openTab(menu.value);const route=()=>{
+ const previousTab=tab;
  const k=location.hash.match(/^#activeETF\/fund\/(\d{6}\.(?:SH|SZ))$/)?.[1];
  if(k&&D.activeETFDetail?.names[k]){
    state.activeFund=k;state.activePeriod=sorted(D.activeETFDetail.reports).reverse().find(d=>D.activeETFDetail.reports[d][k]);
@@ -1585,6 +1594,7 @@ const menu=mobileNav.querySelector('select');menu.onchange=()=>openTab(menu.valu
  const target={'#etf/absorption':'#etf-absorption','#concentration/crowding':'#industry-crowding'}[location.hash];
  if(target)root.querySelector(target)?.scrollIntoView({block:'start'});
  else if(location.hash.startsWith('#boards/minute/'))root.scrollIntoView({block:'start'});
+ else if(previousTab!==tab||k)window.scrollTo({left:0,top:0,behavior:'instant'});
 };
 window.addEventListener('hashchange',route);let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>charts.forEach(c=>c.resize()),80)});route();
 })();
