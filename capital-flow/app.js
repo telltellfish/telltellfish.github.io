@@ -1784,6 +1784,7 @@ const menu=mobileNav.querySelector('select');menu.onchange=()=>openTab(menu.valu
  }
  const target={'#etf/absorption':'#etf-absorption','#concentration/crowding':'#industry-crowding','#institutionCost/fof':'#fof-investments',
    '#institutionCost/named':'#named-holders','#pledge/lines':'#pledge-lines','#pledge/terms':'#pledge-terms',
+   '#institutionCost/passive':'#passive-coverage','#institutionCost/subscriber':'#large-subscriber',
    '#pledge/check':'#pledge-check','#pledge/history':'#pledge-history'}[location.hash];
  if(target&&root.querySelector(target))root.querySelector(target).scrollIntoView({block:'start'});
  else if(location.hash.startsWith('#boards/minute/'))root.scrollIntoView({block:'start'});
