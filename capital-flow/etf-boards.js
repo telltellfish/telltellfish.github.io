@@ -811,7 +811,7 @@
   // unfinished streams recheck the static publication, at most once per 5 min.
   function tapeReader(){
     let last=null;
-    return (wall,target,received,force=false)=>{
+    const read=(wall,target,received,force=false)=>{
       const today=wall.slice(0,10),hm=wall.slice(11,16);
       const weekday=new Date(today+'T00:00Z').getUTCDay()%6!==0;
       if(!force&&target&&received>=target)return false;
@@ -819,9 +819,13 @@
       const late=weekday&&(target==='11:30'||target==='15:00'&&hm<'15:40');
       const stamp=weekday&&target?today+target:'idle';
       if(!force&&last&&!session&&(stamp==='idle'||last.stamp===stamp&&(!late||Date.now()-last.at<300000)))return false;
-      last={stamp,at:Date.now()};
+      last={stamp,at:Date.now(),alternate:stamp!=='idle'&&last?.stamp===stamp&&!last.alternate};
       return true;
     };
+    // An early miss may be cached after the immutable minute arrives. Only the
+    // scheduled retry uses the short spelling of the same public branch.
+    read.url=url=>last?.alternate?url.replace('/refs/heads/codex/','/codex/'):url;
+    return read;
   }
   function watchMinute(check,first=24){
     // A late second opportunity is only a clock tick. The consumer skips
@@ -1845,7 +1849,7 @@ window.flowActive=({data,root,esc,selectedDate,onDay,knownBy,observationDay})=>{
     const timeout=setTimeout(()=>ctrl?.abort(),10000);
     const read=async path=>{
       const version=path==='active.json'?'?at='+today.replaceAll('-','')+(end||'open').replace(':',''):'';
-      const r=await fetch(base+path+version,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal});
+      const r=await fetch(mayRead.url(base+path+version),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal});
       if(!r.ok)throw Error('暂无完整分钟');
       const t=checked(await r.json(),clock,codes);
       const previousClose=path==='active.json'&&t.day<today&&t.time==='15:00';
@@ -2298,7 +2302,7 @@ window.flowTopics=({body,toolbar,data,el,opts,lib,asOf,onDay})=>{
     pending=true;ctrl=new AbortController();state();
     const timeout=setTimeout(()=>ctrl?.abort(),13000);
     const read=async path=>{
-      const r=await fetch(base+path,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal});
+      const r=await fetch(mayRead.url(base+path),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal});
       if(!r.ok)throw Error('主题未就绪');
       const x=inspect(await r.json(),clock);
       if(x.day+' '+x.time>stamp(Date.now()-60000).slice(0,16)||x.day<today&&x.time!=='15:00'||
@@ -10751,7 +10755,7 @@ window.flowTapeStrip=(root,flow,data)=>{
   async function verifyMean(item,signal){
     const d=item.doc;
     try{
-      const res=await fetch(api.minute.base+'refs/'+d.ref+'.json',{signal,credentials:'omit',
+      const res=await fetch(mayRead.minute.url(api.minute.base+'refs/'+d.ref+'.json'),{signal,credentials:'omit',
         cache:'no-store',referrerPolicy:'no-referrer'});
       if(!res.ok)return;
       const {mean}=api.minute.checkRef(await res.json(),d);
@@ -10771,10 +10775,14 @@ window.flowTapeStrip=(root,flow,data)=>{
     const timer=setTimeout(()=>controller.abort(),11000);
     const ymd=day.replaceAll('-',''),hm=target.replace(':','');
     try{
+      if(k==='minute'&&latest.minute?.checking&&latest.minute.day===day&&latest.minute.time===target){
+        await verifyMean(latest.minute,controller.signal);
+        return;
+      }
       for(const path of [dir+'/'+ymd+'/'+hm+'.json',head+'.json?at='+ymd+hm]){
         if(stopped||controller.signal.aborted)break;
         try{
-          const res=await fetch(api[k].base+path,{signal:controller.signal,credentials:'omit',
+          const res=await fetch(mayRead[k].url(api[k].base+path),{signal:controller.signal,credentials:'omit',
             cache:'no-store',referrerPolicy:'no-referrer'});
           if(!res.ok)continue;
           const doc=await res.json(),desk=k==='minute';
@@ -10804,7 +10812,8 @@ window.flowTapeStrip=(root,flow,data)=>{
     const target=clock.findLast(t=>t<=cut.slice(11,16));
     if(!target)return;
     for(const k of items){
-      if(pending[k]||!mayRead[k](wall,target,latest[k]?.day===day?latest[k].time:null))continue;
+      const received=latest[k]?.day===day&&!latest[k].checking?latest[k].time:null;
+      if(pending[k]||!mayRead[k](wall,target,received))continue;
       pull(k,day,target,when(60000).slice(11,16));
     }
     paint();

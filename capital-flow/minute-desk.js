@@ -177,7 +177,7 @@
       if(r){ref=r;meanPending=!!d.summary.mean&&!r.mean}
       draw();
     }
-    async function get(url,signal){const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal});if(!r.ok)throw Error('读取失败');return r.json()}
+    async function get(url,signal){const r=await fetch(mayRead.url(url),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal});if(!r.ok)throw Error('读取失败');return r.json()}
     // During the transition an older sender only has immutable totals and rankings.
     // Join by exact minute and code. The other six indices never inherit a stale price.
     async function extend(d,end,signal){

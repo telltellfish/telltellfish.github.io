@@ -2042,10 +2042,10 @@ function openTab(id){
  if(id==='minute'&&!selectedDate()&&new URLSearchParams(location.search).has('minuteView')){
    const url=new URL(location.href);url.searchParams.delete('minuteView');url.hash='minute';location.assign(url);return;
  }
+ if(location.hash==='#'+id){window.scrollTo({left:0,top:0,behavior:'instant'});return}
  location.hash=id;
 }
 const menu=mobileNav.querySelector('select');menu.onchange=()=>openTab(menu.value);const route=()=>{
- const previousTab=tab;
  const k=location.hash.match(/^#activeETF\/fund\/(\d{6}\.(?:SH|SZ))$/)?.[1];
  if(k&&D.activeETFDetail?.names[k]){
    state.activeFund=k;state.activePeriod=sorted(D.activeETFDetail.reports).reverse().find(d=>D.activeETFDetail.reports[d][k]);
@@ -2064,7 +2064,7 @@ const menu=mobileNav.querySelector('select');menu.onchange=()=>openTab(menu.valu
    '#pledge/check':'#pledge-check','#pledge/history':'#pledge-history'}[location.hash];
  if(target&&root.querySelector(target))root.querySelector(target).scrollIntoView({block:'start'});
  else if(location.hash.startsWith('#boards/minute/'))root.scrollIntoView({block:'start'});
- else if(previousTab!==tab||k)window.scrollTo({left:0,top:0,behavior:'instant'});
+ else window.scrollTo({left:0,top:0,behavior:'instant'});
 };
 window.addEventListener('hashchange',route);let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>charts.forEach(c=>c.resize()),80)});route();
 })();
