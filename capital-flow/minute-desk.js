@@ -90,6 +90,7 @@
     const fields=stats.querySelectorAll('dd');
     const first=plot('所选样本分钟成交与指数','待核验',{xAxis:dateAxis(ticks),yAxis:[axis('亿元'),{...axis('较昨收 %',true),splitLine:{show:false}}],series:[]},' ',330);
     const second=plot('20只 ETF 当日分钟累计成交额','全样本',{xAxis:dateAxis(ticks),yAxis:axis('亿元'),series:[]},' ',300);
+    const pulse=document.createElement('section');root.append(pulse);
     const ranks=minuteRanking(),check=root.querySelector('#relay-check'),pause=root.querySelector('#relay-pause');
     let desk=null,ref=null,close=null,key='',referenceKey='',cumulative=false,paused=false,closed=false,busy=null,src='',notice='';
     const siteStamp=document.getElementById('stamp'),previousStamp=siteStamp.textContent;
@@ -142,6 +143,7 @@
       const curves=[line('当日累计',whole,'#d7732c')];if(mean)curves.push(line('近20日同刻均值',mean,'#344962',{lineStyle:{type:'dashed',width:2}}));
       second.setOption({series:curves},{replaceMerge:['series']});
       meta(second,s.day+' · 固定20只','截至 '+last(s.times)+'，20只累计 '+fmt(last(whole))+' 亿元。'+(num(base)?'同刻均值 '+fmt(base)+' 亿元，差额 '+sg(last(whole)-base)+' 亿元。':'未取得完整20日同刻基准，不作估算。'));
+      window.etfPulse?.render(pulse,s.times,s.amount,mean);
       ranks.show(desk.ranking,s,all?null:picked);
       min.setAttribute('aria-pressed',String(!cumulative));acc.setAttribute('aria-pressed',String(cumulative));status();
     }

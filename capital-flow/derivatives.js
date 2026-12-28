@@ -12,6 +12,13 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
  const ratio=(a,b)=>ok(a)&&ok(b)&&b>0?a/b:null, pct=x=>ok(x)?fmt(x)+'%':'暂无';
  const codes=(obj,p)=>Object.keys(obj||{}).filter(k=>!p||k.startsWith(p)).sort();
  const opt=p=>[p,names[p]+' · '+p], col=['#465cad','#cb7840','#7a4a84'];
+ const fundLens=window.etfOptionLens({etfs,funds,names,metrics,ok,fmt,sg,pct,ratio,skewText,statline,chart1,bar,line,table,signal,col});
+ function matchedMonth(day,p,m,month){
+   if(!funds.includes(p))return month.t;
+   const pair=metrics(day,p)?.positions?.matched?.[m],t=month.t.slice();
+   t[2]=pair?.[0]??null;t[5]=pair?.[1]??null;
+   return t;
+ }
  function ranked(f,p=''){
    const all=codes(f,p), rr=all.map(k=>f[k][3]).filter(Boolean);
    return {cover:rr.length+'/'+all.length,n:rr.length,l:sum(rr.map(r=>r[2])),s:sum(rr.map(r=>r[3])),oi:sum(all.map(k=>f[k][2]))};
@@ -37,7 +44,7 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    const r=etfs[day]?.research;
    if(!r)return '';
    const valid=funds.filter(p=>ok(r[p].iv30)).sort((a,b)=>r[b].iv30-r[a].iv30);
-   if(!valid.length)return '';
+   if(!valid.length)return fundLens.summary(day);
    return ' ETF 期权另计：'+valid.map(p=>names[p]+' '+pct(r[p].iv30)).join('、')+'（30 天平值隐波）。';
  }
  function pricingSummary(day,order){
@@ -200,17 +207,23 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
  function research(day,p,mode){
    const book=chainFor(p),x=book[day].research[p],daily=optionDays(p,day,Number(state.opWindow||20)),arr=k=>daily.map(d=>book[d]?.research?.[p]?.[k]??null);
    const spread=ok(x.iv30)&&ok(x.rv30)?x.iv30-x.rv30:null,scope=names[p]+' · '+day;
+   const isFund=funds.includes(p);
    if(mode==='定价与偏度'){
-     implications(day,p,x);
-     if(p==='510300'||p==='IO'){
-       const a=etfs[day]?.research?.['510300']?.iv30,b=books[day]?.research?.IO?.iv30;
-       if(ok(a)&&ok(b))signal('沪深300对照｜同日 30 天平值隐波：510300 ETF 期权 '+pct(a)+'，股指期权 IO '+pct(b)+'，前者减后者为 '+sg(a-b)+' 个波动率点。两者标的及交割方式不同，价差不等于套利收益。');
+     if(isFund&&x.front){
+       fundLens.front(day,p);
+       guide(mode);
+       fundLens.sameExpiry(day,p,daily,scope);
+     }else{
+       implications(day,p,x);
+       if(p==='510300'||p==='IO'){
+         const a=etfs[day]?.research?.['510300']?.iv30,b=books[day]?.research?.IO?.iv30;
+         if(ok(a)&&ok(b))signal('沪深300对照｜同日 30 天平值隐波：510300 ETF 期权 '+pct(a)+'，股指期权 IO '+pct(b)+'，前者减后者为 '+sg(a-b)+' 个波动率点。两者标的及交割方式不同，价差不等于套利收益。');
+       }
+       if(!funds.includes(p)||!ok(x.iv30))signal(names[p]+' · 未来30天平值隐波：'+ivScale(x.iv30)+(ok(spread)?' 相比过去30天实波，年化口径'+(spread>=0?'高 ':'低 ')+fmt(Math.abs(spread))+' 个百分点。':'')+skewText(x.skew));
+       guide(mode);
+       statline([['30天平值隐波',pct(x.iv30),'年化 · 结算价模型'],['过去30天实际波动',pct(x.rv30),'已发生 · 收盘对数收益'],['下行保护偏度',ok(x.skew)?sg(x.skew)+' 点':'档位不足','30天 · 25Δ认沽减认购'],['隐波历史分位',x.priorN<20?'样本积累中':pct(x.rank),'此前40日内 '+x.priorN+' 个有效值 · 至少20个']]);
+       table(isFund?'四只 ETF 期权 · 同日波动定价':'同日三个指数，统一看未来30天',[isFund?'ETF':'指数','平值隐波（%）','过去实波（%）','认沽25Δ IV（%）','认购25Δ IV（%）','保护偏度（点）','60天平值隐波（%）'],(isFund?funds:indices).map(k=>{const v=book[day].research[k];return [names[k],v.iv30,v.rv30,v.p25,v.c25,v.skew,v.iv60]}),['','','','','','sign','']);
      }
-     if(!funds.includes(p)||!ok(x.iv30))signal(names[p]+' · 未来30天平值隐波：'+ivScale(x.iv30)+(ok(spread)?' 相比过去30天实波，年化口径'+(spread>=0?'高 ':'低 ')+fmt(Math.abs(spread))+' 个百分点。':'')+skewText(x.skew));
-     guide(mode);
-     statline([['30天平值隐波',pct(x.iv30),'年化 · 结算价模型'],['过去30天实际波动',pct(x.rv30),'已发生 · 收盘对数收益'],['下行保护偏度',ok(x.skew)?sg(x.skew)+' 点':'档位不足','30天 · 25Δ认沽减认购'],['隐波历史分位',x.priorN<20?'样本积累中':pct(x.rank),'此前40日内 '+x.priorN+' 个有效值 · 至少20个']]);
-     const isFund=funds.includes(p);
-     table(isFund?'四只 ETF 期权 · 同日波动定价':'同日三个指数，统一看未来30天',[isFund?'ETF':'指数','平值隐波（%）','过去实波（%）','认沽25Δ IV（%）','认购25Δ IV（%）','保护偏度（点）','60天平值隐波（%）'],(isFund?funds:indices).map(k=>{const v=book[day].research[k];return [names[k],v.iv30,v.rv30,v.p25,v.c25,v.skew,v.iv60]}),['','','','','','sign','']);
      const months=codes(book[day].o,p);
      if(isFund&&daily.length===1){
        const values=k=>months.map(m=>book[day].o[m].surface[k]);
@@ -224,13 +237,18 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    }else if(mode==='成交与持仓'){
      guide(mode);
      signal('全到期月合计：每100手认购成交，对应 '+fmt(ok(x.pcrVol)?100*x.pcrVol:null)+' 手认沽；每100元认购权利金成交，对应 '+fmt(ok(x.pcrCash)?100*x.pcrCash:null)+' 元认沽。两者都不区分主动买方和卖方。');
-     statline([['成交量 PCR',fmt(x.pcrVol),'认沽手数 / 认购手数'],['成交额 PCR',fmt(x.pcrCash),'实际权利金金额之比'],['持仓量 PCR',fmt(x.pcrOI),'未平仓手数之比'],['20日量仓相关',!ok(x.volOiCorr)&&funds.includes(p)&&optionDays(p,day,21).length<21?'样本积累中':fmt(x.volOiCorr),'需连续21日成交与持仓']]);
-     if(funds.includes(p))etfActivity(day,p);
-     if(daily.length>1)chart1('资金成交与合约手数是否一致',scope,daily,[line('成交额 PCR',arr('pcrCash'),col[0],{showSymbol:daily.length<=5,symbolSize:6}),line('成交量 PCR',arr('pcrVol'),col[1],{showSymbol:daily.length<=5,symbolSize:6}),line('持仓量 PCR',arr('pcrOI'),col[2],{showSymbol:daily.length<=5,symbolSize:6})],'比值','先加总全部挂牌月份的原始量，再算认沽与认购的比值；实际成交额不以结算价乘手数替代。');
-     const dated=codes(book[day].o,p).map(m=>[m,book[day].o[m]]);
+     const interest=isFund?fundLens.officialPCR(x):x.pcrOI,oiLabel=isFund?'日末持仓 PCR':'持仓量 PCR';
+     statline([['成交量 PCR',fmt(x.pcrVol),'认沽手数 / 认购手数'],['成交额 PCR',fmt(x.pcrCash),'实际权利金金额之比'],
+       [oiLabel,fmt(interest),'未平仓手数之比'],isFund?
+       [x.oiBasis==='prior'?'次日前值 PCR':'盘末快照 PCR',x.oiBasis==='noSnapshot'?'无快照':fmt(x.pcrOI),'按全部挂牌合约合计']:
+       ['20日量仓相关',fmt(x.volOiCorr),'需连续21日成交与持仓']]);
+     if(isFund)etfActivity(day,p);
+     if(daily.length>1)chart1('资金成交与合约手数是否一致',scope,daily,[line('成交额 PCR',arr('pcrCash'),col[0],{showSymbol:daily.length<=5,symbolSize:6}),line('成交量 PCR',arr('pcrVol'),col[1],{showSymbol:daily.length<=5,symbolSize:6}),line(oiLabel,isFund?daily.map(d=>fundLens.officialPCR(metrics(d,p))):arr('pcrOI'),col[2],{showSymbol:daily.length<=5,symbolSize:6})],'比值','先加总全部挂牌月份的原始量，再算认沽与认购的比值；实际成交额不以结算价乘手数替代。');
+     const dated=codes(book[day].o,p).map(m=>{const v=book[day].o[m];return [m,{...v,t:matchedMonth(day,p,m,v)}]});
      const hasChanges=dated.some(([,v])=>ok(v.t[2])||ok(v.t[5]));
-     table('认沽／认购：按真实到期月拆分',['月份','认购成交（手）','认沽成交（手）','认购权利金（亿元）','认沽权利金（亿元）',...(hasChanges?['认购持仓增减','认沽持仓增减']:[])],dated.map(([m,v])=>[m,v.t[0],v.t[3],...(v.amount?v.amount.map(a=>a/1e8):[null,null]),...(hasChanges?[v.t[2],v.t[5]]:[])]),['','int','int','','','sign','sign']);
-     signal('量仓同升和同降都可能使相关系数为正；仅说明活跃度与未平仓量是否同步，不识别资金方向。');
+     table('认沽／认购：按真实到期月拆分',['月份','认购成交（手）','认沽成交（手）','认购权利金（亿元）','认沽权利金（亿元）',...(hasChanges?(isFund?['认购同合约增减','认沽同合约增减']:['认购持仓增减','认沽持仓增减']):[])],dated.map(([m,v])=>[m,v.t[0],v.t[3],...(v.amount?v.amount.map(a=>a/1e8):[null,null]),...(hasChanges?[v.t[2],v.t[5]]:[])]),['','int','int','','','sign','sign']);
+     if(isFund)signal('持仓增减只比较相邻交易日相同合约；新挂和到期不算主动增减仓。交易所日末持仓不倒推到单一合约。');
+     else signal('量仓同升和同降都可能使相关系数为正；仅说明活跃度与未平仓量是否同步，不识别资金方向。');
    }else{
      guide(mode);const a=x.audit;signal(names[p]+'：已有 '+a.matured+' 个到期可回访的观测日；去掉窗口重叠后，剩 '+a.independent+' 个。检验的是波幅大小，不是涨跌命中率。');
      statline([['隐波预测误差',ok(a.ivMAE)?fmt(a.ivMAE)+' 点':'暂无','非重叠窗口 · 平均绝对误差'],['沿用过去实波的误差',ok(a.rvMAE)?fmt(a.rvMAE)+' 点':'暂无','同一批起点、同一结果'],['独立窗口数',fmt(a.independent,0),'自 '+a.since+' 开始归档'],['最后已结束窗口',a.lastEnd||'暂无','未结束的不计分']]);
@@ -242,10 +260,10 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
  }
  function etfStrip(day,selected){
    if(!day||(!dayTotals[day]&&!etfs[day]))return;
-   const historical=!etfs[day];
+   const historical=!etfs[day],front=fundLens.common(day);
    const group=document.createElement('div');
    group.className='position-strip etfo-strip';group.setAttribute('role','group');group.setAttribute('aria-label','ETF 期权代表合约链');
-   root.insertAdjacentHTML('beforeend','<div class="etfo-heading"><strong>ETF 期权</strong><span>'+esc(day)+' · 权利金成交额 / '+(historical?'成交与持仓':'30 天平值隐波')+'</span></div>');
+   root.insertAdjacentHTML('beforeend','<div class="etfo-heading"><strong>ETF 期权</strong><span>'+esc(day)+' · 权利金成交额 / '+(historical?'成交与持仓':front?front.days+' 天挂牌月隐波':'30 天平值隐波')+'</span></div>');
    for(const p of funds){
      const r=metrics(day,p),prior=metrics(etfs[day]?.previous,p);
      const diff=ok(r.iv30)&&ok(prior?.iv30)?r.iv30-prior.iv30:null;
@@ -253,6 +271,7 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
      b.type='button';b.dataset.etfOption=p;b.setAttribute('aria-pressed',String(p===selected));
      b.title='查看'+names[p]+'期权 · '+p;
      const facts=historical?['成交 '+fmt(r.vol/1e4)+' 万手','持仓 '+fmt(r.oi/1e4)+' 万手']:
+       r.front?['剩 '+r.front.days+' 天 · '+pct(r.front.atm),'成交 PCR '+fmt(r.pcrVol)]:
        ['隐波 '+pct(r.iv30),ok(diff)?'隐波日变 '+sg(diff)+' 点':'成交 PCR '+fmt(r.pcrVol)];
      b.innerHTML='<small>'+esc(names[p])+' <b>'+p+'</b></small><strong>'+fmt(r.cashYi)+' <em>亿元</em></strong><span>'+facts[0]+'</span><span>'+facts[1]+'</span>';
      b.onclick=()=>{const ctl=root.querySelector('[data-key=opProd]');ctl.value=p;ctl.dispatchEvent(new Event('change',{bubbles:true}));root.querySelector('[data-etf-option="'+p+'"]')?.focus({preventScroll:true})};
@@ -271,8 +290,7 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    if(ds.length<2)return;
    const scope=names[p]+' · '+day;
    chart1('期权权利金成交额',scope,ds,[bar('权利金成交额',series('cashYi'),col[0])],'亿元','认购与认沽合计，不是 ETF 申赎额。');
-   const points={showSymbol:ds.length<=5,symbolSize:6};
-   chart1('成交与未平仓合约',scope,ds,[bar('当日成交',series('vol',1e4),col[0]),line('日末持仓',series('oi',1e4),col[1],points)],'万手','成交量为当日流量，持仓量为日末存量。不以盘中持仓代替结算后持仓。');
+   fundLens.interestChart(ds,p,scope);
  }
  function etfDailyView(day,p){
    const r=metrics(day,p),scope=names[p]+' · '+day;
@@ -314,12 +332,13 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    if(isFund&&!etfs[day])return etfDailyView(day,p);
    const book=source[day].o,months=codes(book,p);
    const x=source[day].research?.[p];
+   if(isFund)fundLens.provenance(day,p);
    for(const [i,title] of ['定价与偏度','成交与持仓'].entries()){
      chapter(i+1,title,names[p]+' · '+p+' · '+day);
      if(isFund&&i===1){
        signal('样本口径｜'+names[p]+' 期权共 '+x.n+' 份合约，含 '+x.adjusted+' 份调整合约。成交与持仓统计全部系列；隐波、跨式和上下 5% 权利金只用标准合约。成交额是期权权利金，不是 ETF 成交额或申赎额。');
-       if(!ok(book[months[0]]?.t[1]))signal('持仓口径｜该日只有沪市交易所日末持仓汇总。深市持仓和逐合约持仓未核齐，不用盘中持仓或零值替代。');
-       table('四只 ETF 期权 · 成交与持仓',['期权标的','权利金（亿元）','成交量（万手）','持仓量（万手）','成交量 PCR','成交额 PCR','持仓量 PCR'],funds.map(k=>{const v=source[day].research[k];return [names[k]+' · '+k,v.cashYi,v.vol/1e4,ok(v.oi)?v.oi/1e4:null,v.pcrVol,v.pcrCash,v.pcrOI]}));
+       if(!ok(book[months[0]]?.t[1]))signal('持仓口径｜仅展示能核验的交易所日末汇总。未取得逐合约持仓，不按比例分配或补零。');
+       fundLens.interest(day,p);
      }
      if(x)research(day,p,title);else signal('所选标的当日没有已核验的研究数据。');
    }
@@ -334,15 +353,16 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
  function optionContracts(day,p,book,months){
    guide('合约明细');
    const m=state.opMonth,r=book[m];if(!r){signal('所选日期无已核验的到期合约。');return}
-   const [cv,co,dc,pv,po,dp]=r.t,[dw,uw]=r.wings,d=ok(dw)&&ok(uw)?dw-uw:null;
+   const [cv,co,dc,pv,po,dp]=matchedMonth(day,p,m,r),[dw,uw]=r.wings,d=ok(dw)&&ok(uw)?dw-uw:null;
    const wingWord=ok(d)?(Math.abs(d)<.005?'两侧成本相近。':(d>0?'下方保护':'上方参与')+'比另一侧贵 '+fmt(Math.abs(d))+' 元／万元名义本金。'):'执行价覆盖不足，不能比较两侧成本。';
    const last=months.find(k=>funds.includes(p)&&book[k].expiry===day),expired=m===last;
    if(last){
-     const n=book[last].derivedZero;
-     signal(last+' 已到期｜'+book[last].n+' 份合约仍计入当日成交、持仓和 PCR，不再计算跨式及两侧保护成本。'+(n?n+' 份合约的结算价原值为空，按上交所到期日规则复算为零，已逐档核对标的收盘和认购认沽配对。':''));
+     const n=book[last].derivedZero,check=book[last].terminalCheck;
+     if(check)signal('到期核对｜'+check.positiveOTM+' 份到期时虚值或平值的合约，结算字段仍为正值。保留原值待核，不计入隐波和价差。');
+     signal(last+' 已到期｜'+book[last].n+' 份合约仍计入当日成交和原始快照，不计入到期后存续合约，不再计算跨式及两侧保护成本。'+(n?n+' 份合约的结算价原值为空，按上交所到期日规则复算为零，已逐档核对标的收盘和认购认沽配对。':''));
    }
    if(!expired)signal(names[p]+' · '+m+'：平值跨式成本为标的价格的 '+pct(r.move)+'。距现货同为5%，'+wingWord+' 这是价格反映的相对成本，不是涨跌概率。');
-   statline([expired?['合约状态','已到期',r.expiry+' · 只计当日交易统计']:['平值跨式成本',pct(r.move),'认购与认沽结算价之和 ÷ 标的收盘价'],['成交 PCR',fmt(ratio(pv,cv)),'认沽成交量 ÷ 认购成交量'],ok(co)?['持仓 PCR',fmt(ratio(po,co)),'认沽持仓量 ÷ 认购持仓量']:['合约数',fmt(r.n,0),'所选到期月'],ok(dp)&&ok(dc)?['认沽／认购持仓日变动',sg(dp,0)+' / '+sg(dc,0),'手 · 没有买卖方发起方向']:['当月成交',fmt((cv+pv)/1e4)+' 万手','认购、认沽合计']]);
+   statline([expired?['合约状态','已到期',r.expiry+' · 只计当日交易统计']:['平值跨式成本',pct(r.move),'认购与认沽结算价之和 ÷ 标的收盘价'],['成交 PCR',fmt(ratio(pv,cv)),'认沽成交量 ÷ 认购成交量'],ok(co)?[funds.includes(p)?'逐约持仓 PCR':'持仓 PCR',fmt(ratio(po,co)),'认沽持仓量 ÷ 认购持仓量']:['合约数',fmt(r.n,0),'所选到期月'],ok(dp)&&ok(dc)?[funds.includes(p)?'认沽／认购同约变动':'认沽／认购持仓日变动',sg(dp,0)+' / '+sg(dc,0),'手 · 没有买卖方发起方向']:['当月成交',fmt((cv+pv)/1e4)+' 万手','认购、认沽合计']]);
    table('同一标的，不同到期月',['到期合约','挂牌合约数','平值执行价','跨式成本（%）','下方5%认沽（元/万元）','上方5%认购（元/万元）','成交 PCR',...(ok(co)?['持仓 PCR']:[])],months.map(k=>{const x=book[k],t=x.t;return [k===last?k+' · 已到期':k,x.n,x.k,x.move,...x.wings,ratio(t[3],t[0]),...(ok(co)?[ratio(t[4],t[1])]:[])]}),['','int','','','','','','']);
    for(const [label,j] of [['成交量',0],['持仓量',2]])if(j===0||ok(co))chart1('按执行价看'+label,m,['低于95%','95%–98%','98%–102%','102%–105%','105%及以上'],[bar('认购',r.buckets.map(x=>x[j]),col[0]),bar('认沽',r.buckets.map(x=>x[j+1]),col[1])],'手','执行价 ÷ 当日标的收盘；各组左闭右开。成交与持仓不能互换，也不能据此识别买方。');
    const ds=optionDays(p,day,20),hist=ds.map(d=>chainFor(p)[d]?.o[m]);
@@ -350,7 +370,20 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    signal('跨式成本是同时买入同执行价认购和认沽的权利金比例，不是预测波幅或年化隐含波动率。认沽也可被卖出，不能把 PCR 高直接读成看跌。');
    if(funds.includes(p)){
      const rows=D.etfOptionContracts?.[day]?.filter(r=>r[0]===m);
-     if(rows)table('ETF 期权逐合约明细 · 仅本机',['合约代码','类型','执行价（元）','系列','成交（手）','权利金（万元）','持仓（手）','日变化','结算价（元）'],rows.map(([,id,k,side,series,v,cash,oi,ch,st])=>[id,side==='C'?'认购':'认沽',k.toFixed(3),series==='M'?'标准':'调整 '+series,v,cash/10000,oi,ch,st.toFixed(4)+(expired&&st===0?' · 按规则核验':'')]),['','','','','int','','int','sign','']);
+     if(rows){
+       const chain=etfs[day],x=chain.research[p],keys=r=>JSON.stringify(r.slice(0,5));
+       const previousMonth=etfs[chain.previous]?.o?.[m];
+       const prior=new Map((previousMonth?.expiry===r.expiry&&x.positions&&D.etfOptionContracts?.[chain.previous]||[]).map(r=>[keys(r),r[7]]));
+       const label=x.oiBasis==='prior'?'次日前值':'盘末快照';
+       const directory=x.directory&&D.etfOptionDirectory?.[day];
+       if(directory)signal('次日对照｜'+x.directory.reportDay+' 深交所当日合约表。末两列为该表持仓及其与盘末快照的差，不能作为逐约清算数。');
+       table('ETF 期权逐合约明细 · 仅本机',['合约代码','类型','执行价（元）','系列','成交（张）','权利金（万元）',label+'（张）','同约变化','结算价（元）',...(directory?['次日表（张）','次日表减快照']:[])],rows.map(r=>{
+         const [,id,k,side,series,v,cash,oi,,st]=r,before=prior.get(keys(r));
+         const note=expired&&st===0?' · 按规则核验':expired&&r.terminalCheck&&(side==='C'?k>=r.terminalCheck.spot:k<=r.terminalCheck.spot)?' · 原值待核':'';
+         return [id,side==='C'?'认购':'认沽',k.toFixed(3),series==='M'?'标准':'调整 '+series,v,cash/10000,oi,
+           ok(oi)&&ok(before)?oi-before:null,st.toFixed(4)+note,...(directory?[directory[id],directory[id]-oi]:[])];
+       }),['','','','','int','','int','sign','',...(directory?['int','sign']:[])]);
+     }
    }else if(D.optionContracts?.[day])table('所选月份逐合约明细 · 仅本机',['合约','成交量','持仓量','持仓变化','结算价'],D.optionContracts[day].filter(x=>x[0].startsWith(m+'-')),['','int','int','sign','']);
  }
  function overviewCharts(day,kind){
@@ -365,7 +398,7 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    const ds=calendar.filter(d=>d<=day).slice(-20),opts=['HO','IO','MO'];
    if(opts.some(p=>ok(book.research?.[p]?.iv30)))chart1('指数期权 · 未来30天波动定价',day,ds,opts.map((p,i)=>line(names[p],ds.map(d=>books[d]?.research?.[p]?.iv30??null),col[i],{showSymbol:true,symbolSize:3})),'年化 %','隐波是从期权价格反推的波动幅度。曲线同为30天期限，按年化单位比较；例如年化20%，折成30天约5.73%的一个标准差，并非预期上涨5.73%。');
    else signal('指数期权：'+day+' 缺少可比的固定30天定价。')
-   if(etfs[day])chart1('ETF 期权 · 未来30天波动定价',day,funds.map(k=>names[k]),[bar('30天平值隐波',funds.map(k=>etfs[day].research[k].iv30),col[0]),bar('过去30天实波',funds.map(k=>etfs[day].research[k].rv30),col[1])],'年化 %','每个指数仅取一只代表 ETF 的期权链，单独比较未来定价和过去波动，不与股指期权加总。');
+   if(etfs[day]&&!fundLens.overview(day))chart1('ETF 期权 · 未来30天波动定价',day,funds.map(k=>names[k]),[bar('30天平值隐波',funds.map(k=>etfs[day].research[k].iv30),col[0]),bar('过去30天实波',funds.map(k=>etfs[day].research[k].rv30),col[1])],'年化 %','每个指数仅取一只代表 ETF 的期权链，单独比较未来定价和过去波动，不与股指期权加总。');
  }
  function vix(){
    const breadth=D.vixBreadth||[],raw=D.vixCloses,series=raw?.series||{},entries=Object.entries(series);
@@ -412,4 +445,134 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    signal('怎么看｜指数上升意味着期权市场为波动给出更高定价，不直接等于看跌或资金流出。与「指数期权」的自算30天平值隐波分开；境内各条以 iFinD 命名为准，不假定全部采用美国 VIX 的期限和公式。');
  }
  return {title,overview,overviewCharts,seats,options,vix};
+};
+
+;
+'use strict';
+window.etfOptionLens=function({etfs,funds,names,metrics,ok,fmt,sg,pct,ratio,skewText,statline,chart1,bar,line,table,signal,col}){
+ const pairs=s=>ok(s?.call)&&ok(s?.put);
+ const snapshot=x=>x?.oiBasis==='noSnapshot'?null:x?.oi;
+ const official=x=>x?.cleared?x.cleared.call+x.cleared.put:(!x?.oiBasis||x.oiBasis==='noSnapshot')?x?.oi:null;
+ const officialPCR=x=>x?.cleared?ratio(x.cleared.put,x.cleared.call):(!x?.oiBasis||x.oiBasis==='noSnapshot')?x?.pcrOI:null;
+ const fmtWan=v=>ok(v)?fmt(v/1e4)+' 万张':'待核';
+ const ratioAt=(v,d)=>ok(v)&&d>0?fmt(v*Math.sqrt(d/365))+'%':'不可比';
+ const shift=(v,old)=>ok(v)&&ok(old)?sg(v-old)+' 点':'不可比';
+ const comparison=(v,rv)=>ok(v)&&ok(rv)?v-rv:null;
+ function common(day){
+   const rows=funds.map(p=>metrics(day,p)?.front);
+   return rows.every(r=>r&&ok(r.atm)&&r.expiry===rows[0].expiry&&r.days===rows[0].days)?rows[0]:null;
+ }
+ function summary(day){
+   const base=common(day);
+   if(!base)return '';
+   const order=funds.slice().sort((a,b)=>metrics(day,b).front.atm-metrics(day,a).front.atm);
+   return ' ETF 期权按 '+base.expiry+' 到期的挂牌月另计，剩 '+base.days+' 天：'+
+     order.map(p=>names[p]+' '+pct(metrics(day,p).front.atm)).join('、')+'。无固定 30 天可比值。';
+ }
+ function overview(day){
+   const base=common(day);
+   if(!base)return false;
+   const list=funds.map(p=>metrics(day,p).front);
+   chart1('ETF 期权 · '+base.days+' 天挂牌月定价',day+' · '+base.expiry+' 到期',funds.map(k=>names[k]),
+    [bar('挂牌月平值隐波',list.map(v=>v.atm),col[0]),bar('过去'+base.days+'天实波',list.map(v=>v.realized),col[1])],
+    '年化 %','换月后最近到期日超过 30 天。四只 ETF 同一天到期，比较相同天数的定价和过往实波，不并入固定 30 天曲线。');
+   return true;
+ }
+ function provenance(day,p){
+   const x=metrics(day,p),b=x?.backfill;
+   if(!b)return;
+   const daily=x.cleared?'成交、权利金和日末持仓已与'+x.cleared.venue+'汇总核对。':'尚无可用的独立交易所日表。';
+   signal('事后补齐｜'+day+' 的 '+x.n+' 份合约于 '+b.checked.slice(0,10)+' 复核。成交取当日，结算与持仓来自 '+b.following+' 的前值。'+daily+
+     (b.settlementByContract?'逐份结算价另经交易所记录核对。':'逐份结算价未获交易所独立核对。'));
+ }
+ function front(day,p){
+   const x=metrics(day,p),v=x.front,n=v.days,expiry=v.expiry;
+   const packet=etfs[day],previous=packet.previous;
+   const last=Object.entries(etfs[previous]?.o||{}).find(([k,y])=>k.startsWith(p+'-')&&y.expiry===expiry)?.[1]?.surface;
+   const delta=comparison(v.atm,v.realized);
+   const comparable=common(day);
+   statline([[n+' 天平值隐波',pct(v.atm),expiry+' 到期 · 年化'],
+     ['过去 '+n+' 天实波',pct(v.realized),'复权收盘 · 年化'],
+     ['到期前波幅',ratioAt(v.atm,n),'一个标准差 · 非涨跌预测'],
+     ['下行保护偏度',ok(v.skew)?sg(v.skew)+' 点':'单侧缺档','挂牌月 · 25Δ 认沽减认购']]);
+   signal('换月定价｜'+(v.shortExcluded?'近月不足 3 天，按原规则不参与插值。下个挂牌月还剩 ':'最近挂牌月还剩 ')+n+' 个自然日，不能向前外推 30 天定价。'+
+     (ok(last?.atm)?'与 '+previous+' 的同一到期月相比，平值隐波变化 '+shift(v.atm,last.atm)+'。':'')+
+     (ok(delta)?'与过去 '+n+' 天实波相比，'+(Math.abs(delta)<.005?'波动定价基本持平。':delta>0?
+       '隐波高 '+fmt(delta)+' 个点，市场报价为更大的波动留出了空间。':'隐波低 '+fmt(-delta)+' 个点，若近期震荡延续，实际波动可能超过当前定价。'):''));
+   signal('保护成本｜25Δ 认沽 '+(ok(v.put)?pct(v.put):'缺档')+'、认购 '+(ok(v.call)?pct(v.call):'缺档')+'。'+
+     (pairs(v)?skewText(v.skew)+' 这是两侧的相对价格，不是净买入方向。':'只有一侧或两侧都未覆盖有效报价，不把缺档当成零，不比较哪侧更贵。'));
+   if(comparable){
+     const rows=funds.map(k=>{const r=metrics(day,k).front;return [names[k],r.atm,r.realized,comparison(r.atm,r.realized),r.put,r.call,r.skew]});
+     table('四只 ETF 期权 · '+expiry+' 到期 · 剩 '+n+' 天',['标的','平值隐波（%）','同期实波（%）','隐波减实波（点）','认沽 25Δ（%）','认购 25Δ（%）','偏度（点）'],rows,['','','','sign','','','sign']);
+   }
+ }
+ function sameExpiry(day,p,dates,scope){
+   const v=metrics(day,p)?.front;
+   if(!v)return;
+   const rows=dates.map(d=>Object.entries(etfs[d]?.o||{}).find(([k,r])=>k.startsWith(p+'-')&&r.expiry===v.expiry)?.[1]?.surface);
+   if(rows.filter(r=>ok(r?.atm)).length<2)return;
+   const series=[['atm','平值'],['put25','25Δ 认沽'],['call25','25Δ 认购']];
+   chart1('同一到期月的波动定价',scope+' · '+v.expiry+' 到期',dates,
+     series.map(([key,label],i)=>line(label,rows.map(r=>r?.[key]??null),col[i],{showSymbol:true,symbolSize:5})),
+     '年化 %','始终观察 '+v.expiry+' 到期的合约。剩余天数逐日缩短，和下方固定期限图的口径不同。缺少有效报价处不连线。',true);
+ }
+ function interest(day,p){
+   const x=metrics(day,p),c=x.cleared,b=x.positions,prev=etfs[day].previous;
+   const closing=official(x),before=official(metrics(prev,p)),delta=ok(closing)&&ok(before)?closing-before:null;
+   const kind=x.oiBasis==='prior'?'次日前值':'盘末快照';
+   if(c){
+     statline([['交易所日末持仓',fmtWan(closing),c.venue+' · '+c.seen+' 核对'],
+       ['日末持仓变化',ok(delta)?sg(delta,0)+' 张':'缺上期日表','与 '+prev+' 同口径比较'],
+       ['认购 / 认沽',fmt(c.call/1e4)+' / '+fmt(c.put/1e4),'万张 · 交易所日末'],
+       ['日末持仓 PCR',fmt(officialPCR(x)),'认沽持仓 ÷ 认购持仓']]);
+     if(c.nonExpiring){
+       const total=a=>a[0]+a[1],expired=total(c.expiring),difference=total(c.residual);
+       signal('持仓对账｜'+kind+' '+fmt(snapshot(x),0)+' 张'+(expired?'，扣去到期样本 '+fmt(expired,0)+' 张，剩 '+fmt(total(c.nonExpiring),0)+' 张':'')+'。'+
+         (!c.residual.some(Boolean)?'与交易所日末分方向持仓一致。':
+         '交易所日末减未到期样本 '+sg(difference,0)+' 张（认购 '+sg(c.residual[0],0)+'、认沽 '+sg(c.residual[1],0)+'）。差额不分摊至单份合约。'));
+     }
+   }else if(ok(x.oi)){
+     signal('持仓口径｜'+kind+'合计 '+fmtWan(x.oi)+'，未获同日交易所日表核对，不作为日末清算数。');
+   }
+   if(x.directory){
+     const q=x.directory;
+     signal('逐约复核｜'+q.reportDay+' 深交所当日合约表剔除 '+q.excludedNew+' 份新挂合约后，'+q.settlementMatches+' / '+q.n+' 份前结算价相符。'+q.oiDifferences+
+       ' 份持仓与盘末快照不同（认购 '+q.oiDifferencesBySide[0]+'、认沽 '+q.oiDifferencesBySide[1]+'），合计与交易所日末一致。次日表只用于交叉核对，不作为逐约清算数。');
+   }
+   if(b){
+     const parts=[['同合约变化',sg(b.comparable,0)+' 张',b.contracts+' 份可比合约'],
+       ['新挂带入',sg(b.addition,0)+' 张',b.entered+' 份新增合约'],
+       ['到期退出',sg(-b.removal,0)+' 张',b.expired+' 份到期合约'],
+       ['样本合计变化',sg(b.total,0)+' 张','以上三项之和 · 较 '+prev]];
+     if(ok(delta)&&delta!==b.total){
+       signal('日末增减看交易所｜较 '+prev+'，交易所日末持仓变化 '+sg(delta,0)+' 张。下方合约样本变化 '+
+         sg(b.total,0)+' 张，差 '+sg(delta-b.total,0)+' 张（日末减样本）。样本只拆解合约变化，不与日末增减相加。');
+     }
+     signal('换月拆分｜'+(b.previousPrior||b.currentPrior?
+       (b.previousPrior?prev:day)+' 持仓取次日前值，按已留存合约比较，不是两份独立盘末快照。':
+       '同一代码、同一条款按两日盘末快照做差。')+
+       (b.conflicts?'接口的前持仓与前日快照有 '+b.conflicts+' / '+b.compared+' 份不符，以下不使用接口原增减。':'')+
+       '到期退出不等于主动平仓。');
+     statline(parts);
+   }
+   table('四只 ETF 期权 · 成交与持仓',['期权标的','权利金（亿元）','成交（万张）','成交量 PCR','成交额 PCR',
+     '日末持仓（万张）','日末 PCR',...(x.oiBasis==='noSnapshot'?[]:[kind+'（万张）',kind+' PCR'])],
+     funds.map(k=>{
+       const v=metrics(day,k),o=official(v),s=snapshot(v);
+       return [names[k]+' · '+k,v.cashYi,v.vol/1e4,v.pcrVol,v.pcrCash,ok(o)?o/1e4:null,
+         officialPCR(v),...(x.oiBasis==='noSnapshot'?[]:[ok(s)?s/1e4:null,v.pcrOI])];
+     }));
+ }
+ function interestChart(dates,p,scope){
+   const visible=dates.map(d=>metrics(d,p));
+   const values=[['交易所日末',official,col[1]],['盘末快照',x=>x?.oiBasis==='snapshot'?x.oi:null,col[2]],
+     ['次日前值',x=>x?.oiBasis==='prior'?x.oi:null,'#0b8492']];
+   const series=values.map(([name,read,color],i)=>line(name,visible.map(v=>{
+     const n=read(v);return ok(n)?n/1e4:null;
+   }),color,{showSymbol:true,symbol:['circle','emptyDiamond','triangle'][i],symbolSize:i?7:5}))
+   .filter(s=>s.data.some(ok));
+   chart1('成交与未平仓合约',scope,dates,[bar('当日成交',visible.map(v=>v?v.vol/1e4:null),col[0]),...series],
+     '万张','成交是流量，持仓是存量。交易所日末、盘末快照、次日前值分别绘制，前值不补日末。到期日快照仍可能含到期合约。');
+ }
+ return {common,summary,overview,provenance,front,sameExpiry,interest,interestChart,officialPCR};
 };
