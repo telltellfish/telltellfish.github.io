@@ -785,7 +785,7 @@
     const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3)),windows=[];
     for(let i=14;i<times.length;i++){
       const j=i-14,a=amount.slice(j,i+1);
-      if(a.length!==15||!a.every(v=>Number.isFinite(v)&&v>=0)||times.slice(j,i+1).some((t,k)=>t==='13:00'||(k&&minutes(t)!==minutes(times[j+k-1])+1)))continue;
+      if(times[j]==='09:30'||a.length!==15||!a.every(v=>Number.isFinite(v)&&v>=0)||times.slice(j,i+1).some((t,k)=>t==='13:00'||(k&&minutes(t)!==minutes(times[j+k-1])+1)))continue;
       const delta=Number.isFinite(returns?.[i])&&Number.isFinite(returns?.[j])?returns[i]-returns[j]:null;
       windows.push({start:times[j],end:times[i],value:a.reduce((s,x)=>s+x,0),delta});
     }
@@ -807,13 +807,30 @@
     formatter:t=>t==='11:30'?(innerWidth<650?'11:30\n13:01':'11:30 / 13:01'):t};
   function windowMarks(ws){return {silent:true,label:{show:false},data:ws.map(w=>[{name:w.label,xAxis:w.start,itemStyle:{color:w.color}},{xAxis:w.end}])};}
   function windowText(ws){return ws.map(w=>w.label+' '+w.start+'–'+w.end+'：'+w.value.toFixed(2)+' 亿元'+(w.delta==null?'':'，指数区间首末涨幅差 '+(w.delta>0?'+':'')+w.delta.toFixed(2)+' 个百分点')).join('；')+(ws.length?'。按已观测的连续15分钟比较，不跨午休。':'');}
-  function watchMinute(check){
+  // A new trading minute warrants an immediate attempt. In a break only
+  // unfinished streams recheck the static publication, at most once per 5 min.
+  function tapeReader(){
+    let last=null;
+    return (wall,target,received,force=false)=>{
+      const today=wall.slice(0,10),hm=wall.slice(11,16);
+      const weekday=new Date(today+'T00:00Z').getUTCDay()%6!==0;
+      if(!force&&target&&received>=target)return false;
+      const session=weekday&&target&&(hm>='09:31'&&hm<='11:40'||hm>='13:02'&&hm<='15:16');
+      const late=weekday&&(target==='11:30'||target==='15:00'&&hm<'15:40');
+      const stamp=weekday&&target?today+target:'idle';
+      if(!force&&last&&!session&&(stamp==='idle'||last.stamp===stamp&&(!late||Date.now()-last.at<300000)))return false;
+      last={stamp,at:Date.now()};
+      return true;
+    };
+  }
+  function watchMinute(check,first=24){
     // A late second opportunity is only a clock tick. The consumer skips
     // all network work when the target minute has already been verified.
     let timer,stopped=false;
     const arm=()=>{
       const ms=Date.now()%60000;
-      const delay=(ms<24000?24000:ms<49000?49000:84000)-ms;
+      const lead=1000*first;
+      const delay=(ms<lead?lead:ms<49000?49000:60000+lead)-ms;
       timer=setTimeout(()=>{if(!stopped){arm();check()}},delay);
     };
     const resume=()=>{if(!stopped&&!document.hidden)check()};
@@ -821,7 +838,7 @@
     document.addEventListener('visibilitychange',resume);
     return ()=>{stopped=true;clearTimeout(timer);document.removeEventListener('visibilitychange',resume)};
   }
-  window.ETFBoards=Object.freeze({mount,views:sections.map(([id])=>id),schema:'etf-boards/1',minuteLens,clockTick,minuteLabels,tradingMinutes,minuteProjection,minuteReceipt,fixedMinutes,windowMarks,windowText,watchMinute});
+  window.ETFBoards=Object.freeze({mount,views:sections.map(([id])=>id),schema:'etf-boards/1',minuteLens,clockTick,minuteLabels,tradingMinutes,minuteProjection,minuteReceipt,fixedMinutes,windowMarks,windowText,watchMinute,tapeReader});
 })();
 
 ;
@@ -1517,7 +1534,7 @@ const tradeMove=r=>r[1]>0&&r[2]>0?r[3]:null;
 function checked(j,clock,codes) {
   const n=j?.amount?.length;
   const percent=v=>valid(v)&&Math.abs(v)<100;
-  if(!n||n>clock.length||clock[n-1]!==j.time||!/^\d{4}-\d{2}-\d{2}$/.test(j.day)||
+  if(!n||'summary' in j||n>clock.length||clock[n-1]!==j.time||!/^\d{4}-\d{2}-\d{2}$/.test(j.day)||
      !list(j.amount,n,money)||!list(j.pct,n,percent)||
      !list(j.rows,codes.length,(r,i)=>Array.isArray(r)&&r.length===5&&r[0]===codes[i]&&
      money(r[1])&&money(r[2])&&r[2]<=r[1]&&percent(r[3])&&list(r[4],Math.ceil(n/5),money)&&
@@ -1617,6 +1634,8 @@ window.flowActive=({data,root,esc,selectedDate,onDay,knownBy,observationDay})=>{
   const $=s=>out.querySelector(s);
   const [pick,ref]=out.querySelectorAll('select');
   const box=$('.fa-plot'),graph=echarts.init(box,null,{renderer:'canvas'});
+  const strength=document.createElement('div');
+  $('.fa-description').after(strength);
   const status=$('.fa-state'),auto=$('.fa-auto'),button=$('.fa-refresh');
   let stopped=false,busy=false,manual=!!pin,pause=false,ctrl=null,live=null,mode='mean';
   let order=1,desc=true;
@@ -1795,6 +1814,12 @@ window.flowActive=({data,root,esc,selectedDate,onDay,knownBy,observationDay})=>{
   };
   function drawPoint(){
     state();chart();pace();ranking();
+    const x=observation(),past=prev().slice(-20);
+    const values=x.amount.map(v=>v/1e4);
+    let cumulative=0;
+    const mean=past.length===20?values.map((_,i)=>cumulative+=avg(past.map(p=>p.amount[i]))/1e4):null;
+    window.etfPulse?.render(strength,clock.slice(0,values.length),values,mean,
+                            {label:'主动 ETF · '+codes.length+' 只',unit:'万元'});
   }
   function paint(){
     tradingDays(pick,manual?day:'latest',live?.day);
@@ -1810,15 +1835,12 @@ window.flowActive=({data,root,esc,selectedDate,onDay,knownBy,observationDay})=>{
   }
   async function refresh(force=false){
     if(stopped||busy||pin||knownBy||document.hidden||(!force&&(manual||pause)))return;
-    const now=shanghai(),today=now.slice(0,10),at=now.slice(11,16);
+    const now=shanghai(),today=now.slice(0,10);
     const cutoff=shanghai(Date.now()-(force?60000:75000)).slice(11,16);
     const end=clock.findLast(t=>t<=cutoff);
-    const inSession=(at>='09:31'&&at<='11:40')||(at>='13:01'&&at<='15:16');
     const weekday=new Date(today+'T00:00Z').getUTCDay()%6!==0;
-    // On weekends and before the open the latest completed tape can be newer than the site build.
-    if(!force&&(!weekday||!inSession)&&(!firstRead||today<=lastStatic.day))return;
-    if(!force&&(lastStatic.day>=today||live?.day===today&&(!end||live.time>=end)))return;
-    firstRead=false;
+    if(!force&&lastStatic.day>=today)return;
+    if(!mayRead(now,end,live?.day===today?live.time:null,force))return;
     busy=true;ctrl=new AbortController();state();
     const timeout=setTimeout(()=>ctrl?.abort(),10000);
     const read=async path=>{
@@ -1834,7 +1856,7 @@ window.flowActive=({data,root,esc,selectedDate,onDay,knownBy,observationDay})=>{
     let text='';
     try{
       let t;
-      if(weekday&&end&&inSession)try{t=await read('actives/'+today.replaceAll('-','')+'/'+end.replace(':','')+'.json')}catch{}
+      if(weekday&&end&&now.slice(11,16)<'15:40')try{t=await read('actives/'+today.replaceAll('-','')+'/'+end.replace(':','')+'.json')}catch{}
       if(!t)t=await read('active.json');
       if(!stopped&&(!pause||force)&&t.day+' '+t.time<=shanghai(Date.now()-60000).slice(0,16)&&t.day>lastStatic.day&&
          (!live||t.day+' '+t.time>live.day+' '+live.time)){
@@ -1858,7 +1880,7 @@ window.flowActive=({data,root,esc,selectedDate,onDay,knownBy,observationDay})=>{
   ref.onchange=()=>{mode=ref.value;chart();pace()};
   button.onclick=()=>refresh(true);
   auto.onclick=()=>{pause=!pause;state();if(!pause)refresh(true)};
-  let firstRead=true;
+  const mayRead=window.ETFBoards.tapeReader();
   const watch=()=>refresh();
   const observer=new ResizeObserver(()=>{if(!stopped){graph.resize();chart()}});
   observer.observe(box);
@@ -1887,7 +1909,7 @@ const tick=x=>x>=.005?'topic-positive':x<=-.005?'topic-negative':'';
 function inspect(x,clock){
   const p=x?.pool, n=clock.indexOf(x?.time)+1;
   const key=/^\d{4}-\d\d-\d\d$/;
-  if(x?.version!==1||!n||!key.test(x.day)||!p||!key.test(p.report)||p.report>p.knownOn||
+  if(x?.version!==1||'summary' in x||!n||!key.test(x.day)||!p||!key.test(p.report)||p.report>p.knownOn||
      !key.test(p.universe)||p.universe>x.day||!Array.isArray(x.sessions)||x.sessions.length!==20||
      !x.sessions.every((t,i)=>key.test(t)&&t<x.day&&(!i||t>x.sessions[i-1]))||
      ![p.mappedOn,p.lofOn,p.knownOn].every(v=>key.test(v)&&v<=stamp().slice(0,10))||
@@ -1994,7 +2016,7 @@ function rolling(book,g,len){
 }
 function window15(row,clock){
   let best=null;
-  for(let i=14;i<row.amount.length;i++){
+  for(let i=15;i<row.amount.length;i++){
     if(i>=121&&i-14<121)continue;
     const v=total(row.amount.slice(i-14,i+1));
     if(best===null||best.value<v)best={value:v,period:clock[i-14]+'–'+clock[i]};
@@ -2043,6 +2065,7 @@ window.flowTopics=({body,toolbar,data,el,opts,lib,asOf,onDay})=>{
   });
   const charts=nodes.map(node=>lib?.init(node));
   const commentary=el('p',null,out,'etfb-note');
+  const strength=el('div',null,out);
   el('h3','13 组主题成交对照',out);
   const outer=el('div',null,out,'etfb-table'),table=el('table',null,outer,'topic-table');
   const header=el('tr',null,el('thead',null,table)),rows=el('tbody',null,table);
@@ -2217,11 +2240,15 @@ window.flowTopics=({body,toolbar,data,el,opts,lib,asOf,onDay})=>{
     subtitle.textContent=r.etfs+' 只 ETF / '+(pool.groups[focus].length-r.etfs)+' 只 LOF';
     const chg=change(r.total,prev),active=window15(r,clock),mean=benchmark(focus,5);
     const compare=[];
+    let basis=null;
     for(const size of [5,20]){
       const ref=benchmark(focus,size);
       if(!ref)continue;
+      if(ref.whole)basis={days:size,mean:cum(ref.curve)};
       compare.push('前 '+size+' 日同刻 · '+ref.n+' 只可比：本日 '+yi(ref.value)+' 亿，均值 '+yi(ref.avg)+' 亿（'+pct(ref.delta)+'）');
     }
+    window.etfPulse?.render(strength,clock.slice(0,r.amount.length),r.amount.map(v=>v/1e8),basis?.mean,
+                            {label:focus+' · '+pool.groups[focus].length+' 只',days:basis?.days});
     compareText.replaceChildren();
     for(const label of compare)el('span',label,compareText);
     compareText.hidden=!compare.length;
@@ -2262,27 +2289,28 @@ window.flowTopics=({body,toolbar,data,el,opts,lib,asOf,onDay})=>{
   }
   async function pull(force=false){
     if(closedView||asOf||pending||document.hidden||(!force&&opts.topicPause))return;
-    const now=stamp(),today=now.slice(0,10),hm=now.slice(11,16);
-    const active=new Date(today+'T00:00Z').getUTCDay()%6!==0&&
-      (hm>='09:31'&&hm<='11:40'||hm>='13:01'&&hm<='15:16');
+    const now=stamp(),today=now.slice(0,10);
+    const weekday=new Date(today+'T00:00Z').getUTCDay()%6!==0;
     const cutoff=stamp(Date.now()-(force?60000:75000)).slice(11,16);
     const tip=clock.findLast(t=>t<=cutoff);
-    if(!force&&(!active&&(!first||today<=closed.day)||current.day===today&&(!tip||current.time>=tip)))return;
-    first=false;pending=true;ctrl=new AbortController();state();
+    if(!force&&today<=closed.day)return;
+    if(!mayRead(now,tip,current.day===today?current.time:null,force))return;
+    pending=true;ctrl=new AbortController();state();
     const timeout=setTimeout(()=>ctrl?.abort(),13000);
     const read=async path=>{
       const r=await fetch(base+path,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal});
       if(!r.ok)throw Error('主题未就绪');
       const x=inspect(await r.json(),clock);
       if(x.day+' '+x.time>stamp(Date.now()-60000).slice(0,16)||x.day<today&&x.time!=='15:00'||
-         x.pool.universe!==x.sessions.at(-1)||path.startsWith('themes/')&&(x.time!==tip||x.day!==today))
+         x.pool.universe!==x.sessions.at(-1)||[x.pool.mappedOn,x.pool.lofOn,x.pool.knownOn].some(d=>d>x.day)||
+         path.startsWith('themes/')&&(x.time!==tip||x.day!==today))
         throw Error('时点不符');
       return x;
     };
     let msg='';
     try{
       let x;
-      if(active&&tip)try{x=await read('themes/'+today.replaceAll('-','')+'/'+tip.replace(':','')+'.json')}catch{}
+      if(weekday&&tip&&now.slice(11,16)<'15:40')try{x=await read('themes/'+today.replaceAll('-','')+'/'+tip.replace(':','')+'.json')}catch{}
       if(!x)x=await read('themes.json?at='+today.replaceAll('-','')+(tip||'open').replace(':',''));
       if(!closedView&&(!opts.topicPause||force)&&x.day+' '+x.time>current.day+' '+current.time){
         if(!continues(current,x))throw Error('前缀冲突');
@@ -2291,7 +2319,7 @@ window.flowTopics=({body,toolbar,data,el,opts,lib,asOf,onDay})=>{
     }catch{msg='未取得新时点，保留已核数据'}
     finally{clearTimeout(timeout);pending=false;if(!closedView)state(msg)}
   }
-  let first=true;
+  const mayRead=window.ETFBoards.tapeReader();
   const watch=()=>pull(),observe=new ResizeObserver(()=>{if(!closedView){charts.forEach(c=>c?.resize());plot()}});
   observe.observe(nodes[0]);
   refresh.onclick=()=>asOf?onDay?.(null):pull(true);
@@ -9910,24 +9938,24 @@ window.flowInsurance=function(ctx,{heading,bookmark,empty}={}){
     const d=document.createElement(tag);
     d.className=cls;d.textContent=s;el.append(d);return d;
   }
-  function render(node,times,amount,mean){
+  function render(node,times,amount,mean,{label='20 只 ETF',days=20,unit='亿元'}={}){
     const data=compare(times,amount,mean);
     node.replaceChildren();
     node.hidden=!data;
     if(!data)return;
     node.className='minute-pulse';
-    node.setAttribute('aria-label','20 只 ETF 同刻成交强度');
+    node.setAttribute('aria-label',label+' 同刻成交强度');
     const head=put(node,'div','','mp-head');
-    put(head,'strong','20 只 ETF · 同刻成交强度');
-    put(head,'span','截至 '+times.at(-1)+' · 对比前 20 日同篮子');
+    put(head,'strong',label+' · 同刻成交强度');
+    put(head,'span','截至 '+times.at(-1)+' · 对比前 '+days+' 日同篮子');
     const grid=put(node,'div','','mp-current');
-    for(const [label,r] of [['最近 5 分钟',data.five],['最近 15 分钟',data.quarter],['最强 15 分钟',data.peak]]){
+    for(const [label,r] of [['最近 5 分钟',data.five],['最近 15 分钟',data.quarter],['较均值差额最大 · 15 分钟',data.peak]]){
       const box=put(grid,'div','','mp-period');
       put(box,'span',label);
       if(!r){put(box,'b','未满窗口');continue}
       const tone=r.ratio>1.005?'mp-fast':finite(r.ratio)&&r.ratio<.995?'mp-slow':'';
       put(box,'b',finite(r.ratio)?num(r.ratio)+' 倍':'基准为零',tone);
-      put(box,'small',r.start+' 至 '+r.end+' · '+(Math.abs(r.excess)<.005?'与均值持平':(r.excess>0?'多成交 ':'少成交 ')+num(Math.abs(r.excess))+' 亿'));
+      put(box,'small',r.start+' 至 '+r.end+' · '+(Math.abs(r.excess)<.005?'与均值持平':(r.excess>0?'多成交 ':'少成交 ')+num(Math.abs(r.excess))+' '+unit));
     }
     const strip=put(node,'div','','mp-blocks');
     data.blocks.forEach((r,i)=>{
@@ -9936,13 +9964,13 @@ window.flowInsurance=function(ctx,{heading,bookmark,empty}={}){
       put(box,'span',clock((i+1)*15));
       put(box,'b',finite(r?.ratio)?num(r.ratio)+'×':'—');
       if(r){
-        const detail=r.start+' 至 '+r.end+' · 成交 '+num(r.today)+' 亿元 · 同期均值 '+num(r.base)+' 亿元 · 差额 '+signed(r.excess)+' 亿元';
+        const detail=r.start+' 至 '+r.end+' · 成交 '+num(r.today)+' '+unit+' · 同期均值 '+num(r.base)+' '+unit+' · 差额 '+signed(r.excess)+' '+unit;
         box.title=detail;
         box.setAttribute('aria-label',detail);
         if(cls)box.style.setProperty('--mp-weight',String(Math.min(.84,.16+Math.abs(r.ratio-1)*.58)));
       }
     });
-    put(node,'small','分段按 15 分钟列示结束时刻。窗口不含 09:30 集合竞价，不跨午休。倍数为该段成交额除以同刻均值，最强时段按滚动 15 分钟成交额减同期均值的差额排名。','mp-foot');
+    put(node,'small','每格为截至所示时刻的 15 分钟成交额 ÷ 同刻均值，不含 09:30 集合竞价，不跨午休。差额最大按滚动 15 分钟成交额减同期均值排序，不代表成交额最高。','mp-foot');
   }
   window.etfPulse={compare,render};
 })();
@@ -10599,7 +10627,7 @@ const ingest={
   theme(j,env,live){
     const {data,clock,api}=env,t=api.theme;
     const x=t.inspect(live?j:data.topicTapes.find(r=>r.day===env.flow.asof),clock);
-    if(live&&(x.pool.universe!==x.sessions.at(-1)||x.pool.knownOn>x.day))return;
+    if(live&&(x.pool.universe!==x.sessions.at(-1)||[x.pool.mappedOn,x.pool.lofOn,x.pool.knownOn].some(d=>d>x.day)))return;
     // Groups overlap. Never compute a market total by adding them.
     const name=t.names.reduce((a,b)=>x.series[b].total>x.series[a].total?b:a);
     const n=x.pool.groups[name].length;
@@ -10619,11 +10647,9 @@ const routes={minute:['desks','desk','宽基'],active:['actives','active','主�
 function continuous(kind,api,prior,next){
   if(!prior)return true;
   if(kind==='theme')return api.theme.continues(prior,next);
-  const a=kind==='minute'?prior.summary:prior,b=kind==='minute'?next.summary:next;
+  if(kind==='minute')return api.minute.continues(prior,next);
   const same=(x,y)=>x.every((v,i)=>v===y[i]);
-  return a.day===b.day&&same(a.amount,b.amount)&&same(a.pct,b.pct)&&
-    (kind==='active'?prior.previous===next.previous:
-      Object.keys(prior.funds).every(k=>Object.hasOwn(next.funds,k)));
+  return prior.day===next.day&&same(prior.amount,next.amount)&&same(prior.pct,next.pct)&&prior.previous===next.previous;
 }
 function mark(parent,tag,cls,text){
   const item=document.createElement(tag);item.className=cls;
@@ -10658,7 +10684,7 @@ window.flowTapeStrip=(root,flow,data)=>{
   const title=mark(header,'strong',''),status=mark(header,'span','ts-when');
   mark(header,'span','ts-legend','累计成交额 · 较前20日同刻 · 非净申购');
   const links=mark(block,'div','ts-grid');
-  const sealed={},latest={},pending={},attempt={};
+  const sealed={},latest={},pending={},mayRead=Object.fromEntries(items.map(k=>[k,ETFBoards.tapeReader()]));
   let stopped=false;
   function paint(){
     if(stopped)return;
@@ -10772,18 +10798,13 @@ window.flowTapeStrip=(root,flow,data)=>{
   }
   function watch(){
     if(document.hidden||stopped)return;
-    const wall=when(),day=wall.slice(0,10),at=wall.slice(11,16),cut=when(75000);
+    const wall=when(),day=wall.slice(0,10),cut=when(75000);
     if(block.dataset.date!==flow.asof&&block.dataset.date!==day)paint();
     if(day<=flow.asof||day!==cut.slice(0,10)||new Date(day+'T00:00Z').getUTCDay()%6===0)return;
     const target=clock.findLast(t=>t<=cut.slice(11,16));
     if(!target)return;
-    const session=at<='11:37'||at>='13:02'&&at<='15:12';
     for(const k of items){
-      if(pending[k]||latest[k]?.day===day&&latest[k].time>=target)continue;
-      const last=attempt[k],lunch=target==='11:30'&&at<'13:02';
-      if(!session&&last?.day===day&&last.target===target&&last.closed&&
-        (!lunch||Date.now()-last.time<300000))continue;
-      attempt[k]={day,target,closed:!session,time:Date.now()};
+      if(pending[k]||!mayRead[k](wall,target,latest[k]?.day===day?latest[k].time:null))continue;
       pull(k,day,target,when(60000).slice(11,16));
     }
     paint();

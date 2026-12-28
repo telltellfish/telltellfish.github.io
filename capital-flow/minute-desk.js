@@ -24,7 +24,7 @@
   }
   function checkDesk(d){
     const s=d?.summary,n=s?.times?.length,ticks=window.ETFBoards.tradingMinutes;
-    if(d?.v!==1||s?.mode!=='live'||s.v!==1||!/^\d{4}-\d\d-\d\d$/.test(s.day)||!n||n>ticks.length||
+    if(d?.v!==1||'day' in d||'time' in d||s?.mode!=='live'||s.v!==1||!/^\d{4}-\d\d-\d\d$/.test(s.day)||!n||n>ticks.length||
       !vec(s.times,n,(t,i)=>t===ticks[i])||!vec(s.amount,n,pos)||!vec(s.pct,n,num)||!(s.mean===null||vec(s.mean,n,pos))||
       Date.parse(s.day+'T'+last(s.times)+':00+08:00')>Date.now()||!/^[0-9a-f]{20}$/.test(d.ref))throw Error('无效分钟');
     const funds=Object.entries(d.funds),idx=Object.entries(d.indices),r=d.ranking;
@@ -44,6 +44,8 @@
     if(ref?.day!==d.summary.day||!(ref.mean===null||vec(ref.mean,n,pos))||!ref.history||Object.keys(ref.history).length>2||
       !Object.entries(ref.history).every(([day,rows])=>/^\d{4}-\d\d-\d\d$/.test(day)&&day<ref.day&&Object.entries(rows).every(([k,a])=>(Object.hasOwn(d.funds,k)||Object.hasOwn(d.groups,k))&&vec(a,n,v=>v===null||pos(v)))))throw Error('历史参照不符');
     if(d.full)for(const rows of Object.values(ref.history))checkBaskets(rows,d.funds);
+    if(ref.mean&&(!ref.mean.every((v,i,a)=>!i||v>=a[i-1])||
+       d.summary.mean&&!d.summary.mean.every((v,i)=>v===ref.mean[i])))throw Error('均值与当前版本不符');
     return ref;
   }
   const sameFunds=(a,b)=>Object.entries(a.funds).every(([k,[g]])=>b.funds[k]?.[0]===g);
@@ -62,11 +64,16 @@
     }
     return source;
   }
+  function continues(current,next){
+    const a=current.summary,b=next.summary;
+    if(a.day!==b.day||!sameFunds(current,next)||!a.amount.every((x,i)=>near(x,b.amount[i]))||
+       !a.pct.every((x,i)=>x===b.pct[i]))return false;
+    if(current.full&&!next.full)return false;
+    return Object.entries(current.funds).every(([k,r])=>r[1].every((x,i)=>x===null||near(x,next.funds[k][1][i])));
+  }
   function preferDesk(current,next,src,source){
     if(current===next)return true;
-    if(!sameFunds(current,next)||!current.summary.amount.every((x,i)=>near(x,next.summary.amount[i])))return false;
-    if(current.full&&!next.full)return false;
-    if(!Object.entries(current.funds).every(([k,a])=>a[1].every((x,i)=>x===null||near(x,next.funds[k][1][i]))))return false;
+    if(!continues(current,next))return false;
     if(!current.full&&next.full)return true;
     return src===source||source===(next.full?'随站收盘快照':'分钟中继');
   }
@@ -76,9 +83,10 @@
       s.onload=()=>{s.remove();yes(window.ETF_MINUTE_CLOSE)};s.onerror=()=>{s.remove();saved=null;no(Error('无随站快照'))};document.head.append(s)});
     return saved;
   }
-  (window.flowTapeInputs??={}).minute={base,checkDesk,checkRef};
+  (window.flowTapeInputs??={}).minute={base,checkDesk,checkRef,continues};
   window.mountMinuteDesk=({root,head,plot,axis,dateAxis,bar,line,minuteEvidence,minuteRanking,fmt,sg})=>{
     const ticks=ETFBoards.tradingMinutes;
+    const mayRead=ETFBoards.tapeReader();
     head('ETF盘中分时','重点 ETF 二级市场成交额 · 北京时间 · 非资金净流入',
       '<button type="button" id="relay-check">立即刷新</button><button type="button" id="relay-pause" aria-pressed="false">暂停自动刷新</button>');
     const tools=document.createElement('div');tools.className='minute-filters';
@@ -94,16 +102,17 @@
     const pulse=document.createElement('section');root.append(pulse);
     const ranks=minuteRanking(),check=root.querySelector('#relay-check'),pause=root.querySelector('#relay-pause');
     let desk=null,ref=null,close=null,key='',referenceKey='',cumulative=false,paused=false,closed=false,busy=null,src='',notice='';
+    let meanPending=false;
     const siteStamp=document.getElementById('stamp'),previousStamp=siteStamp.textContent;
     siteStamp.textContent='正在核验分时时点';
     const meta=(chart,s,note)=>{const panel=chart.getDom().parentElement;panel.querySelector('.pill').textContent=s;panel.querySelector('.note').textContent=note};
     function status(){
       if(!desk){stamp.textContent=notice||'正在读取最近一次已核验分钟…';return}
       const s=desk.summary,end=last(s.times),now=clock(),hm=now.slice(11,16);
-      const stage=s.day<now.slice(0,10)?'历史快照':end==='15:00'?'已收盘':end==='11:30'&&hm<'13:01'?'午休':Date.now()-Date.parse(s.day+'T'+end+':00+08:00')>240000?'数据滞后':'盘中';
+      const stage=s.day<now.slice(0,10)?'历史快照':end==='15:00'?'已收盘':end==='11:30'&&hm<'13:02'?'午休':Date.now()-Date.parse(s.day+'T'+end+':00+08:00')>240000?'数据滞后':'盘中';
       const [idx,curve]=desk.indices[index.value],at=curve.findLastIndex(num);
       const limit=at<0?idx+' 暂无报价':at<curve.length-1?idx+' 截至 '+s.times[at]:'';
-      stamp.textContent=[stage+' · '+key,src,s.times.length+' 个时点',limit,notice].filter(Boolean).join(' · ');
+      stamp.textContent=[stage+' · '+key,src,s.times.length+' 个时点',limit,meanPending?'均值待核':'',notice].filter(Boolean).join(' · ');
       siteStamp.textContent='分时截至 '+key;
     }
     function choices(d){
@@ -120,7 +129,7 @@
       if(!desk)return;const s=desk.summary,n=s.times.length,k=index.value,g=basket.value,universe=Object.keys(desk.funds);
       const picked=universe.filter(c=>g==='all'||g===c||g==='g:'+desk.funds[c][0]),all=g==='all',name=desk.indices[k][0];
       const fromRows=(vals,i)=>vals.every(a=>num(a?.[i]))?total(vals.map(a=>a[i])):null;
-      const amounts=all?s.amount:desk.groups[g]||desk.funds[g]?.[1]||s.times.map((_,i)=>fromRows(picked.map(c=>desk.funds[c][1]),i)),prices=desk.indices[k][1],running=cum(amounts),whole=cum(s.amount),mean=ref?.mean||s.mean;
+      const amounts=all?s.amount:desk.groups[g]||desk.funds[g]?.[1]||s.times.map((_,i)=>fromRows(picked.map(c=>desk.funds[c][1]),i)),prices=desk.indices[k][1],running=cum(amounts),whole=cum(s.amount),mean=meanPending?null:ref?.mean||s.mean;
       if(running.includes(null)){
         let anchor=total(desk.ranking.rows.filter(r=>picked.includes(r.code)).map(r=>r.total));
         for(let i=n-1;i>=0&&num(anchor);i--){running[i]=anchor;anchor=num(amounts[i])?anchor-amounts[i]:null}
@@ -156,11 +165,17 @@
         if(next<key){draw();return}
       }
       if(next<key||(next===key&&!preferDesk(desk,d,src,source)))return;
+      const sameDay=desk?.summary.day===d.summary.day;
+      if(next>key&&sameDay&&!continues(desk,d))throw Error('逐只分时与此前记录不符');
       if(key!==next||src!==source||desk!==d){
-        if(referenceKey!==d.ref){ref=null;referenceKey=d.ref}
+        if(!sameDay)meanPending=false;
+        if(referenceKey!==d.ref){ref=null;referenceKey=d.ref;meanPending=sameDay}
+        if(ref?.mean&&d.summary.mean&&!d.summary.mean.every((v,i)=>v===ref.mean[i]))throw Error('均值前缀不符');
+        if(d.summary.mean&&!d.summary.mean.every((v,i,a)=>!i||v>=a[i-1]))meanPending=true;
         desk=d;key=next;src=source;choices(d);
       }
-      if(r)ref=r;draw();
+      if(r){ref=r;meanPending=!!d.summary.mean&&!r.mean}
+      draw();
     }
     async function get(url,signal){const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal});if(!r.ok)throw Error('读取失败');return r.json()}
     // During the transition an older sender only has immutable totals and rankings.
@@ -195,7 +210,8 @@
           if(d.summary.day===when.day&&last(d.summary.times)===when.end)return d;
         }catch(e){if(signal.aborted)throw e}
       }
-      const d=checkDesk(await get(base+'desk.json',signal));
+      const d=checkDesk(await get(base+'desk.json'+(when?'?at='+when.day.replaceAll('-','')+when.end.replace(':',''):''),signal));
+      if(Date.parse(d.summary.day+'T'+last(d.summary.times)+':00+08:00')>Date.now()-60000)throw Error('未完成分钟');
       if(when&&d.summary.day===when.day&&last(d.summary.times)<when.end){
         const baseDesk=desk&&desk.summary.day===when.day&&desk.summary.times.length>d.summary.times.length?desk:d;
         const i=ticks.indexOf(when.end);
@@ -206,8 +222,12 @@
       }
       return d;
     }
-    async function poll(){
-      if(closed||busy||document.hidden)return;const ctl=new AbortController();busy=ctl;check.disabled=true;
+    async function poll(force=false){
+      if(closed||busy||document.hidden)return;
+      const wall=clock(),when=latestMinute(ticks);
+      const received=desk?.summary.day===wall.slice(0,10)&&ref?last(desk.summary.times):null;
+      if(!mayRead(wall,when?.end,received,force))return;
+      const ctl=new AbortController();busy=ctl;check.disabled=true;
       const timer=setTimeout(()=>ctl.abort(),14000);
       try{
         const d=await latest(ctl.signal);if(closed)return;
@@ -218,15 +238,11 @@
       finally{clearTimeout(timer);busy=null;check.disabled=false}
     }
     basket.onchange=index.onchange=compare.onchange=draw;min.onclick=()=>{cumulative=false;draw()};acc.onclick=()=>{cumulative=true;draw()};
-    check.onclick=poll;pause.onclick=()=>{paused=!paused;pause.setAttribute('aria-pressed',String(paused));pause.textContent=paused?'恢复自动刷新':'暂停自动刷新';if(!paused)poll()};
+    check.onclick=()=>poll(true);pause.onclick=()=>{paused=!paused;pause.setAttribute('aria-pressed',String(paused));pause.textContent=paused?'恢复自动刷新':'暂停自动刷新';if(!paused)poll(true)};
     status();closingSnapshot().then(p=>{if(p&&!closed)accept(p.desk,p.reference,'随站收盘快照')}).catch(()=>{if(!closed&&!desk){notice='随站快照暂不可用';status()}});
-    const auto=()=>{if(!paused)poll()};if(location.protocol!=='file:'||location.search.includes('minuteTrial=live'))poll();
-    // Poll just after the collector's usual :05 to :15 delivery, not at page-load phase.
-    let id;
-    function schedule(){
-      id=setTimeout(()=>{auto();schedule()},60000-(Date.now()+40000)%60000);
-    }
-    schedule();document.addEventListener('visibilitychange',auto);
-    return ()=>{closed=true;busy?.abort();clearTimeout(id);document.removeEventListener('visibilitychange',auto);siteStamp.textContent=previousStamp};
+    const online=location.protocol!=='file:'||location.search.includes('minuteTrial=live');
+    if(online)poll();
+    const stop=online?ETFBoards.watchMinute(()=>{if(!paused)poll()},20):null;
+    return ()=>{closed=true;busy?.abort();stop?.();siteStamp.textContent=previousStamp};
   };
 })();
