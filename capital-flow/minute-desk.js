@@ -76,6 +76,7 @@
       s.onload=()=>{s.remove();yes(window.ETF_MINUTE_CLOSE)};s.onerror=()=>{s.remove();saved=null;no(Error('无随站快照'))};document.head.append(s)});
     return saved;
   }
+  (window.flowTapeInputs??={}).minute={base,checkDesk,checkRef};
   window.mountMinuteDesk=({root,head,plot,axis,dateAxis,bar,line,minuteEvidence,minuteRanking,fmt,sg})=>{
     const ticks=ETFBoards.tradingMinutes;
     head('ETF盘中分时','重点 ETF 二级市场成交额 · 北京时间 · 非资金净流入',

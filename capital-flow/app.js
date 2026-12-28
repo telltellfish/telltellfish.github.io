@@ -47,7 +47,7 @@ function selectedDate(){
 const cutoffTabs=new Set(['overview','etf','activeETF','week','margin','cross','terminal','stockMargin','marginHistory','mainFlow','concentration','seats','options']);
 const received=window.ETF_BOARDS_DATA?.receiptDays||{};
 function boardTimeline(){
- return ['etfCost','marketReview','rescue'].includes(tab)||tab==='boards'&&['daily','signals','minute','fundMargin'].includes(boardId());
+ return ['etfCost','institutionCost','marketReview','rescue'].includes(tab)||tab==='boards'&&['daily','signals','minute','fundMargin'].includes(boardId());
 }
 function knownBy(){
  // The embedded boards change subviews without remounting the page.
@@ -354,12 +354,14 @@ function overview(){
    $('#kpis').replaceChildren();
    head('资金总览','截至所选日期暂无可核验的观察日。');return;
  }
- head('资金总览','同一交易日的资金流向、持仓变化与波动定价。',select('od','对照日期',days.slice().reverse(),selected));
+ head('资金总览','收盘判断按所选交易日统计，盘中成交另列时点。',select('od','收盘日期',days.slice().reverse(),selected));
  const d=state.od,ds=R.calendar.filter(s=>s<=d).slice(-20),prev=ds.at(-2),mg=fin.get(d),pm=fin.get(prev),row=etfs.get(d),total=r=>r?sum(r.slice(1)):null,net=total(row),mf=D.mainFlow[d];
  const dirs=row?D.categories.map((g,i)=>[g,row[i+1]]).sort((a,b)=>b[1]-a[1]):[],pos=dirs.filter(r=>r[1]>0).length;
  const partial=[ok(mg)?'融资'+(mg>0?'净买入':mg<0?'净偿还':'净额持平'):null,row?'宽基 ETF '+(net>0?'净申购':net<0?'净赎回':'申赎持平'):null,ok(mf?.net)?'主力订单'+(mf.net>0?'净流入':mf.net<0?'净流出':'净额持平'):null].filter(Boolean);
  const title=ok(mg)&&row?desk.title(net,mg,pm,total(etfs.get(prev)),pos,dirs.length):partial.join('，')||'当日三项资金数据均待核验';
  const coverage=(label,has,valid)=>{const prior=valid.filter(t=>t<=d).sort().at(-1);return label+'：'+(has?d+' 已核验':prior?'当日待核验（最近 '+prior+'）':'截至所选日无已核验值')};
+ if(!cutoff&&!new URLSearchParams(location.search).has('overviewDay')&&d===D.asof)
+   disposeMinuteRelay=window.flowTapeStrip?.(root,D,window.ETF_BOARDS_DATA);
  const intro=document.createElement('div');intro.className='briefing overview-lead';
  intro.innerHTML='<div class="brief-main"><div class="brief-label">'+esc(d)+' · 收盘判断</div><h3>'+esc(title)+'</h3></div>';
  const main=intro.firstChild,p=document.createElement('p');p.textContent=mf&&ok(mg)&&mf.net*mg<0?'融资净额与主力订单流方向相反，不能据此判断资金全面回流。':'申赎、融资和主力订单流各有口径，不合计为市场净流入。';main.append(p);
