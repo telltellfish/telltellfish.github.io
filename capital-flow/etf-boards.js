@@ -10823,3 +10823,85 @@ window.flowTapeStrip=(root,flow,data)=>{
   return ()=>{stopped=true;stop();for(const c of Object.values(pending))c.abort()};
 };
 })();
+
+;
+// Shared by the relay, the dated replay and the standalone minute monitor.
+(() => {
+  'use strict';
+  const finite=Number.isFinite, validDay=s=>/^\d{4}-\d\d-\d\d$/.test(s);
+  const number=x=>finite(x)?x.toFixed(2):'暂无';
+  function indexPath(day,code,archive=window.FLOW?.intraday||window.ETF_INDEX_REPLAY){
+    const snapshot=archive?.[day];
+    if(!snapshot?.times?.length||!snapshot.returns?.[code])return [];
+    return ETFBoards.minuteProjection(snapshot.times).align(snapshot.returns[code]);
+  }
+  function build({past,now,cumulative,indexName}){
+    const ticks=ETFBoards.tradingMinutes,rows=[],times=[],amount=[],moves=[],marks=[],boundaries=[];
+    const days=Object.keys(past).filter(d=>validDay(d)&&d<now.day).sort().slice(-2);
+    const slices=[...days.map(d=>({...past[d],day:d})),now];
+    slices.forEach(({day,values=[],prices=[],running},i)=>{
+      if(i){boundaries.push(times.length);times.push('');amount.push(null);moves.push(null)}
+      const start=times.length;
+      let sum=0;
+      const taken=Math.min(ticks.length,values.length);
+      const cash=ticks.map((t,j)=>{
+        const x=values[j],v=finite(x)&&x>=0?x:null;
+        times.push(day+' '+t);
+        sum=finite(v)&&finite(sum)?sum+v:null;
+        amount.push(cumulative?(running?running[j]??null:sum):v);
+        moves.push(finite(prices[j])?prices[j]:null);
+        return v;
+      });
+      const [peak]=ETFBoards.minuteLens(ticks.slice(0,taken),cash,prices);
+      if(peak)marks.push([{xAxis:start+ticks.indexOf(peak.start),itemStyle:{color:'rgba(219,132,39,.15)'}},{xAxis:start+ticks.indexOf(peak.end)}]);
+      const n=i===slices.length-1?taken:ticks.length;
+      const valid=cash.slice(0,n).filter(finite).length,quotes=prices.slice(0,n).filter(finite).length;
+      rows.push({day,n,valid,quotes,peak,total:valid===n&&n?cash.slice(0,n).reduce((s,x)=>s+x,0):null});
+    });
+    // Contrast complete, same-clock 15-minute windows. Never bridge lunch or an overnight break.
+    let burst=null;
+    if(days.length===2){
+      for(let j=1;j+14<now.values.length;j++){
+        if(j<=120&&j+14>120)continue;
+        const sums=slices.map(x=>{
+          const a=x.values?.slice(j,j+15);
+          return a?.length===15&&a.every(v=>finite(v)&&v>=0)?a.reduce((s,v)=>s+v,0):null;
+        });
+        if(!sums.every(finite)||!sums[0]||!sums[1])continue;
+        const avg=(sums[0]+sums[1])/2,excess=sums[2]-avg;
+        if(excess<=0||burst&&excess<=burst.excess)continue;
+        const a=now.prices?.[j],b=now.prices?.[j+14];
+        burst={start:ticks[j],end:ticks[j+14],total:sums[2],avg,excess,multiple:sums[2]/avg,delta:finite(a)&&finite(b)?b-a:null};
+      }
+    }
+    const leader=burst?'同刻增量最大：'+burst.start+' 至 '+burst.end+' 成交 '+number(burst.total)+' 亿元，较前两日同刻均值多 '+number(burst.excess)+' 亿元（'+number(burst.multiple)+' 倍）'+(finite(burst.delta)?'，'+indexName+'首末涨幅差 '+(burst.delta>0?'+':'')+number(burst.delta)+' 个百分点':'')+'。':'';
+    const notes=rows.map(x=>x.day.slice(5)+' '+(finite(x.total)?number(x.total)+' 亿':'成交 '+x.valid+'/'+x.n+' 点')+(x.quotes<x.n?'，指数 '+x.quotes+'/'+x.n+' 点':''));
+    const end=ticks[Math.min(now.values.length,ticks.length)-1]||'—';
+    const caption=(rows.length<3?'仅有 '+rows.length+' 个交易日可对照。':'')+notes.join(' · ')+'。所选日截至 '+end+'，涨跌均相对各自昨收'+(cumulative?'，累计成交逐日重置':'')+'。'+(marks.length?'浅橙为各日成交最集中的连续 15 分钟。':'')+leader;
+    return {times,amount,moves,marks,boundaries,rows,burst,caption};
+  }
+  function option(track,name,cumulative){
+    const {times,amount,moves,marks,boundaries}=track;
+    const sep={silent:true,symbol:'none',label:{show:false},lineStyle:{color:'#93a6be',width:1,type:'dashed'},data:boundaries.map(xAxis=>({xAxis}))};
+    const cash=cumulative?'累计成交额':'分钟成交额';
+    const label=t=>t.endsWith('11:30')?t.slice(5,10):t.slice(-5);
+    const show=(_,t)=>t.endsWith('11:30')||innerWidth>=760&&(t.endsWith('10:00')||t.endsWith('14:30'));
+    return {animation:false,legend:{type:'scroll',left:'center',top:0,textStyle:{fontSize:11}},
+      tooltip:{trigger:'axis',confine:true,renderMode:'richText',formatter:items=>{
+        const t=times[items[0]?.dataIndex];
+        return t?[t,...items.map(p=>p.seriesName+'  '+(finite(p.value)?number(p.value)+(p.seriesIndex?'%':' 亿元'):'暂无'))].join('\n'):'';
+      }},
+      grid:{top:60,bottom:26,left:12,right:16,containLabel:true},
+      xAxis:{type:'category',data:times,axisLabel:{interval:show,formatter:label,color:'#51647e',hideOverlap:true,fontSize:11},axisTick:{show:false,interval:0},axisLine:{lineStyle:{color:'#b9c6da'}}},
+      yAxis:[{type:'value',name:'亿元',splitLine:{lineStyle:{color:'#e3e9f3'}},axisLabel:{fontSize:10}},{type:'value',name:'较昨收 %',scale:true,splitLine:{show:false},axisLabel:{fontSize:10}}],
+      series:[{type:cumulative?'line':'bar',name:cash,itemStyle:{color:'#496cce'},lineStyle:{width:1.6},barMinWidth:0.45,showSymbol:false,connectNulls:false,data:amount,markLine:sep,markArea:{silent:true,label:{show:false},data:marks}},
+              {type:'line',name:name+'较昨收',yAxisIndex:1,showSymbol:false,connectNulls:false,data:moves,itemStyle:{color:'#d45231'},lineStyle:{width:1.6}}]};
+  }
+  function show(chart,settings){
+    const track=build(settings);
+    chart.setOption(option(track,settings.indexName,settings.cumulative),true);
+    chart.getDom().setAttribute('aria-label','分日成交与指数。'+track.caption);
+    return track.caption;
+  }
+  window.ETFSessionTrack={indexPath,build,option,show};
+})();

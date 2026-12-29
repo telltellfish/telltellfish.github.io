@@ -1,5 +1,5 @@
 'use strict';
-window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()=>null,observed=()=>true,ok,fmt,sg,sum,esc,select,head,chapter,statline,chart1,bar,line,table,signal,calendar}){
+window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()=>null,observed=()=>true,ok,fmt,sg,sum,esc,select,head,chapter,statline,chart1,bar,line,table,signal,calendar,observationDay,register}){
  const books=D.derivatives||{}, dates=Object.keys(books).sort(), names={IF:'沪深300',IH:'上证50',IC:'中证500',IM:'中证1000',IO:'沪深300',HO:'上证50',MO:'中证1000'};
  const indices=['MO','IO','HO'],funds=['510300','588000','159915','510500'],etfs=D.etfOptions||{},fundDates=Object.keys(etfs).sort();
  Object.assign(names,{'510300':'沪深300 ETF','588000':'科创50 ETF','159915':'创业板 ETF','510500':'中证500 ETF'});
@@ -78,27 +78,32 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    if(!px||!ch)return '价格或持仓持平';
    return (px>0?'价升':'价跌')+(ch>0?'增仓':'减仓');
  }
- function positionReadout(x,ch,g,p){
-   const tag=priceState(x.pricePct,ch),b=x.basis5,v=g.iv5;
-   const price=({'价升减仓':'价格上涨而未平仓合约减少，与空头回补相容，但不能确认由空头发起。',
-     '价跌减仓':'价格下跌而存量敞口收缩，与多头离场相容，但不能据此断定主动抛售。',
-     '价升增仓':'上涨伴随未平仓合约增加，新增风险敞口参与了上涨，不等于新增仓位全是看多。',
-     '价跌增仓':'下跌伴随新仓增加，与方向性做空或套保需求均相容，无法区分两者。'})[tag]||'缺少明确的量价方向，不推断哪侧主导。';
-   let label='信号未同向';
-   if(!ok(b)||!ok(v))label='联读证据不全';
-   else if(ch<0&&v<0)label=b>0?'基差走强，隐波回落':b<0?'基差走弱，但波动降温':'基差持平，隐波回落';
-   else if(ch!==0&&b<0&&v>0)label='基差走弱，波动定价升温';
-   else if(ch>0&&b>0&&v<0)label='期货相对走强，波动降温';
-   const vol=p==='IC'?'中证500无同标的中金所指数期权，本项不做代理。':!ok(v)?'缺少相隔5个交易日的同标的隐波，不判断波动走势。':
-     '同标的30天平值隐波为 '+pct(g.iv30)+'，5日变化 '+sg(v)+' 个百分点。';
-   return {tag,label,body:price+(ok(b)?'同合约5日基差'+(b>0?'走强':b<0?'走弱':'持平')+'（'+sg(b)+' 点）。':'同合约5日基差不可比。')+vol};
+ function positionReadout(x,ch,p,ev){
+   const tag=priceState(x.pricePct,ch),b=x.basis5;
+   const direction=({'价升减仓':'价格上涨而未平仓合约减少，与空头回补相容，不能确认由空头发起。',
+     '价跌减仓':'价格下跌而存量敞口收缩，与多头离场相容，不能确认是多头主动抛售。',
+     '价升增仓':'上涨伴随新仓参与，增仓不等于新增仓位全是看多。',
+     '价跌增仓':'下跌伴随新仓参与，不能区分方向性做空与套保需求。'})[tag]||'量价方向不明确。';
+   const phase=!ok(b)?'5 日基差待核':b<0?'5 日基差走弱':b>0?'5 日基差走强':'5 日基差持平';
+   const protection=p==='IC'?'无同标的股指期权':!ok(ev.sk)?'偏度待核':ev.sk>0?'认沽相对升价':ev.sk<0?'认沽相对降价':'认沽偏度持平';
+   return {title:[tag,phase,protection].join(' · '),direction};
+ }
+ function positionCost(day,p){
+   if(knownBy()||!window.FundingEvidence)return null;
+   const spots=D.marketCompass?.anchors?.[day]?.spots;
+   return FundingEvidence.costs(window.ETF_BOARDS_DATA?.subscriptionCost,day,spots)
+     .find(row=>row.name===names[p]&&ok(row.anchor))||null;
  }
  function productStrip(day,selected){
-   const group=document.createElement('div');group.className='position-strip';group.setAttribute('aria-label','四指数持仓对照');
+   const group=document.createElement('div');group.className='position-strip position-compare';group.setAttribute('aria-label','四指数持仓对照');
    for(const p of products){
-     const g=D.futuresPositions[day][p],b=document.createElement('button');
+     const g=D.futuresPositions[day][p],b=document.createElement('button'),f=books[day].f,front=codes(f,p)[0],x=g?.contracts[front],cost=positionCost(day,p);
+     if(!g||!x)continue;
      b.type='button';b.setAttribute('aria-pressed',String(p===selected));b.title='查看'+names[p]+'逐合约分析';
-     b.innerHTML='<small>'+esc(p)+' · '+esc(names[p])+'</small><strong>'+num(g.oi/10000,' 万手')+'</strong><span>总持仓日变 '+num(g.dayChange,' 手',true)+'</span>';
+     const pair=(k,v)=>'<span>'+esc(k)+'<b>'+esc(v)+'</b></span>';
+     b.innerHTML='<small>'+esc(p)+' · '+esc(names[p])+'<em>'+esc(priceState(x.pricePct,f[front][2]))+'</em></small>'+
+       '<strong>'+num(g.oi/10000,' 万手')+'</strong>'+pair('总持仓日变',num(g.dayChange,' 手',true))+
+       pair(front+' 基差',num(x.basis,' 点',true))+(cost?pair('ETF 成本偏离',num(cost.gap,'%',true)):'');
      b.onclick=()=>{const ctl=root.querySelector('[data-key=seatProd]');ctl.value=p;ctl.dispatchEvent(new Event('change',{bubbles:true}));root.querySelector('[data-key=seatProd]')?.focus()};group.append(b);
    }
    root.append(group);
@@ -107,18 +112,26 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    const op={IM:'MO',IF:'IO',IH:'HO'}[p],prev=calendar.filter(d=>d<day).at(-1);
    const opt=books[day]?.research?.[op],old=books[prev]?.research?.[op],diff=(a,b)=>ok(a)&&ok(b)?a-b:null;
    const iv=diff(opt?.iv30,old?.iv30),sk=diff(opt?.skew,old?.skew),wing=diff(opt?.p25,opt?.iv30);
-   const c=window.ETF_BOARDS_DATA?.subscriptionCost,j=c?.categories.indexOf(names[p])??-1,obs=j<0?null:c.history.filter(r=>r[0]<=day&&(!knownBy()||observed('fixed',r[0]))).at(-1);
-   const [cost,value]=obs?.[j+1]||[],gap=cost>0&&value>0?(value/cost-1)*100:null;
+   const cost=positionCost(day,p),rawVix=knownBy()?null:D.marketCompass?.risk?.[day]?.assets?.[{IM:3,IH:0,IF:1}[p]];
    const [cycles,avg]=x.peers[6],other=diff(g.dayChange,ch);
+   const volume=books[day].f[focus][0],intensity=ok(ch)&&volume>0?Math.abs(ch)/volume*100:null;
+   const front=window.FundingEvidence?.rollingFront(D,calendar,day,p);
+   const protection=ok(sk)&&ok(iv)?sk>0&&iv>0?'平值隐波与认沽偏度同步上行，下行保护相对加价':sk<0&&iv<0?'平值隐波与认沽偏度均回落，保护定价降温':sk>0?'认沽偏度抬升，但平值隐波未同步上行':iv>0?'平值隐波抬升，认沽偏度未同步上行':'平值隐波与偏度未同时抬升':'缺少可比期权证据，不能据此确认保护需求';
+   const basis=ok(x.basis5)&&ok(x.basis)?(x.basis5>0&&x.basis<0?'贴水较五日前收窄':x.basis5<0?'期货相对现货较五日前走弱':x.basis5>0?'期货相对现货较五日前走强':'基差与五日前持平'):'缺少五日前的基差对照';
+   const check=ok(x.basis)&&x.basis<0?'看贴水能否继续收窄':'看期货相对现货能否持续走强';
+   const verify=op&&ok(sk)?(sk>0?'、认沽偏度能否回落':'、认沽偏度是否再度抬升'):'';
+   const relative=cost?'指数'+(cost.price<cost.anchor?'低于':cost.price>cost.anchor?'高于':'等于')+' ETF 折算成本 '+fmt(cost.anchor)+' 点。':'';
    const details=[
-     ['持仓',focus+' 价格 '+num(x.pricePct,'%',true)+'，持仓变化 '+num(ch,' 手',true)+'；全品种 '+num(g.dayChange,' 手',true)+'，扣除所选合约后的净变化 '+num(other,' 手',true)+'（含合约进出）。'],
-     ['基差','收盘 '+num(x.basis,' 点',true)+'；同合约近5日变化 '+num(x.basis5,' 点',true)+'。较同交割阶段均值 '+num(diff(x.basis,avg),' 点',true)+'（'+cycles+' 个可比周期）。'],
-     ['期权',op?'同标的30天平值隐波 '+pct(opt?.iv30)+'，较上个交易日 '+num(iv,' 点',true)+'；25Δ认沽减认购 '+num(opt?.skew,' 点',true)+'（日变 '+num(sk,' 点',true)+'），认沽翼比平值 '+num(wing,' 点',true)+'。按结算价计算，非盘中 IVX。':'无同标的中金所指数期权，不以中证1000替代。'],
-     ['ETF 成本',ok(gap)?obs[0]+' 收盘，观察期新增 ETF 份额的净值市值较留存成本 '+num(gap,'%',true)+'。这是申赎批次估算，不是投资者持仓成本。':'无可比的留存份额，不估算。']
+     ['持仓',focus+' 价格 '+num(x.pricePct,'%',true)+'，日增减 '+num(ch,' 手',true)+'，占成交量的 '+pct(intensity)+'（取绝对值）；其余合约合计 '+num(other,' 手',true)+'，含合约进出。'],
+     ['基差','收盘 '+num(x.basis,' 点',true)+'；同合约近 5 日 '+num(x.basis5,' 点',true)+'；较同交割阶段均值 '+num(diff(x.basis,avg),' 点',true)+'（'+cycles+' 个可比周期）。']
    ];
-   const basis=ok(x.basis5)&&ok(x.basis)?(x.basis5>0&&x.basis<0?'贴水仍在，但期货相对现货已走强':x.basis5<0?'期货相对现货较五日前走弱':x.basis5>0?'期货相对现货较五日前走强':'基差与五日前持平'):'缺基差对照';
-   const risk=ok(iv)&&ok(sk)?iv>0&&sk>0?'隐波和认沽偏度均上升，下行保护相对更贵':iv<0&&sk<0?'隐波和认沽偏度均回落，保护定价降温':'波动定价与下行保护没有同步升温':'期权证据不足以确认风险是否缓和';
-   return {details,judgment:priceState(x.pricePct,ch)+'；'+basis+'；'+risk+'。'+(ok(x.basis)&&x.basis<0?'下一步看贴水是否继续收窄，并与同标的保护定价交叉确认。':'下一步看基差变化能否持续，不以单日增减仓判断多空胜负。')};
+   if(front)details.push(['滚动近月',front.front+' 持仓变化 Z20 '+(ok(front.z)?num(front.z,' σ',true):'样本 '+front.count+'/20')+'，5 日基差变化 '+num(front.delta,' 点',true)+(front.roll?'。区间从 '+front.prior+' 切换至 '+front.front+'，含换月影响。':'。')]);
+   const vixText=ok(rawVix?.[0])?'同标的波指 '+fmt(rawVix[0])+'（日变 '+num(rawVix[1],' 点',true)+'）。':'';
+   details.push(['期权',op?vixText+'30 天平值隐波 '+pct(opt?.iv30)+'（日变 '+num(iv,' 点',true)+'），25Δ 认沽减认购 '+num(opt?.skew,' 点',true)+'（日变 '+num(sk,' 点',true)+'），认沽翼减平值 '+num(wing,' 点',true)+'。隐波按结算价计算，非盘中 IVX。':'无同标的中金所股指期权，不做代理。']);
+   if(cost)details.push(['ETF 成本',day+' 收盘 '+num(cost.price,' 点')+'，新增留存份额折算成本 '+num(cost.anchor,' 点')+'，偏离 '+num(cost.gap,'%',true)+'。']);
+   else details.push(['ETF 成本',knownBy()?'申赎成本为事后复算，不进入当时判断。':'同日留存成本或指数收盘不完整，不用旧值替代。']);
+   const confirmation=op?protection:'需结合后续持仓与基差核对';
+   return {sk,details,judgment:basis+'，'+confirmation+'。'+relative+'下一步'+check+verify+'。'};
  }
  function seats(){
    if(!dates.length){head('期指持仓','暂无经过核验的交易所日表。');return}
@@ -141,11 +154,12 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    }
    const focus=state.seatMonth==='all'?months[0]:filter,x=g.contracts[focus],ch=book[focus][2];
    productStrip(day,p);
-   const read=positionReadout(x,ch,g,p);
+   const ev=positionEvidence(day,p,focus,x,ch,g),read=positionReadout(x,ch,p,ev);
    const panel=document.createElement('section');panel.className='position-reading';
-   const ev=positionEvidence(day,p,focus,x,ch,g);
-   panel.innerHTML='<small>'+esc(names[p]+' · '+focus+(state.seatMonth==='all'?'（近月）':'')+' · '+day+' 收盘')+'</small><h3>'+esc(read.tag+'｜'+read.label)+'</h3><p>'+esc(read.body)+'</p><dl class="position-facts">'+ev.details.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><p><strong>综合研判　</strong>'+esc(ev.judgment)+'</p>';root.append(panel);
-   statline([['所选合约持仓',num(book[focus][1],' 手'),focus+' · 日变 '+num(ch,' 手',true)],['20日变化强度',num(x.z20,' σ',true),'同合约此前 '+x.priorN+' / 20 日；标准差为零不计算'],['收盘基差',num(x.basis,' 点',true),'期货减现货；5日变化 '+num(x.basis5,' 点',true)],['合约价格日变',num(x.pricePct,'%',true),'同一合约收盘对收盘']]);
+   panel.classList.add('position-cross');
+   panel.innerHTML='<small>'+esc(names[p]+' · '+focus+(state.seatMonth==='all'?'（近月）':'')+' · '+day+' 收盘')+'</small><h3>'+esc(read.title)+'</h3><p>'+esc(read.direction)+'</p><dl class="position-facts">'+ev.details.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><p><strong>综合研判　</strong>'+esc(ev.judgment)+'</p>'+
+     '<details class="position-method"><summary>持仓、波动与成本怎么算</summary><p>同合约 Z20 用所选合约的当日增减与此前 20 个交易日比较。滚动近月 Z20 取每日近月合约自身的日增减，不相减两个不同合约的持仓。5 日滚动基差可能跨月。</p><p>持仓变化强度 = 当日持仓变化绝对值 ÷ 成交量，不是多空方向。波指和 30 天平值隐波口径不同，前者取 iFinD 收盘，后者取模型估计，日变均按上一交易日。</p><p>折算成本 = 同日指数收盘 × 观察期留存份额成本 ÷ 份额净值市值，只反映近期新增且未赎回的 ETF 份额，不代表全体投资者的实际成本。</p></details>';root.append(panel);
+   statline([['所选合约持仓',num(book[focus][1],' 手'),focus+' · 日变 '+num(ch,' 手',true)],['同合约持仓变化 Z20',num(x.z20,' σ',true),'同合约此前 '+x.priorN+' / 20 日；标准差为零不计算'],['收盘基差',num(x.basis,' 点',true),'期货减现货；5日变化 '+num(x.basis5,' 点',true)],['合约价格日变',num(x.pricePct,'%',true),'同一合约收盘对收盘']]);
    table('各挂牌月 · 价格与持仓',['合约','量价状态','持仓（手）','日变化（手）','价格日变（%）','持仓变化 Z20','基差（点）','5日基差变化（点）'],months.map(k=>{const y=g.contracts[k];return [k,priceState(y.pricePct,book[k][2]),book[k][1],book[k][2],y.pricePct,ok(y.z20)?y.z20:y.priorN<20?'仅 '+y.priorN+' / 20 日':'历史变化无波动',y.basis,y.basis5]}),['','','int','sign','sign','sign','sign','sign']);
    if(ok(x.z20))signal(focus+' 今日持仓增减比此前20个交易日的日均增减'+(x.z20<0?'低 ':x.z20>0?'高 ':'相差 ')+fmt(Math.abs(x.z20))+' 个标准差；衡量变化是否异常，不是涨跌概率。');
    const roll=g.rollCap==null?'近月不可比，不判断移仓。':g.rollCap>0?'近月减仓、较远合约 '+g.farAdds.join('、')+' 增仓；最多 '+fmt(g.rollCap,0)+' 手在数量上相互抵消，不是已确认的移仓量。':'未见近月减仓与同合约远月增仓同时出现。';
@@ -401,11 +415,19 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    if(etfs[day]&&!fundLens.overview(day))chart1('ETF 期权 · 未来30天波动定价',day,funds.map(k=>names[k]),[bar('30天平值隐波',funds.map(k=>etfs[day].research[k].iv30),col[0]),bar('过去30天实波',funds.map(k=>etfs[day].research[k].rv30),col[1])],'年化 %','每个指数仅取一只代表 ETF 的期权链，单独比较未来定价和过去波动，不与股指期权加总。');
  }
  function vix(){
-   const breadth=D.vixBreadth||[],raw=D.vixCloses,series=raw?.series||{},entries=Object.entries(series);
+   const limit=selectedDate(),available=(D.vixBreadth||[]).filter(r=>!limit||r[0]<=limit);
+   const day=observationDay('vixDay',available.map(r=>r[0]));
+   const breadth=available.filter(r=>r[0]<=day),raw=D.vixCloses;
+   // Independent local histories can advance after the A-share close; a dated replay cannot.
+   const pinned=!!limit||new URLSearchParams(location.search).has('volDay');
+   const entries=Object.entries(raw?.series||{}).map(([k,v])=>[k,{...v,
+     points:v.points.filter(([d])=>v.group==='海外'?(!pinned||d<day):d<=day)}]);
+   const series=Object.fromEntries(entries);
    if(!breadth.length){head('波动率指数 · VIX','尚无可比的境内收盘记录。');return}
-   const ctl=select('vixWindow','图表区间',[['5','近一周 · 5期'],['20','近一月 · 20期'],['250','近一年 · 250期'],['all','全部记录']],'20');
+   const ctl=select('vixDay','观察日',available.map(r=>r[0]).reverse(),day)+select('vixWindow','图表区间',[['5','近一周 · 5期'],['20','近一月 · 20期'],['120','近半年 · 120期'],['250','近一年 · 250期'],['all','全部记录']],'120');
    const tail=a=>state.vixWindow==='all'?a:a.slice(-Number(state.vixWindow));
-   head('波动率指数 · VIX','期权市场为波动开出的价格，不是买卖金额。',ctl);
+   head('波动率指数 · VIX','收盘复算 · 比较风险定价水平与风格差，不代表资金流入或流出。',ctl);
+   window.MarketCompass?.vix({root,D,B:window.ETF_BOARDS_DATA,day,tail,register});
    if(entries.length)chapter(1,'境内升降广度','宽基 ETF 与股指期权');
    {
      const [day,etf,idx]=breadth.at(-1);
@@ -425,7 +447,7 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
      let ctrl=select('vixGroup','观察范围',groups,groups[0]?.[0]);
      const subset=entries.filter(([,s])=>s.group===state.vixGroup);
      if(subset.length)ctrl+=select('vixSeries','观察标的',subset.map(([k,s])=>[k,s.name]),subset[0][0]);
-     chapter(2,'波动率指数明细','本机核验序列',ctrl);
+     chapter(2,'波动率指数明细',state.vixGroup==='海外'?(pinned?'境内所选日之前的海外收盘':'海外独立更新 · 以各市场收盘日为准'):'本机核验序列',ctrl);
      const selected=series[state.vixSeries];
      if(!selected?.points?.length){signal('这条序列还没有通过核验的收盘值。');return}
      function metrics(s){
@@ -576,3 +598,578 @@ window.etfOptionLens=function({etfs,funds,names,metrics,ok,fmt,sg,pct,ratio,skew
  }
  return {common,summary,overview,provenance,front,sameExpiry,interest,interestChart,officialPCR};
 };
+
+;
+/* Calculations shared by the screen, the copyable brief and the event audit.
+   A date is always an explicit observation, never "the last non-empty item". */
+(() => {
+  'use strict';
+  const ok=Number.isFinite;
+  const add=xs=>xs.length && xs.every(ok)?xs.reduce((a,b)=>a+b,0):null;
+  const diff=(a,b)=>ok(a)&&ok(b)?a-b:null;
+  const ratio=(a,b)=>ok(a)&&ok(b)&&b>0?a/b:null;
+  const pct=(a,b)=>ratio(a,b)==null?null:100*(a/b-1);
+  const shift=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10);
+  const productNames=['上证50','沪深300','中证500','中证1000'];
+  const optionKeys=['HO','IO','510500','MO'];
+  const symbolKeys=['IH','IF','IC','IM'];
+  const horizons=[1,3,5,10];
+
+  function pricing(D,day,i){
+    const code=optionKeys[i],book=(i===2?D.etfOptions:D.derivatives)?.[day];
+    const opt=book?.research?.[code],timer=ratio(opt?.iv30,opt?.iv60);
+    const months=Object.keys(book?.o||{}).filter(m=>m.startsWith(code)&&book.o[m].expiry>day).sort();
+    const front=months[0];
+    return {code,front,expiry:book?.o?.[front]?.expiry,iv:opt?.iv30,far:opt?.iv60,timer,skew:opt?.skew,
+      wing:diff(opt?.p25,opt?.iv30),pcr:opt?.pcrVol};
+  }
+
+  function volatility(D,day,previous){
+    const r=D.marketCompass?.risk?.[day];
+    if(!r)return null;
+    const [mix,blue,small,gap]=r.groups;
+    const nodes=r.assets.map(([value,move,rank,hv],i)=>{
+      const q=pricing(D,day,i),prior=pricing(D,previous,i);
+      return {label:productNames[i]+(i===2?' ETF':''),value,move,rank,hv,edge:diff(value,hv),...q,
+        delta:diff(q.iv,prior.iv),swing:diff(q.skew,prior.skew),wingChange:diff(q.wing,prior.wing)};
+    });
+    const terms=nodes.filter(n=>ok(n.timer));
+    return {mix,blue,small,gap,multiple:ratio(small[0],blue[0]),us:r.us,
+      usGap:diff(blue[0],r.us?.[1]),nodes,inverse:terms.filter(n=>n.timer>1).length,n:terms.length};
+  }
+
+  function costs(ledger,day,spots){
+    const row=ledger?.history?.find(r=>r[0]===day);
+    return productNames.map((name,i)=>{
+      const j=ledger?.categories.indexOf(name)??-1;
+      const [basis,value]=j>=0?row?.[j+1]||[]:[];
+      const price=spots?.[i];
+      return {name,price,gap:basis>0&&value>0?pct(value,basis):null,
+        anchor:basis>0&&value>0&&price>0?price*basis/value:null};
+    });
+  }
+
+  function styleShare(D,day){
+    const a=D.turnover[day];
+    if(!a)return null;
+    const values=productNames.map(n=>a[D.categories.indexOf(n)]);
+    const share=ratio(add(values.slice(2)),add(values));
+    return ok(share)?share*100:null;
+  }
+
+  function future(D,day,prev,contractTerm){
+    const rows=D.derivatives[day]?.f||{};
+    // Use the same delivery month for the cross-section; compare the same
+    // instrument yesterday even if the volume leader changed.
+    const im=Object.keys(rows).filter(s=>s.startsWith('IM')&&rows[s][0]>0).sort((a,b)=>rows[b][0]-rows[a][0]||a.localeCompare(b))[0];
+    if(!im)return {};
+    const index='IF'+im.slice(2);
+    const lookup=(d,k,s)=>D.curve[k]?.[d]?.find(r=>r[0]===s)?.[2];
+    const price=lookup(day,'000852.SH',im),old=lookup(prev,'000852.SH',im);
+    const big=rows[index]?lookup(day,'000300.SH',index):null;
+    const [expiry,days]=contractTerm(im,day,price);
+    const annual=x=>ok(x)&&days>0?x*365/days:null;
+    const pairs=Object.entries(rows).filter(([,r])=>r[3]);
+    const netChange=parts=>add(parts.map(([,r])=>diff(r[3][2],r[3][3])));
+    const seats=pairs.filter(([sym])=>sym.startsWith('IM'));
+    return {im,index,price,delta:diff(price,old),expiry,days,annual:annual(price),big:annual(big),
+      spread:annual(diff(price,big)),change:D.futuresPositions[day]?.IM?.dayChange,
+      net:netChange(seats),seatCount:seats.length,totalNet:netChange(pairs),coverage:pairs.length,listed:Object.keys(rows).length};
+  }
+
+  function supply(D,day){
+    const archive=D.marketCompass?.supply?.[day],until=shift(day,30);
+    const ref=D.risk?.['000852.SH']?.latest;
+    const eligible=ref?.day===day?ref.cohorts.filter(c=>!c.first['80']&&c.initial>0):[];
+    const nearest=eligible.length?Math.max(...eligible.map(c=>.8*c.initial)):null;
+    const buffer=nearest?pct(nearest,ref.close):null;
+    const valid=archive?.stamp<=day&&archive.until===until&&archive.peakDay>day&&archive.peakDay<=until;
+    return {until,buffer,nearest,remaining:eligible.length,...(valid?archive:{})};
+  }
+
+  function describe(D,B,day,contractTerm){
+    const ledger=B?.subscriptionCost,book=D.marketCompass;
+    const path=book.path.filter(r=>r[0]<=day);
+    const today=path.at(-1),prior=path.at(-2),prev=prior?.[0];
+    if(today?.[0]!==day)return null;
+    const vol=volatility(D,day,prev),tape=book.tape[day],yest=book.tape[prev],anchors=book.anchors[day];
+    const chain=future(D,day,prev,contractTerm),q=pricing(D,day,3);
+    const spot=anchors?.spots?.[3];
+    const sd=q.iv>0&&spot>0?spot*q.iv/100*Math.sqrt(30/365):null;
+    const band=ok(sd)?[spot-sd,spot+sd]:null;
+    const a=pct(today[1],prior?.[1]),b=pct(today[2],prior?.[2]);
+    const share=styleShare(D,day),premium=diff(tape?.small,tape?.large);
+    const style={a,b,share,spread:diff(a,b),shareDelta:diff(share,styleShare(D,prev)),premium};
+    const cost=costs(ledger,day,anchors?.spots),release=supply(D,day);
+    const margin=D.margin['沪深京'].find(r=>r[0]===day),stock=D.mainFlow[day];
+    const sum=r=>r?.length===D.categories.length+1?add(r.slice(1)):null;
+    const net=sum(D.net.find(r=>r[0]===day));
+    const days=path.slice(-5).map(r=>r[0]),five=days.length===5;
+    const previous=path.slice(-121,-1).map(([d])=>D.mainFlow[d]?.net).filter(ok);
+    const rank=ok(stock?.net)&&previous.length>=10?(previous.filter(x=>x<stock.net).length+.5*previous.filter(x=>x===stock.net).length)*100/previous.length:null;
+    return {day,prev,vol,tape,anchors,chain,q,band,spot,style,cost,release,margin,stock,net,weighted:today[3],
+      navDelta:diff(tape?.premium,yest?.premium),mainN:previous.length,rank,
+      flows:[margin?.[2],net,stock?.net],ivDelta:diff(q.iv,pricing(D,prev,3).iv),
+      skewDelta:diff(q.skew,pricing(D,prev,3).skew),
+      week:five?[add(days.map(d=>D.margin['沪深京'].find(r=>r[0]===d)?.[2])),
+        add(days.map(d=>sum(D.net.find(r=>r[0]===d)))),add(days.map(d=>D.mainFlow[d]?.net))]:[]};
+  }
+
+  function summary(values){
+    const a=values.filter(ok).sort((a,b)=>a-b),n=a.length;
+    if(!n)return {n:0};
+    return {n,mean:add(a)/n,up:100*a.filter(x=>x>0).length/n,
+      median:(a[Math.floor((n-1)/2)]+a[Math.floor(n/2)])/2};
+  }
+  function eventStudy(path,rule,mode){
+    const {field,target,test}=rule;
+    const sample=[],control=[],observations=[];
+    const end=path.length-1;
+    for(let i=Math.max(0,end-250);i<end;i++){
+      const row=path[i],v=row[field],base=row[target];
+      if(!ok(v)||!ok(base)||base<=0)continue;
+      // Only compare outcomes inside the same evidence window. The current day
+      // may be an endpoint but never a past trigger.
+      const results=horizons.map(h=>path[i+h]?.[target]>0?pct(path[i+h][target],base):null);
+      observations.push(row.day);
+      control.push(results);
+      const prior=path[i-1]?.[field];
+      if(test(v)&&(mode!=='enter'||ok(prior)&&!test(prior))){
+        sample.push({day:row.day,value:v,results});
+      }
+    }
+    const current=path[end]?.[field],prior=path[end-1]?.[field];
+    const active=ok(current)&&test(current);
+    const entry=active&&ok(prior)&&!test(prior);
+    const stats=horizons.map((h,k)=>{
+      const stat=summary(sample.map(r=>r.results[k]));
+      const base=summary(control.map(r=>r[k]));
+      return {...stat,base,excess:diff(stat.mean,base.mean)};
+    });
+    return {...rule,current,active,entry,stats,sample,first:observations[0],n:observations.length};
+  }
+
+  function events(D,B,day,mode='all'){
+    const ledger=B?.subscriptionCost,book=D.marketCompass;
+    const costs300=new Map((ledger?.history||[]).map(r=>{
+      const j=ledger.categories.indexOf('沪深300');
+      const [basis,value]=j>=0?r[j+1]||[]:[];
+      return [r[0],basis>0&&value>0?pct(value,basis):null];
+    }));
+    const finance=new Map(D.margin['沪深京'].map(([d,,n])=>[d,n]));
+    const etfs=new Map([...(D.etfHistory?.rows||[]),...D.net].map(([d,...xs])=>[d,xs.length===D.categories.length?add(xs):null]));
+    const path=book.path.filter(r=>r[0]<=day).slice(-252).map(([d,im,ifx,weighted])=>{
+      const risk=book.risk[d]?.groups;
+      return {day:d,im,ifx,weighted,finance:finance.get(d),net:etfs.get(d),
+        cost:costs300.get(d),vol:risk?.[0]?.[2],spread:risk?.[3]?.[2]};
+    });
+    if(path.at(-1)?.day!==day)return [];
+    const rules=[
+      ['marginUp','融资净买入','finance','im','亿',80,true],
+      ['marginDown','融资净买入','finance','im','亿',-80,false],
+      ['etfUp','宽基 ETF 净申购','net','im','亿',100,true],
+      ['etfDown','宽基 ETF 净申购','net','im','亿',-100,false],
+      ['im','IM 成交加权基差','weighted','im','%',-1.8,false],
+      ['cost','沪深300 ETF 成本偏离','cost','ifx','%',-2,false],
+      ['vol','综合波指分位','vol','ifx','%',80,true],
+      ['spread','波动剪刀差分位','spread','im','%',80,true]
+    ];
+    return rules.map(([key,name,field,target,unit,level,upper])=>eventStudy(path,{
+      key,name,field,target,unit,level,upper,test:x=>upper?x>=level:x<=level,
+      index:target==='im'?'中证1000':'沪深300'
+    },mode)).sort((a,b)=>Number(b.active)-Number(a.active));
+  }
+
+  // Each day contributes the exchange change of its own front contract, never a splice of OI levels.
+  function rollingFront(D,days,day,product){
+    const entries=days.filter(t=>t<=day).slice(-21).map(t=>{
+      const book=D.derivatives[t]?.f||{},ks=Object.keys(book).filter(k=>k.startsWith(product)).sort();
+      const key=ks.length===4?ks[0]:null;
+      return {key,change:book[key]?.[2],basis:D.futuresPositions[t]?.[product]?.contracts?.[key]?.basis};
+    });
+    const now=entries.at(-1),old=entries.at(-6);
+    if(days.indexOf(day)<0||!now?.key)return null;
+    const prior=entries.slice(0,-1).map(v=>v.change),count=prior.filter(ok).length;
+    const mean=count===20?add(prior)/20:null;
+    const sd=ok(mean)?Math.sqrt(add(prior.map(x=>(x-mean)**2))/20):null;
+    const z=ratio(diff(now.change,mean),sd);
+    return {front:now.key,prior:old?.key,z,count,delta:diff(now.basis,old?.basis),roll:!!old?.key&&now.key!==old.key};
+  }
+
+  window.FundingEvidence={volatility,pricing,describe,events,eventStudy,summary,costs,rollingFront,horizons,
+    productNames,symbolKeys,styleShare,ratio,diff};
+})();
+
+
+;
+/* The screen and the portable brief share the same dated evidence object. */
+(() => {
+  'use strict';
+  const E=window.FundingEvidence,ok=Number.isFinite;
+  const html=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const icon=k=>'<svg class="mc-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-'+k+'"></use></svg>';
+  const amount=(v,unit='',signed=false,digits=2)=>{
+    if(!ok(v))return '待核';
+    const value=Math.abs(v)<.5*10**-digits?0:v;
+    return (signed&&value>0?'+':'')+value.toLocaleString('zh-CN',{minimumFractionDigits:digits,maximumFractionDigits:digits})+unit;
+  };
+  const n=(v,u='')=>amount(v,u),s=(v,u='')=>amount(v,u,true);
+  const cls=v=>!ok(v)||Math.abs(v)<.005?'':v>0?'mc-positive':'mc-negative';
+  const color=(v,u='',d=2)=>'<span class="'+cls(v)+'">'+amount(v,u,true,d)+'</span>';
+  const el=(tag,classes,body='',parent)=>{
+    const z=document.createElement(tag);z.className=classes;z.innerHTML=body;parent?.append(z);return z;
+  };
+  const missing='未取得同日记录';
+  const args=(t,v)=>'<div><dt>'+html(t)+'</dt><dd>'+v+'</dd></div>';
+  function gauge(rank,title){
+    const score=ok(rank)?Math.max(0,Math.min(100,rank)):null;
+    const r=54,x=64,y=65,at=p=>[x-r*Math.cos(p*Math.PI/100),y-r*Math.sin(p*Math.PI/100)].join(' ');
+    const arcs=['#14887d','#47b3ae','#6593e8','#ed9d33','#ed5846'].map((c,i)=>
+      '<path d="M '+at(i*20+1)+' A54 54 0 0 1 '+at(i*20+19)+'" stroke="'+(score===null?'#dfe4ed':c)+'"/>');
+    return '<svg class="mc-gauge" viewBox="0 0 128 80" role="img" aria-label="'+html(title+' · 此前120日分位 '+n(score,'%'))+'">'+
+      '<g fill="none" stroke-width="9" stroke-linecap="butt">'+arcs.join('')+'</g>'+
+      (score==null?'':'<g transform="rotate('+score*1.8+' 64 65)" fill="currentColor"><path d="M18 65 L64 61 L64 69 Z"/><circle cx="64" cy="65" r="6"/></g>')+
+      '<text x="5" y="79">0</text><text x="123" y="79" text-anchor="end">100</text></svg>';
+  }
+  function riskTitle(vol){
+    if(!vol)return '波动定价待核';
+    const m=vol.mix[2],g=vol.gap[2];
+    if(!ok(m)||!ok(g))return '分位样本不足';
+    if(g>=75)return m>=75?'整体偏高，中小盘溢价更高':'中小盘相对溢价偏高';
+    if(g<=25)return m>=75?'整体偏高，风格差距偏小':'大小盘定价差处于低位';
+    return m>=75?'整体波动定价偏高':m<=25?'整体波动定价偏低':'整体波动定价居中';
+  }
+  function context(vol){
+    if(!vol||!ok(vol.mix[0]))return '四个标的未在同日配齐，不计算综合值。';
+    if(!ok(vol.mix[2])||!ok(vol.gap[2]))return '同日加权，需满此前 120 个交易日才比较分位。';
+    const [a,b]=[vol.blue[2],vol.small[2]];
+    const cause=a<=25&&b<75&&vol.gap[2]>=75?'蓝筹定价偏低，不能把差距大理解为中小盘全面恐慌。':
+      b>=75&&a<75?'中小盘的风险定价更突出，先看认沽偏度是否同步抬升。':
+      a>=75&&b>=75?'两组都在各自高位，关注高波动能否从近端向远端延伸。':
+      a<=25&&b<=25?'两组定价都偏低，仍需与实际波动对照。':
+      '综合水平和风格差是两个问题，波动抬升不等于看跌。';
+    return '综合处于 '+n(vol.mix[2],'%')+' 分位，剪刀差处于 '+n(vol.gap[2],'%')+' 分位。'+cause;
+  }
+  function money(m){
+    const got=m.flows.filter(ok),positive=got.filter(v=>v>0).length,negative=got.filter(v=>v<0).length;
+    if(got.length<3)return '资金待核 '+(3-got.length)+' 项';
+    return positive===3?'三项同向流入':negative===3?'三项同向流出':positive&&negative?'资金分歧':'资金方向有别';
+  }
+  function styleTitle(m){
+    const x=m.style;
+    if(!ok(x.spread))return '指数待核';
+    if(Math.abs(x.spread)<.05)return '大小盘接近';
+    return x.spread>0?'中证1000相对强':'沪深300相对强';
+  }
+  function pressure(m){
+    const f=m.chain,v=m.ivDelta,k=m.skewDelta,b=f.delta;
+    if(!ok(b)||!ok(k)||!ok(v))return '同月基差或期权报价不齐，不判断保护需求是否同步。';
+    const words='IM 活跃合约'+(b>=.005?(f.price<0?'贴水较昨收窄':'基差较昨走强'):b<=-.005?'基差较昨走弱':'基差较昨持平');
+    if(v>=.005&&k>=.005)return words+(b>=.005?'，但':'，同时')+'隐波和认沽偏度上升，保护定价仍在升温。';
+    if(v<=-.005&&k<=-.005)return words+(b<=-.005?'，但':'，同时')+'隐波和认沽偏度回落，保护定价降温。';
+    return words+'，波动水平与认沽偏度未同向变化，尚未形成一致信号。';
+  }
+  function trigger(m){
+    const v=m.vol,spread=m.style.spread;
+    if(!ok(m.chain.delta)||!ok(m.skewDelta))return '等同一交易日的期指和期权报价齐备，再判断是否出现分歧。';
+    if(m.skewDelta>0&&m.ivDelta>0)return '下一步看 IM 基差能否走强、认沽偏度能否回落。两者同时出现，才更支持压力缓和。';
+    if(ok(spread)&&spread<0&&v?.gap[2]>=75)return '若中证1000相对转强、波动剪刀差同步回落，才更支持风格压力缓和。';
+    return m.chain.delta>0?'若基差继续走强、认沽偏度同步回落，风险缓和的证据会更充分。':'若基差继续走弱，同时隐波和认沽偏度上升，再警惕对冲压力扩大。';
+  }
+
+  function factors(m){
+    const [mg,net,main]=m.flows,stock=m.stock,t=m.tape,c=m.cost,q=m.q,f=m.chain,r=m.release;
+    return [
+      ['融资',s(mg,' 亿'),'余额 '+n(m.margin?.[1],' 亿'),'近 5 日净买入 '+s(m.week[0],' 亿'),'margin'],
+      ['宽基 ETF',s(net,' 亿'),t?'20 只成交 '+n(t.amount,' 亿'):'近 5 日 '+s(m.week[1],' 亿'),
+        t?'同篮子成交较前日 '+s(t.change,'%')+'，收盘折溢价 '+s(t.premium,'%'):'固定十类净申赎','etf'],
+      ['主力订单',s(main,' 亿'),stock?stock.positive+' / '+stock.n+' 只净流入':missing,
+        '近 5 日 '+s(m.week[2],' 亿')+(ok(m.rank)?'，此前 '+m.mainN+' 日分位 '+n(m.rank,'%'):''),'mainFlow'],
+      ['上榜多空增减差',amount(f.totalNet,' 手',true,0),f.im?'四品种双榜 '+f.coverage+' / '+f.listed+' 份，其中 IM '+amount(f.net,' 手',true,0)+'（'+f.seatCount+' / 4 份）':missing,
+        f.im?f.im+' 基差 '+s(f.price,'%')+'，IM 全合约持仓日变 '+amount(f.change,' 手',true,0):missing,'seats'],
+      ['指数期权',n(q.iv,'%'),'中证1000 · 30 日平值隐波',
+        '25Δ 认沽偏度 '+s(q.skew,' 点')+'，成交 PCR '+n(q.pcr),'options'],
+      ['宽基成本','沪深300 '+s(c[1].gap,'%'),'中证1000 '+s(c[3].gap,'%'),
+        '观察期新增份额的净值市值相对留存成本','etfCost'],
+      ['解禁与雪球',ok(r.total)?'未来 30 日 '+n(r.total,' 亿'):'解禁日历待核',
+        r.peakDay?'峰值 '+r.peakDay.slice(5)+' · '+n(r.peak,' 亿'):'无匹配日历',
+        ok(r.buffer)?'中证1000 再跌 '+n(-r.buffer,'%')+' 触及最近 80% 假设线':'无同日可比敲入线','unlocks']
+    ];
+  }
+
+  function pinText(anchor){
+    const a=anchor?.payout;
+    if(!a)return '持仓未齐';
+    return a[0]+' · '+n(a[2])+(a[2]!==a[3]?' 至 '+n(a[3]):'')+' 点';
+  }
+  const bandText=m=>m.band?m.band.map(v=>n(v)).join(' 至 ')+' 点':'同日隐波或点位待核';
+  function recap(m,title,events){
+    const x=m.style,f=m.chain,v=m.vol,t=m.tape;
+    const winners=t?.top.map(([code,name,amt,move,prem,vol])=>[code,name.replace(/etf/ig,'ETF'),n(amt),s(move,'%'),s(prem,'%'),s(vol,'%')]);
+    const rows=factors(m).map(([key,value,caption,detail])=>[key,value,caption+'。'+detail]);
+    const active=events.filter(r=>r.active);
+    const cond=active.map(r=>{const result=r.stats[2];return r.name+' '+s(r.current,r.unit)+'；'+r.index+' 后 5 日'+(result.n?'均值 '+s(result.mean,'%')+'，上涨占比 '+n(result.up,'%')+'（'+result.n+' 次），较可比日均值 '+s(result.excess,' 个百分点')+(result.n<10?'，仅作个例参考':''):'暂无到期样本')});
+    return [
+      {title:'收盘判断',lines:[title,pressure(m),trigger(m)]},
+      {title:'七项资金观察',headers:['维度','读数','补充证据'],rows},
+      {title:'风格与三市场',lines:[
+        styleTitle(m)+'。中证1000 '+s(x.a,'%')+'，沪深300 '+s(x.b,'%')+'，相差 '+s(x.spread,' 个百分点')+'。',
+        '四类宽基中，中小盘 ETF 成交占比 '+n(x.share,'%')+'，日变 '+s(x.shareDelta,' 个百分点')+'。重点 ETF 中小盘减蓝筹的收盘折溢价差 '+s(x.premium,' 个百分点')+'。',
+        f.im?f.im+' 年化基差 '+s(f.annual,'%')+'，同月 '+f.index+' '+s(f.big,'%')+'，相差 '+s(f.spread,' 个百分点')+'。':'同月期指数据待核。',
+        '中证1000 收盘 '+n(m.spot,' 点')+'，30 个自然日的一倍标准差估算区间 '+bandText(m)+'。最近未到期月静态最小赔付位置 '+pinText(m.anchors)+'。'
+      ]},
+      {title:'波动率与保护价格',lines:v?[
+        riskTitle(v)+'。综合 '+n(v.mix[0])+'，蓝筹 '+n(v.blue[0])+'，中小盘 '+n(v.small[0])+'，相差 '+s(v.gap[0],' 点')+'。'+context(v),
+        (v.n?'30 日平值隐波高于 60 日：'+v.inverse+' / '+v.n+' 个可比标的。':'')+(v.us?'美国 VIX '+n(v.us[1])+'（美股 '+v.us[0]+' 收盘，非同步）。':'')
+      ]:[missing]},
+      {title:'重点 ETF 成交前五',headers:['代码','名称','成交（亿）','涨跌','收盘折溢价','成交较前日'],rows:winners,
+        lines:[winners?'20 只重点 ETF 内排名。折溢价用同日收盘价与基金净值计算，不是盘中 IOPV。':'该日期没有完整的 20 只重点 ETF 日线对照。']},
+      {title:'触发条件与历史表现',lines:[...(cond.length?cond:['当天没有满足条件的可比项。']),
+        '仅回看此前 250 个交易日内的有效样本。以数据日收盘为起点，连日触发可重叠；部分数据收盘后才披露，不是可交易收益。']},
+      {title:'口径',lines:['申赎、融资和主力订单不相加。年化基差按期货相对现货的价格差和剩余天数简单折算。解禁不等于减持；敲入为月末等权假设，并非真实产品规模。波指为复盘啦分组观察值，波动区间和最小赔付位置不预测方向或到期点位。']}
+    ];
+  }
+
+  function brief(parent,m,title,events){
+    const doc=recap(m,title,events);
+    const date=m.day+' · 收盘复盘（事后核验）';
+    const text=['复盘啦 | 市场结构与 ETF 资金简报',date,...doc.map(z=>[z.title,
+      ...(z.rows?.length?[z.headers.join('　'),...z.rows.map(r=>r.join('　'))]:[]),...(z.lines||[])].join('\n'))].join('\n\n');
+    const action=(key,id,label)=>'<button type="button" data-act="'+key+'" title="'+label+'" aria-label="'+label+'">'+icon(id)+'<span>'+label+'</span></button>';
+    const table=z=>z.rows?.length?'<div class="mc-scroll"><table><thead><tr>'+z.headers.map(x=>'<th scope="col">'+html(x)+'</th>').join('')+'</tr></thead><tbody>'+
+      z.rows.map(r=>'<tr>'+r.map((x,i)=>'<td data-label="'+html(z.headers[i])+'">'+html(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'';
+    const sections=doc.map(z=>'<section><h4>'+z.title+'</h4>'+table(z)+(z.lines||[]).map(x=>'<p>'+html(x)+'</p>').join('')+'</section>').join('');
+    const dialog=el('dialog','mc-brief',
+      '<header><div><small>'+date+'</small><h3 id="mc-brief-title">市场结构与 ETF 资金简报</h3></div>'+
+      action('mode','moon','夜读')+action('close','x','关闭')+'</header>'+
+      '<article tabindex="0">'+sections+'</article><footer><span role="status"></span>'+
+      action('download','download','下载文本')+action('copy','copy','复制简报')+'</footer>',parent);
+    dialog.setAttribute('aria-labelledby','mc-brief-title');
+    dialog.onclose=()=>dialog.remove();
+    const button=k=>dialog.querySelector('[data-act='+k+']'),msg=dialog.querySelector('[role=status]');
+    button('close').onclick=()=>dialog.close();
+    const theme=night=>{
+      dialog.classList.toggle('mc-night',night);
+      button('mode').setAttribute('aria-pressed',String(night));
+      button('mode').innerHTML=icon(night?'sun':'moon')+'<span>夜读</span>';
+    };
+    let night=false;
+    try{night=localStorage.getItem('funding:brief-night')==='on'}catch{}
+    theme(night);
+    button('mode').onclick=()=>{theme(night=!night);try{localStorage.setItem('funding:brief-night',night?'on':'off')}catch{}};
+    button('download').onclick=()=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'}));
+      a.download='复盘啦-资金简报-'+m.day+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    };
+    button('copy').onclick=async()=>{
+      try{await navigator.clipboard.writeText(text);msg.textContent='已复制';return}catch{}
+      const temp=el('textarea','mc-copy','',dialog);temp.value=text;temp.select();
+      let copied=false;
+      try{copied=document.execCommand('copy')}catch{}
+      temp.remove();
+      if(!copied){
+        const r=document.createRange();r.selectNodeContents(dialog.querySelector('article'));
+        getSelection().removeAllRanges();getSelection().addRange(r);
+      }
+      msg.textContent=copied?'已复制':'已选中正文，可手动复制';
+    };
+    dialog.showModal();button('close').focus({preventScroll:true});
+  }
+
+  function conditions(root,D,B,day,initial,{riskOnly=false}={}){
+    const panel=el('section','mc mc-history','',root);
+    panel.id='mc-conditions';panel.tabIndex=-1;
+    const title=riskOnly?'波动高位后，指数怎么走？':'相似条件出现后，指数怎么走？';
+    const select=a=>riskOnly?a.filter(x=>x.key==='spread'||x.key==='vol'):a;
+    const triggered=select(initial).filter(x=>x.active).length;
+    panel.innerHTML='<div class="mc-heading"><h3>'+title+'</h3><div class="mc-switch" role="group" aria-label="重复触发口径">'+
+      '<button aria-pressed="true" data-kind="all">所有触发日</button><button aria-pressed="false" data-kind="enter">仅首次进入</button></div></div>'+
+      '<p class="mc-note"></p><div class="mc-scroll"><table class="mc-events"><thead><tr><th>条件与基准</th><th>当日</th><th>历史触发</th>'+
+      E.horizons.map(h=>'<th>后 '+h+' 日</th>').join('')+'</tr></thead><tbody></tbody></table></div><div class="mc-samples"></div>'+
+      '<details class="mc-method"><summary>样本、分母与回看口径</summary>'+
+      '<p>每项单独判断，不把多个条件同时成立当作联合胜率。此前 250 个交易日内，仅纳入指标和相应指数收盘齐全的观察日，不含本日。仅首次进入要求上一个交易日有记录且未满足条件，连续多日只记第一天。各期限从触发当日收盘算到第 N 个交易日收盘，终点不得晚于所选日。缺值或尚未到期不入分母，上涨指收益严格大于零。</p>'+
+      '<p>对照均值取同一指标有记录且该期限已可验证的所有观察日，包含触发日。阈值为固定观察线，并非择时模型；相邻样本可能重叠，历史频率不表示下一次上涨概率。收盘数据含事后披露，不能视作当时可实现的交易收益。</p>'+
+      (riskOnly?'':'<p>融资为沪深京净买入，净偿还以负数表示。宽基为固定十类的可比份额变动乘单位净值。IM 为当日四份合约相对现货的基差率，按当日成交量加权、未经年化。沪深300 ETF 成本偏离为新增份额净值市值相对留存成本的收益率。</p>')+
+      '<p>波指和剪刀差以每个历史日之前 120 个连续交易日为参照，不拿今天的分位线回填历史。</p></details>';
+    const details=panel.querySelector('.mc-samples'),body=panel.querySelector('tbody');
+    let mode='all';
+    const unit=(r,x)=>r.field==='vol'||r.field==='spread'?n(x,r.unit):s(x,r.unit);
+    function show(r,btn){
+      const open=btn.getAttribute('aria-expanded')!=='true';
+      body.querySelectorAll('button').forEach(b=>b.setAttribute('aria-expanded','false'));
+      details.replaceChildren();
+      if(!open)return;
+      btn.setAttribute('aria-expanded','true');
+      details.innerHTML='<div class="mc-heading"><h4>'+html(r.name)+' · '+r.index+'收盘表现</h4>'+
+        '<button class="mc-link" type="button">收起 '+icon('x')+'</button></div>'+
+        '<p class="mc-note">有指标记录 '+r.n+' 日'+(r.first?'，首个可比日 '+r.first:'')+'。相对均值为触发日均值减去可比日均值，单位为百分点。</p>'+
+        '<div class="mc-scroll"><table><thead><tr><th>触发日期</th><th>当日值</th>'+E.horizons.map(h=>'<th>后 '+h+' 日</th>').join('')+'</tr></thead><tbody>'+
+        [['中位数',x=>s(x.median,'%')],['可比日均值',x=>s(x.base.mean,'%')+'（'+x.base.n+'）'],['相对均值',x=>s(x.excess,' 点')]].map(([label,read])=>'<tr><th colspan="2">'+label+'</th>'+r.stats.map(x=>'<td>'+read(x)+'</td>').join('')+'</tr>').join('')+
+        r.sample.slice().reverse().map(x=>'<tr><th>'+x.day+'</th><td>'+unit(r,x.value)+'</td>'+x.results.map(v=>'<td>'+(ok(v)?color(v,'%'):'未到期或缺值')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+      details.querySelector('button').onclick=()=>{show(r,btn);btn.focus()};
+      details.scrollIntoView({block:'nearest'});
+    }
+    function draw(data){
+      const rows=select(data);details.replaceChildren();
+      panel.querySelector('p').textContent=day+' · 满足 '+triggered+' 项'+(mode==='enter'?'，新进入 '+rows.filter(r=>r.entry).length+' 项':'')+'。每格为平均涨跌幅、上涨占比和有效次数。触发项另列同期可比日均值。样本不足 10 次仅作个例参考。';
+      body.innerHTML=rows.map(r=>{
+        const label=r.active?(mode==='enter'?(r.entry?'新进入':'已满足'):'已满足'):'';
+        const title='<span>'+html(r.name)+' <span class="mc-limit">'+(r.upper?'≥ ':'≤ ')+unit(r,r.level)+'</span></span>';
+        return '<tr'+(r.active?' class="mc-active"':'')+'><th scope="row">'+(r.sample.length?
+          '<button type="button" aria-expanded="false" data-case="'+r.key+'" title="查看逐日样本和可比日对照">'+title+icon('chevron-right')+'</button>':title)+
+          '<small>'+r.index+'</small></th><td>'+unit(r,r.current)+(label?'<small class="mc-hit">'+label+'</small>':'')+'</td>'+
+          '<td>'+r.sample.length+' 次<small>可比 '+r.n+' 日</small></td>'+r.stats.map(x=>x.n?
+            '<td>'+color(x.mean,'%')+'<small class="'+(x.n<10?'mc-thin':'')+'">'+n(x.up,'%')+' · '+x.n+' 次</small>'+(r.active?'<small class="mc-bench">对照 '+s(x.base.mean,'%')+'</small>':'')+'</td>':'<td class="mc-mute">无样本</td>').join('')+'</tr>';
+      }).join('');
+      body.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>show(rows.find(r=>r.key===b.dataset.case),b));
+    }
+    draw(initial);
+    panel.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{
+      mode=b.dataset.kind;
+      panel.querySelectorAll('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+      draw(mode==='all'?initial:E.events(D,B,day,mode));
+    });
+    return panel;
+  }
+
+  function link(route,day,D){
+    if(day===D.asof&&!new URLSearchParams(location.search).has('date'))return '#'+route;
+    return '?date='+day+'&basis=revised#'+route;
+  }
+  function overview({root,D,B,day,title,cut,contractTerm}){
+    if(!D.marketCompass)return;
+    const ctrl=root.querySelector('.sectionhead .ctrl');
+    if(cut){
+      const url=new URL(location.href);url.searchParams.set('basis','revised');url.searchParams.set('overviewDay',day);
+      const a=el('a','mc-link','看同日结构复算 '+icon('arrow-right'),ctrl);
+      a.href=url.href;
+      return;
+    }
+    const m=E.describe(D,B,day,contractTerm);
+    if(!m)return;
+    const events=E.events(D,B,day),v=m.vol,x=m.style,f=m.chain,r=m.release,c=m.cost,t=m.tape;
+    const active=events.filter(e=>e.active);
+    const jump=el('button','mc-link mc-open-history','历史条件 · '+active.length+' 项满足',ctrl);
+    const open=el('button','mc-open-brief',icon('notebook-text')+'复盘简报',ctrl);
+    open.onclick=()=>brief(root,m,title,events);
+    const panel=el('section','mc mc-overview','',root);
+    const readout=(label,num,hint)=>'<div><span>'+label+'</span><b>'+num+'</b><small>'+hint+'</small></div>';
+    const sublink=(label,target)=>'<a class="mc-link" href="'+link(target,day,D)+'">'+label+' '+icon('arrow-right')+'</a>';
+    const signal=styleTitle(m);
+    const relative=ok(x.spread)&&ok(x.shareDelta)?
+      x.spread<0&&x.shareDelta>0?'中证1000跑输，但中小盘 ETF 成交占比上升。放量不等于净流入。':
+      x.spread>0&&x.shareDelta<0?'中证1000跑赢，但相关 ETF 的成交占比没有跟上。':
+      '中证1000 '+s(x.a,'%')+'，沪深300 '+s(x.b,'%')+'。相对强弱要与绝对涨跌分开看。':'当日风格与成交占比未完全配对。';
+    const leg=(word,value)=>'<div><span>'+word+'</span><b>'+value+'</b></div>';
+    const subtitle=v&&ok(v.mix[0])?'<div class="mc-mini"><div>'+gauge(v.mix[2],'综合波指')+'</div>'+
+        '<div><strong>'+n(v.mix[0])+'</strong> '+color(v.mix[1])+'<small>此前 120 日分位 '+n(v.mix[2],'%')+'</small></div></div>'+
+        '<div class="mc-pair">'+leg('蓝筹',n(v.blue[0]))+leg('中小盘',n(v.small[0]))+
+        leg('剪刀差',s(v.gap[0]))+'</div><p>'+riskTitle(v)+'。'+(ok(v.gap[2])?'差值在 '+n(v.gap[2],'%')+' 分位。':'')+'</p>':'<p>缺同日的四个标的，未合成综合波指。</p>';
+    panel.innerHTML='<div class="mc-heading"><h3>资金结构与风险定价</h3><span class="mc-info">'+money(m)+' · '+day+' 收盘复算</span></div>'+
+      '<div class="mc-board"><div class="mc-style"><div class="mc-heading"><h4>大小盘风格</h4><span class="mc-tag">'+signal+'</span></div>'+
+        '<div class="mc-metrics">'+readout('收益差 · 小减大',color(x.spread,' 点'),'中证1000 减沪深300')+
+        readout('中小盘成交占比',n(x.share,'%'),'日变 '+s(x.shareDelta,' 个百分点'))+
+        readout('收盘折溢价差',s(x.premium,' 点'),'重点 ETF · 小减大')+
+        readout('年化基差之差',s(f.spread,' 点'),f.im?f.im+' 减 '+f.index:'IM 减 IF')+'</div>'+
+        '<p>'+relative+'</p></div>'+
+      '<div class="mc-protection"><div class="mc-heading"><h4>现货、期指与期权</h4>'+sublink('期指持仓','seats')+'</div>'+
+        '<p class="mc-lead">'+pressure(m)+'</p>'+
+        '<dl>'+args('20 只 ETF',t?'成交 '+n(t.amount,' 亿')+' · 收盘折溢价 '+s(t.premium,'%'):missing)+
+        args(f.im||'IM 基差',f.im?s(f.price,'%')+' · 较前日 '+s(f.delta,' 个百分点'):missing)+
+        args('中证1000',ok(m.spot)?n(m.spot,' 点')+' · 认沽偏度 '+s(m.q.skew,' 点'):missing)+
+        args('30 日波动带',bandText(m))+
+        args('最小赔付',pinText(m.anchors))+'</dl></div>'+
+      '<div class="mc-risk-snapshot"><div class="mc-heading"><h4>综合波指</h4>'+sublink('波动率对照','vix')+'</div>'+subtitle+'</div></div>'+
+      '<div class="mc-bottom">'+
+      '<div><div class="mc-heading"><h4>宽基 ETF 成本偏离</h4>'+sublink('宽基成本','etfCost')+'</div>'+
+       '<div class="mc-pair">'+c.map(k=>leg(k.name,color(k.gap,'%'))).join('')+'</div>'+
+       '<p>仅估算观察期内新增且尚未赎回的份额，不代表全体持有人盈亏。</p></div>'+
+      '<div><div class="mc-heading"><h4>解禁与雪球</h4><span>'+sublink('解禁','unlocks')+'　'+sublink('雪球','risk')+'</span></div>'+
+        '<p class="mc-release">'+(ok(r.total)?'未来 30 日解禁 <b>'+n(r.total,' 亿')+'</b>，'+r.peakDay.slice(5)+' 最多，约 '+n(r.peak,' 亿')+'。':'无当时适用的解禁日历，不用当前计划回填。')+'</p>'+
+        '<p>'+(ok(r.buffer)?'中证1000 再跌 '+n(-r.buffer,'%')+' 将触及最近一条 80% 假设敲入线，非真实存续规模。':'无同日可比的假设敲入线。')+'</p></div></div>'+
+      '<details class="mc-method"><summary>计算口径与覆盖范围</summary>'+
+      '<p>收益差、中小盘减蓝筹收盘折溢价差、同月年化基差之差均以百分点表示。中小盘成交占比为中证500与中证1000两类 ETF 成交额，除以再加上沪深300和上证50的四类 ETF 总成交额，取自固定 '+D.n+' 只宽基样本。'+(ok(x.a)&&ok(x.b)?'中证1000 '+s(x.a,'%')+'，沪深300 '+s(x.b,'%')+'。':'')+'</p>'+
+      '<p>收盘折溢价＝收盘价 ÷ 同日基金份额净值 − 1，按成交额加权，不是盘中 IOPV。20 只重点 ETF 配齐 '+(t?.paired??0)+' 只，组间差只取上述四类。'+(t?'当日中小盘 '+s(t.small,'%')+'，蓝筹 '+s(t.large,'%')+'。':'')+'</p>'+
+      '<p>选成交量最大的 IM 与同月 IF，基差率为期货收盘相对现货收盘的百分比，乘 365 ÷ 剩余自然日简单年化，不是贴水策略收益。'+(f.im?'对应交割日 '+f.expiry+'，年化分别 '+s(f.annual,'%')+'、'+s(f.big,'%')+'。':'')+'</p>'+
+      '<p>30 日波动带＝中证1000收盘 ×（1 ± 30日平值年化隐波 × √(30/365)）。最近未到期 MO 按各档认购、认沽持仓量计算到期内在价值合计最低的位置，并列给区间。前者反映定价幅度，后者是持仓静态测算，不是目标价、支撑位或保证区间。</p>'+
+      '<p>解禁按未来 30 个自然日、从明日起累加已披露参考市值'+(r.total?'（日历 '+r.stamp+'）':'')+'，不等于实际减持。雪球按最近九个已结束月份的月末收盘建仓，排除已经触及 80% 线的批次，不识别到期与敲出，不能推算实际卖盘。</p></details>';
+    const historyPanel=conditions(root,D,B,day,events);
+    jump.onclick=()=>{historyPanel.focus({preventScroll:true});historyPanel.scrollIntoView({block:'start'})};
+    const lead=root.querySelector('.overview-lead .brief-label');
+    if(lead){
+      const quick=el('button','mc-link mc-mobile-history','历史条件 · '+active.length+' 项满足 '+icon('arrow-right'),lead);
+      quick.type='button';quick.onclick=jump.onclick;
+    }
+    return m;
+  }
+
+  function vix({root,D,B,day,tail,register}){
+    const book=D.marketCompass;
+    if(!book)return;
+    const dates=Object.keys(book.risk).filter(d=>d<=day).sort();
+    const v=E.volatility(D,day,dates.at(-2));
+    if(!v)return;
+    const ds=tail(dates),width=root.clientWidth;
+    const panel=el('section','mc mc-vol','',root);
+    const {mix,blue,small,gap,us,n:count,inverse,nodes}=v;
+    const face=(title,r,kind)=>'<div class="mc-face '+kind+'"><div><h4>'+title+'</h4><div><strong>'+n(r[0])+'</strong> '+color(r[1])+'</div><small>120 日分位 '+n(r[2],'%')+'</small></div>'+gauge(r[2],title)+'</div>';
+    const ratio=n(v.multiple,' 倍');
+    const comparison=us?'美股 '+us[0]+' 收盘':'暂无前序收盘';
+    const key=ok(mix[2])?(mix[2]>=75?'较高':mix[2]<=25?'较低':'中等'):'样本不足';
+    const controls='<div class="mc-switch" role="group" aria-label="波动率图表"><button aria-pressed="true" data-line="compare">大小盘</button><button aria-pressed="false" data-line="gap">剪刀差</button></div>';
+    panel.innerHTML='<div class="mc-vol-row"><div class="mc-main-face"><div class="mc-heading"><h4>综合波指</h4><span class="mc-tag">'+key+'</span></div>'+
+      '<div class="mc-main-reading">'+gauge(mix[2],'综合波指')+'<div><strong>'+n(mix[0])+'</strong><div>日变 '+color(mix[1])+' 点</div><small>分位 '+n(mix[2],'%')+'</small></div></div>'+
+      '<p>期限倒挂 <b>'+inverse+' / '+count+'</b> 个可比标的'+(count<4?' · '+(4-count)+' 个待核':'')+'</p></div>'+
+      '<div class="mc-split-face">'+face('大盘蓝筹',blue,'blue')+face('中小盘',small,'small')+
+      '<div class="mc-difference"><b>'+riskTitle(v)+'</b><span>相差 <b>'+s(gap[0])+'</b> 点 · '+ratio+'</span></div></div>'+
+      '<div class="mc-foreign"><h4>美国 VIX</h4><strong>'+n(us?.[1])+'</strong> '+color(us?.[2])+
+      '<p>'+comparison+'</p><p>蓝筹减美股 <b>'+s(v.usGap,' 点')+'</b></p><small>非同步收盘 · 不计入综合值</small></div></div>'+
+      '<p class="mc-rationale">'+context(v)+'</p>'+
+      '<div class="mc-heading"><h3>大小盘波动定价</h3>'+controls+'</div>'+
+      '<div class="mc-chart" role="img"></div>'+
+      '<p class="mc-note">仪表读数为此前 120 个交易日的分位，不是指数点位或下跌概率。中证500采用 510500 ETF 期权波指。</p>'+
+      '<div class="mc-nodes">'+nodes.map(q=>{
+        const state=!ok(q.timer)?'期限待核':q.timer>1?'近高远低':q.timer<1?'近低远高':'两期持平';
+        const near=q.front?html(q.front)+' · '+html(q.expiry)+' 到期':'当日未取得可比期权链';
+        return '<div><div class="mc-heading"><h4>'+q.label+'</h4><span class="mc-badge'+(q.timer>1?' mc-hot':'')+'">'+state+'</span></div>'+
+          '<div class="mc-node-value"><div><strong>'+n(q.value)+'</strong> '+color(q.move)+'<small>120 日分位 '+n(q.rank,'%')+'</small></div>'+gauge(q.rank,q.label)+'</div>'+
+          '<dl class="mc-node-data">'+args('20 日实波',n(q.hv,'%'))+args('波指 − 实波',s(q.edge,' 点'))+
+            args('30 / 60 日期限比',n(q.timer,' 倍'))+args('25Δ 偏度',s(q.skew,' 点'))+
+            args('30 日平值隐波',n(q.iv,'%'))+args('60 日平值隐波',n(q.far,'%'))+'</dl>'+
+          '<small class="mc-contract">'+near+'</small></div>';
+      }).join('')+'</div>'+
+      '<details class="mc-method"><summary>怎么看 · 波指、期限倒挂与实际波动</summary>'+
+      '<p>使用 iFinD 已核波动率指数收盘。大盘蓝筹＝沪深300 × 70% ＋ 上证50 × 30%；中小盘＝中证1000 × 65% ＋ 中证500 ETF × 35%；两组等权得到复盘啦综合波指。它是观察组合，不是交易所指数，也不是用 Cboe 公式重算的 VIX。剪刀差＝中小盘减蓝筹；倍数＝中小盘除蓝筹。缺项时不改变权重。</p>'+
+      '<p>每个读数都与自己的前 120 个完整交易日比较，同值取中位；分位达到 75% 为较高，不超过 25% 为较低。整体与剪刀差分别衡量风险定价水平和风格差异。美国 VIX 只取严格早于境内交易日的最近一笔美股收盘，日期单列。</p>'+
+      '<p>20 日实波为 20 个交易日日对数收益的样本标准差 × √252；中证500 ETF 使用复权价格。差值是波指减实波的点数，仅作对比，不是卖出期权的可得收益。</p>'+
+      '<p>期限比＝同标的期权结算价自算的 30 日平值隐波 ÷ 60 日平值隐波，大于 1 表示近端更贵，倒挂按未取整数判断。25Δ 偏度是 30 日认沽减认购隐波，正值表示保护相对更贵，不是美股 SKEW 指数。到期月只标示最近未到期合约，固定期限读数由同日期限曲线估算。</p></details>';
+    const host=panel.querySelector('.mc-chart');
+    const chart=window.echarts.init(host,null,{renderer:'canvas'});register(chart);
+    const buttons=panel.querySelectorAll('[data-line]');
+    function plot(mode){
+      const single=mode==='gap',label=single?'波动剪刀差 · 中小盘减蓝筹':'大小盘波动定价';
+      host.setAttribute('aria-label',label+'，'+ds[0]+' 至 '+day);panel.querySelector('h3').textContent=label;
+      const series=(name,i,c)=>({name,type:'line',data:ds.map(d=>book.risk[d]?.groups[i]?.[0]??null),
+        connectNulls:false,symbol:'circle',symbolSize:4,showSymbol:ds.length<=20,smooth:false,
+        lineStyle:{width:i?2.25:1.8,color:c,type:i?'solid':'dashed'},itemStyle:{color:c}});
+      const shade=series('中小盘 − 蓝筹',3,'#7554c3');
+      shade.areaStyle={color:'rgba(117,84,195,.12)'};
+      shade.markLine={symbol:'none',silent:true,lineStyle:{color:'#8994a7'},data:[{yAxis:0}]};
+      const timeline=single?[shade]:[series('中小盘',2,'#da593b'),series('大盘蓝筹',1,'#2965d2'),series('综合',0,'#64768b')];
+      chart.setOption({animation:false,textStyle:{fontFamily:'Microsoft YaHei,sans-serif',fontSize:12,color:'#516580'},
+        legend:{top:6,left:'center',itemWidth:20,itemGap:width<500?10:22,textStyle:{color:'#405674',fontSize:12}},
+        tooltip:{trigger:'axis',confine:true,renderMode:'richText',valueFormatter:v=>n(v,' 点')},
+        aria:{enabled:true},grid:{left:9,right:16,top:48,bottom:18,containLabel:true},
+        xAxis:{type:'category',data:ds,boundaryGap:false,axisTick:{show:false},axisLine:{onZero:false,lineStyle:{color:'#d5dfea'}},
+          axisLabel:{formatter:t=>t.slice(5),color:'#687c94',hideOverlap:true,showMaxLabel:true}},
+        yAxis:{type:'value',scale:!single,splitNumber:5,axisLabel:{color:'#63748e'},splitLine:{lineStyle:{color:'#e7ecf3'}}},
+        series:timeline},true);
+      buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.line===mode)));
+    }
+    buttons.forEach(b=>b.onclick=()=>plot(b.dataset.line));plot('compare');
+    conditions(root,D,B,day,E.events(D,B,day),{riskOnly:true});
+  }
+
+  window.MarketCompass={overview,vix,trigger,pressure,recap,riskTitle};
+})();

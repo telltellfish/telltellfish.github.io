@@ -90,7 +90,7 @@
     head('ETF盘中分时','重点 ETF 二级市场成交额 · 北京时间 · 非资金净流入',
       '<button type="button" id="relay-check">立即刷新</button><button type="button" id="relay-pause" aria-pressed="false">暂停自动刷新</button>');
     const tools=document.createElement('div');tools.className='minute-filters';
-    tools.innerHTML='<label>ETF 样本 <select id="minute-sample"></select></label><label>叠加指数 <select id="minute-index"></select></label><div class="minute-measures" aria-label="成交口径"><button type="button" aria-pressed="true">分钟成交</button><button type="button" aria-pressed="false">累计成交</button></div><label><input type="checkbox" checked> 前两日同期</label><a class="evidence-more" href="index.html?minuteView=close#minute">查看已核验收盘回放</a>';
+    tools.innerHTML='<label>ETF 样本 <select id="minute-sample"></select></label><label>叠加指数 <select id="minute-index"></select></label><div class="minute-measures" aria-label="成交口径"><button type="button" aria-pressed="true">分钟成交</button><button type="button" aria-pressed="false">累计成交</button></div><label><input type="checkbox" checked> 前两日同期</label><button id="minute-sequence" type="button" aria-pressed="false">三日连看</button><a class="evidence-more" href="index.html?minuteView=close#minute">查看已核验收盘回放</a>';
     root.append(tools);
     const [basket,index]=tools.querySelectorAll('select'),[min,acc]=tools.querySelectorAll('button'),compare=tools.querySelector('input');
     const stamp=document.createElement('p');stamp.className='reader-note';stamp.setAttribute('role','status');root.append(stamp);
@@ -98,6 +98,7 @@
     for(const name of ['所选样本累计成交','最近一分钟成交','指数较昨收','20只累计较同刻均值']){const box=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=name;dd.textContent='—';box.append(dt,dd);stats.append(box)}
     const fields=stats.querySelectorAll('dd');
     const first=plot('所选样本分钟成交与指数','待核验',{xAxis:dateAxis(ticks),yAxis:[axis('亿元'),{...axis('较昨收 %',true),splitLine:{show:false}}],series:[]},' ',330);
+    const sequence=tools.querySelector('#minute-sequence'),singleOption=first.getOption();
     const second=plot('20只 ETF 当日分钟累计成交额','全样本',{xAxis:dateAxis(ticks),yAxis:axis('亿元'),series:[]},' ',300);
     const pulse=document.createElement('section');root.append(pulse);
     const ranks=minuteRanking(),check=root.querySelector('#relay-check'),pause=root.querySelector('#relay-pause');
@@ -137,9 +138,17 @@
       const base=mean?.[n-1],weight=base>0?100*(last(whole)/base-1):null,ws=ETFBoards.minuteLens(s.times,amounts,prices),tag=basket.selectedOptions[0].text;
       [fmt(last(running))+' 亿',fmt(last(amounts))+' 亿',num(last(prices))?sg(last(prices))+'%':'—',num(weight)?sg(weight)+'%':'—'].forEach((v,i)=>fields[i].textContent=v);
       const ss=[cumulative?line('累计成交额',running,'#4f69c2'):{...bar('分钟成交额',amounts,'#4f69c2'),markArea:ETFBoards.windowMarks(ws)},line(name+'较昨收',prices,'#ce5834',{yAxisIndex:1})],notes=[];
-      if(compare.checked){
+      const consecutive=sequence.getAttribute('aria-pressed')==='true',past={};
+      compare.disabled=consecutive;
+      if(consecutive||compare.checked){
         for(const [day,original] of Object.entries(ref?.history||{}).sort()){
           const rows=historyRows(desk,day,original,close);
+          if(consecutive){
+            const values=rows[g]||ticks.map((_,i)=>fromRows(picked.map(c=>rows[c]),i));
+            const prices=day===close?.desk.summary.day?close.desk.indices[k]?.[1]:null;
+            past[day]={values,prices:prices||ETFSessionTrack.indexPath(day,k)};
+            continue;
+          }
           const a=rows[g]?.slice(0,n)||s.times.map((_,i)=>fromRows(picked.map(c=>rows[c]),i));
           const values=cumulative?cum(a):a,valid=values.filter(num).length;
           notes.push(day.slice(5)+'：'+valid+'/'+n+' 个时点'+(rows!==original?'（收盘核对）':'')+(cumulative&&valid&&valid<n?'，累计至 '+s.times[valid-1]:''));
@@ -148,8 +157,17 @@
         }
         if(!notes.length)notes.push('尚无同篮子历史记录');
       }
-      first.setOption({series:ss},{replaceMerge:['series']});
+      if(consecutive){
+        const caption=ETFSessionTrack.show(first,{past,now:{day:s.day,values:amounts,prices,running},cumulative,indexName:name});
+        meta(first,tag+' · '+name+' · 连看',caption);
+      }else{
+      if(first.getDom().hasAttribute('data-sequence')){
+        first.setOption({...singleOption,series:ss},true);
+        first.getDom().setAttribute('aria-label','所选样本分钟成交与指数');
+      }else first.setOption({series:ss},{replaceMerge:['series']});
       meta(first,tag+' · '+name,minuteEvidence(s.times,amounts,prices,ws)+(amounts.some(v=>v===null)?' 所选范围仅显示已有披露可核对的分钟，缺段不补零。':'')+(notes.length?' 同期覆盖 '+notes.join('；')+'。':''));
+      }
+      first.getDom().toggleAttribute('data-sequence',consecutive);
       const curves=[line('当日累计',whole,'#d7732c')];if(mean)curves.push(line('近20日同刻均值',mean,'#344962',{lineStyle:{type:'dashed',width:2}}));
       second.setOption({series:curves},{replaceMerge:['series']});
       meta(second,s.day+' · 固定20只','截至 '+last(s.times)+'，20只累计 '+fmt(last(whole))+' 亿元。'+(num(base)?'同刻均值 '+fmt(base)+' 亿元，差额 '+sg(last(whole)-base)+' 亿元。':'未取得完整20日同刻基准，不作估算。'));
@@ -237,6 +255,7 @@
       }catch{if(!closed){notice=desk?'未取得更新，保留已核验数据':'分钟中继暂不可用，等待收盘快照';status()}}
       finally{clearTimeout(timer);busy=null;check.disabled=false}
     }
+    sequence.onclick=()=>{sequence.setAttribute('aria-pressed',String(sequence.getAttribute('aria-pressed')!=='true'));draw()};
     basket.onchange=index.onchange=compare.onchange=draw;min.onclick=()=>{cumulative=false;draw()};acc.onclick=()=>{cumulative=true;draw()};
     check.onclick=()=>poll(true);pause.onclick=()=>{paused=!paused;pause.setAttribute('aria-pressed',String(paused));pause.textContent=paused?'恢复自动刷新':'暂停自动刷新';if(!paused)poll(true)};
     status();closingSnapshot().then(p=>{if(p&&!closed)accept(p.desk,p.reference,'随站收盘快照')}).catch(()=>{if(!closed&&!desk){notice='随站快照暂不可用';status()}});
