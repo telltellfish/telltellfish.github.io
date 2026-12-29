@@ -1,5 +1,5 @@
 'use strict';
-window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()=>null,observed=()=>true,ok,fmt,sg,sum,esc,select,head,chapter,statline,chart1,bar,line,table,signal,calendar,observationDay,register}){
+window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()=>null,observed=()=>true,ok,fmt,sg,sum,esc,select,head,chapter,statline,chart1,bar,line,table,signal,calendar,observationDay,overviewDays,register}){
  const books=D.derivatives||{}, dates=Object.keys(books).sort(), names={IF:'沪深300',IH:'上证50',IC:'中证500',IM:'中证1000',IO:'沪深300',HO:'上证50',MO:'中证1000'};
  const indices=['MO','IO','HO'],funds=['510300','588000','159915','510500'],etfs=D.etfOptions||{},fundDates=Object.keys(etfs).sort();
  Object.assign(names,{'510300':'沪深300 ETF','588000':'科创50 ETF','159915':'创业板 ETF','510500':'中证500 ETF'});
@@ -164,7 +164,7 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    panel.innerHTML='<small>'+esc(names[p]+' · '+focus+(state.seatMonth==='all'?'（近月）':'')+' · '+day+' 收盘')+'</small><h3>'+esc(read.title)+'</h3><p>'+esc(read.direction)+'</p><dl class="position-facts">'+ev.details.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><p><strong>综合研判　</strong>'+esc(ev.judgment)+'</p>'+
      '<details class="position-method"><summary>持仓、波动与成本怎么算</summary><p>同合约 Z20 用所选合约的当日增减与此前 20 个交易日比较。滚动近月 Z20 取每日近月合约自身的日增减，不相减两个不同合约的持仓。5 日滚动基差可能跨月。</p><p>持仓变化强度 = 当日持仓变化绝对值 ÷ 成交量，不是多空方向。波指和 30 天平值隐波口径不同，前者取 iFinD 收盘，后者取模型估计，日变均按上一交易日。</p><p>折算成本 = 同日指数收盘 × 观察期留存份额成本 ÷ 份额净值市值，只反映近期新增且未赎回的 ETF 份额，不代表全体投资者的实际成本。</p></details>';root.append(panel);
    statline([['所选合约持仓',num(book[focus][1],' 手'),focus+' · 日变 '+num(ch,' 手',true)],['同合约持仓变化 Z20',num(x.z20,' σ',true),'同合约此前 '+x.priorN+' / 20 日；标准差为零不计算'],['收盘基差',num(x.basis,' 点',true),'期货减现货；5日变化 '+num(x.basis5,' 点',true)],['合约价格日变',num(x.pricePct,'%',true),'同一合约收盘对收盘']]);
-   table('各挂牌月 · 价格与持仓',['合约','量价状态','持仓（手）','日变化（手）','价格日变（%）','持仓变化 Z20','基差（点）','5日基差变化（点）'],months.map(k=>{const y=g.contracts[k];return [k,priceState(y.pricePct,book[k][2]),book[k][1],book[k][2],y.pricePct,ok(y.z20)?y.z20:y.priorN<20?'仅 '+y.priorN+' / 20 日':'历史变化无波动',y.basis,y.basis5]}),['','','int','sign','sign','sign','sign','sign']);
+   table('各挂牌月 · 价格与持仓',['合约','量价状态','成交量（手）','持仓（手）','日变化（手）','价格日变（%）','持仓变化 Z20','基差（点）','5日基差变化（点）'],months.map(k=>{const y=g.contracts[k];return [k,priceState(y.pricePct,book[k][2]),book[k][0],book[k][1],book[k][2],y.pricePct,ok(y.z20)?y.z20:y.priorN<20?'仅 '+y.priorN+' / 20 日':'历史变化无波动',y.basis,y.basis5]}),['','','int','int','sign','sign','sign','sign','sign']);
    if(ok(x.z20))signal(focus+' 今日持仓增减比此前20个交易日的日均增减'+(x.z20<0?'低 ':x.z20>0?'高 ':'相差 ')+fmt(Math.abs(x.z20))+' 个标准差；衡量变化是否异常，不是涨跌概率。');
    const roll=g.rollCap==null?'近月不可比，不判断移仓。':g.rollCap>0?'近月减仓、较远合约 '+g.farAdds.join('、')+' 增仓；最多 '+fmt(g.rollCap,0)+' 手在数量上相互抵消，不是已确认的移仓量。':'未见近月减仓与同合约远月增仓同时出现。';
    signal(names[p]+'全品种｜总持仓日变 '+num(g.dayChange,' 手',true)+'；跨日共有合约 '+num(g.matched,' 手',true)+'，新挂牌持仓 '+num(g.entered,' 手')+'，退出合约前日持仓 '+num(g.exited,' 手')+'。'+roll);
@@ -177,11 +177,12 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    signal(names[p]+' · '+seatText(r)+' 完整榜单 '+r.cover+' 个合约。');
    statline([['上榜多头增减',r.n?sg(r.l,0)+' 手':'暂无','当日持买单榜'],['上榜空头增减',r.n?sg(r.s,0)+' 手':'暂无','当日持卖单榜'],['多空增减差',r.n?sg(r.l-r.s,0)+' 手':'暂无','多头增减 − 空头增减'],['全合约持仓变化',sg(r.oi,0)+' 手','所选范围，不限上榜席位']]);
    chart1('谁在增仓，谁在减仓',filter,ds,[bar('多头增减',rs.map(x=>x.n?x.l:null),col[0]),bar('空头增减',rs.map(x=>x.n?x.s:null),col[1])],'手','取当日两侧各自前20名披露的日增减。榜单可换人，挂牌合约也会更替；缺榜留空。');
-   table('挂牌合约与席位覆盖',['合约','成交量（手）','总持仓（手）','总持仓变化','前20多头','前20空头','多头增减','空头增减','多空增减差'],ks.map(k=>{const [v,o,ch,r]=book[k];return [k,v,o,ch,...(r?[...r,r[2]-r[3]]:[null,null,null,null,null])]}),['','int','int','sign','int','int','sign','sign','sign']);
+   table('挂牌合约与席位覆盖',['合约','前20多头','前20空头','多头增减','空头增减','多空增减差'],ks.map(k=>{
+     const seats=book[k][3];return [k,...(seats?[...seats,seats[2]-seats[3]]:[null,null,null,null,null])];
+   }),['','int','int','sign','sign','sign']);
    if(r.n){const base=Math.abs(r.l)+Math.abs(r.s);
      signal('完整双榜内：多头变动占 '+pct(base?100*Math.abs(r.l)/base:null)+'，空头变动占 '+pct(base?100*Math.abs(r.s)/base:null)+'；多空增减差占比 '+num(base?100*(r.l-r.s)/base:null,'%',true)+'。分母为两侧汇总增减的绝对值之和；两侧都不动则不算，不是全市场开平仓贡献率。');}
    signal('每张期货合约同时有多方和空方。两侧榜单分别排名；跨合约合计按手数而非按名义本金，不代表全市场净持仓或新增资金。');
-   root.insertAdjacentHTML('beforeend','<p><a href="#basis">查看逐合约基差与贴水收敛测算 →</a></p>');
  }
  function skewText(v){return !ok(v)?'缺少合格的 25Δ 双侧报价，不判两侧强弱。':Math.abs(v)<.1?'认沽与认购隐波相差不足0.10个百分点，两侧接近。':(v>0?'认沽保护':'认购上行')+'一侧贵 '+fmt(Math.abs(v))+' 个波动率点。'}
  function ivScale(iv){return ok(iv)?'年化 '+pct(iv)+'，按波动随时间平方根缩放，折成30个自然日约 '+pct(iv*Math.sqrt(30/365))+' 的一个标准差。不是预计涨跌幅，也不是保证区间。':'当日平值隐波不可算，不用其他日期代替。'}
@@ -428,7 +429,8 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    const ctl=select('vixDay','观察日',available.map(r=>r[0]).reverse(),day)+select('vixWindow','图表区间',[['5','近一周 · 5期'],['20','近一月 · 20期'],['120','近半年 · 120期'],['250','近一年 · 250期'],['all','全部记录']],'120');
    const tail=a=>state.vixWindow==='all'?a:a.slice(-Number(state.vixWindow));
    head('波动率指数 · VIX','收盘复算 · 比较风险定价水平与风格差，不代表资金流入或流出。',ctl);
-   window.MarketCompass?.vix({root,D,B:window.ETF_BOARDS_DATA,day,tail,register});
+   const sharedDay=(!selectedDate()||new URLSearchParams(location.search).get('basis')==='revised')&&overviewDays?.().includes(day);
+   window.MarketCompass?.vix({root,D,B:window.ETF_BOARDS_DATA,day,tail,register,sharedDay});
    if(entries.length)chapter(1,'境内升降广度','宽基 ETF 与股指期权');
    {
      const [day,etf,idx]=breadth.at(-1);
@@ -1120,7 +1122,7 @@ window.etfOptionLens=function({etfs,funds,names,metrics,ok,fmt,sg,pct,ratio,skew
     return m;
   }
 
-  function vix({root,D,B,day,tail,register}){
+  function vix({root,D,B,day,tail,register,sharedDay}){
     const book=D.marketCompass;
     if(!book)return;
     const dates=Object.keys(book.risk).filter(d=>d<=day).sort();
@@ -1185,7 +1187,19 @@ window.etfOptionLens=function({etfs,funds,names,metrics,ok,fmt,sg,pct,ratio,skew
       buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.line===mode)));
     }
     buttons.forEach(b=>b.onclick=()=>plot(b.dataset.line));plot('compare');
-    conditions(root,D,B,day,E.events(D,B,day),{riskOnly:true});
+    const risk=E.events(D,B,day).filter(e=>e.key==='vol'||e.key==='spread');
+    if(!risk.length)return;
+    if(!sharedDay){
+      conditions(root,D,B,day,risk,{riskOnly:true});
+      return;
+    }
+    const strip=el('div','mc-heading mc-risk-check','',panel);
+    const list=el('div','mc-note','',strip);
+    for(const e of risk)el('span','',html(e.name)+' <b>'+n(e.current,e.unit)+'</b> '+
+      (!ok(e.current)?'暂无判断':e.active?'已触发':'未触发')+'（≥ '+n(e.level,e.unit)+'）',list);
+    const target=new URL(location.href);
+    target.searchParams.set('overviewDay',day);target.hash='overview/conditions';
+    el('a','mc-link','同日历史样本与后续表现 '+icon('arrow-right'),strip).href=target.href;
   }
 
   window.MarketCompass={overview,vix,trigger,pressure,recap,riskTitle};

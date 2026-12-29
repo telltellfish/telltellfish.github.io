@@ -5,7 +5,7 @@
     ['daily','日度资金全景','ETF 综合看板'],['signals','大额申赎与放量','ETF 综合看板'],['minute','历史分时对照','ETF 综合看板'],
     ['theme','主题 ETF 分时','ETF 综合看板'],['fundMargin','ETF 融资','ETF 综合看板'],['margin','两融看板 · 总量与结构','两融与利率'],
     ['pledge','股权质押 · 登记与风险','股东与供给'],['private','私募基金 · 证券私募市场与业绩','机构与基金'],['cost','宽基成本','ETF 资金'],['rescue','救市复盘','市场复盘'],
-    ['marketReview','行情复盘','市场复盘'],['costReplay','宽基成本复盘','ETF 资金'],['institutionCost','机构成本','机构与基金']
+    ['marketReview','行情复盘','市场复盘'],['costReplay','宽基成本','ETF 资金'],['institutionCost','机构成本','机构与基金']
   ];
   const format=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}):'未披露';
   const prefix=a=>{let t=0;return a.map(v=>Number.isFinite(v)&&t!==null?(t+=v):(t=null));};
@@ -59,6 +59,7 @@
     if(root.__boards)root.__boards.destroy();
     const lib=opt.echarts||window.echarts;
     let tab=opt.view||'daily', alive=true, charts=[], opts={}, obs, cleanup=null;
+    if(opt.costPreferences)Object.assign(opts,opt.costPreferences);
     function el(tag,text,parent,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;if(parent)parent.append(e);return e}
     const wrap=el('div',null,root,'etfb');const nav=el('nav',null,wrap);nav.setAttribute('aria-label','资金研究看板');
     const body=el('section',null,wrap);let toolbar;
@@ -685,8 +686,8 @@
         note(next+' 起回执或版本未齐，成本仅结转至 '+c.end+'，不跨缺口，不用净申赎倒推。');
         cashBeyondLedger(original,source,c.end,ixs[idx]);
       }
-      if(source)window.flowReplay?.compare?.(context(),c,idx<0?null:g);
-      const summarized=costSummary(c,yearFlows(c,source));
+      const pairs=source&&window.flowReplay?.compare?.(context(),c,idx<0?null:g);
+      costSummary(c,yearFlows(c,source));
       chart(g+' · 观察期新增份额的留存成本与净值市值',days,[['留存成本',traces.map(r=>r[0])],['净值市值',traces.map(r=>r[1])]],['亿元']);
       if(idx<0){
         const ranked=ixs.map((name,i)=>({name,path:rows.map(row=>row[i+1][1]-row[i+1][0])}))
@@ -718,11 +719,21 @@
         }else note('该指数尚无可核的同日收盘，仅列净值模型。');
         chart(g+' · 估算浮盈亏与成本偏离',days,[['浮盈亏',traces.map(([b,v])=>v-b),'bar'],['成本偏离',deviation,'line',1]],['亿元','%']);
       }
-      const detail=summarized?el('details',null,body):body;
-      if(summarized)el('summary','逐类留存成本与净值市值核对',detail);
-      const audit=ixs.map((name,j)=>{const [b,v]=rows.at(-1)[j+1];return [name,net[j],b,v,v-b,b?100*(v/b-1):null]});
-      table('建仓期核算 · '+c.start+' 至 '+c.end,['篮子','累计净额(亿)','留存成本(亿)','净值市值(亿)','浮盈亏(亿)','偏离(%)'],audit.sort((a,b)=>b[4]-a[4]),detail);
-      note('逐只 ETF 按单位净值计入净增份额；赎回先冲减观察期仓位，按平均成本结转，折算调整份额。建仓后跨年不清仓，半年净额按自然年单独计算。未计分红、费税及二级交易，不代表实际持仓成本。');
+      const detail=el('div',null,body,'cost-check');detail.id='cost-check';
+      const other=new Map((pairs||[]).map(r=>[r.name,r]));
+      const audit=ixs.map((name,j)=>{
+        const [b,v]=rows.at(-1)[j+1],row=[name,net[j],b,v,v-b,b?100*(v/b-1):null],model=other.get(name);
+        if(other.size)row.push(model?.rate??'—',model?.gap??'—',Number.isFinite(model?.gap)?'可比':model?.reason||'无法核对');
+        return row;
+      });
+      const heads=['宽基','累计净额(亿)','留存成本(亿)','净值市值(亿)','浮盈亏(亿)','净值偏离(%)'];
+      if(other.size)heads.push('折份偏离(%)','差值(百分点)','可比性');
+      table('十类成本与偏差明细',heads,audit.sort((a,b)=>b[4]-a[4]),detail);
+      const title=detail.querySelector('h3');
+      if(other.size)el('span','可比 '+audit.filter(r=>Number.isFinite(r[7])).length+' / '+audit.length+' 类',title,'cost-count');
+      el('span',c.start+' 至 '+c.end,title,'cost-range');
+      if(other.size)el('p','逐只 ETF 以净值建仓，赎回最多冲至零。指数折份按分类日净额折算，曾出现负份额时不列收益。差值为净值偏离减指数折份偏离，按未舍入值计算。',detail,'fr-fine');
+      note('赎回按平均成本结转，折算调整份额。建仓后跨年不清仓，半年净额按自然年单独计算。未计分红、费税及二级交易，不代表实际持仓成本。');
     }
     function rescue(){
       const until=visible(data.asof)?data.asof:opt.asOf;
@@ -774,6 +785,8 @@
       nav.classList.toggle('five-boards',!!five);
       for(const [id,title,group] of sections.filter(([id])=>!opt.ids||opt.ids.includes(id))){if(opt.ids?.length===1)break;const btn=el('button',null,nav);if(five)el('b',String(sections.findIndex(s=>s[0]===id)+1).padStart(2,'0'),btn);el('span',title,btn);btn.type='button';btn.title=group+' · '+title;btn.setAttribute('aria-pressed',String(id===tab));btn.onclick=()=>api.show(id);}
       const item=sections.find(s=>s[0]===tab);el('small',five?'ETF 综合看板 · '+(sections.indexOf(item)+1)+' / 5':item[2],body);el('h2',item[1],body);toolbar=el('div',null,body,'etfb-controls');views[tab]();
+      // Only keep display choices. The observation cutoff and revision mode belong to the URL.
+      if(opt.costPreferences)for(const k of ['costIndex','frStart','frPeriod','frGroup'])opt.costPreferences[k]=opts[k];
     }
     const api={show(id){if(!Object.hasOwn(views,id))throw Error('未知看板');tab=id;render();opt.onViewChange?.(id);return api;},destroy(){alive=false;cleanup?.();cleanup=null;obs?.disconnect();for(const c of charts)c.dispose();charts=[];wrap.remove();delete root.__boards;}};
     if(tab==='minute')opts.d=opt.replayDay;
@@ -2730,8 +2743,17 @@ window.flowFinancing=ctx=>{
     session('frEnd', endLabel, endDays, end);
     const group = select('frGroup', '图组', [all, core, extra], costLedger && calendar.includes(anchor) ? all : core);
     const bar = el('div', null, toolbar, 'fr-presets');
+    const presets = new Map();
     function preset(label, from, to=end, view=group) {
+      const key = [from,to,view].join('|');
+      if (presets.has(key)) {
+        const prior=presets.get(key);
+        prior.title+=' · 同'+label;
+        return;
+      }
       const button = el('button', label, bar);
+      presets.set(key,button);
+      button.title=from+' 至 '+to+' · '+view;
       button.type = 'button';
       button.disabled = from === start && to === end && view === group;
       button.onclick = () => {
@@ -2742,8 +2764,8 @@ window.flowFinancing=ctx=>{
       };
     }
     if (!strict || year > days[0] || year.slice(5,7) === '01') preset('当年', year);
-    if (half && half !== year) preset('下半年', half);
     if (days.includes(anchor)) preset('对齐宽基成本',anchor,end,all);
+    if (half && half !== year) preset('下半年', half);
     preset(strict ? '全部可知期' : '全历史', days[0]);
     const complete = i => series.every(s => finite(s.net[i]) && finite(s.index100[i]) && s.index100[i] > 0);
     let last = hi;
@@ -2912,10 +2934,9 @@ window.flowFinancing=ctx=>{
   };
   // The adapter has already reconciled every class's daily cash against the NAV ledger.
   function compare(ctx,book,selected,models,host=ctx.body) {
-    const {el,format,table,body}=ctx, {signed}=widgets(el,format);
+    const {el,format,body}=ctx, {signed}=widgets(el,format);
     const days=book.history.map(r=>r[0]), finish=book.history.at(-1);
-    const rows=(models||book.series.map(s=>replay(s,days,0,days.length-1)))
-      .filter(r=>!selected||r.name===selected).map(r=>{
+    const comparisons=(models||book.series.map(s=>replay(s,days,0,days.length-1))).map(r=>{
         const [basis,value]=finish[book.categories.indexOf(r.name)+1];
         const nav=basis>0&&value>0?100*(value/basis-1):null;
         const gap=finite(nav)&&finite(r.rate)?nav-r.rate:null;
@@ -2923,23 +2944,22 @@ window.flowFinancing=ctx=>{
           !finite(nav)?'净值模型无留存':r.reason;
         return {name:r.name,nav,rate:r.rate,gap,reason};
       });
-    if(!rows.length)return;
+    const rows=selected?comparisons.filter(r=>r.name===selected):comparisons;
+    if(!rows.length)return comparisons;
     const valid=rows.filter(r=>finite(r.gap)).sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap));
     const top=valid[0], panel=host===body?el('div',null,body,'fr-root'):host;
     const result=top?(valid.length>1?'绝对偏差最大：':'')+top.name+'，逐只净值 '+signed(top.nav,'%')+
       '，指数折份 '+signed(top.rate,'%')+'，相差 '+signed(top.gap,' 个百分点')+'。':
       selected?selected+'：'+rows[0].reason+'，不计算偏差。':'无共同可比留存，不计算偏差。';
-    el('p','同起点对照 · '+book.start+' 至 '+book.end+' · '+valid.length+' / '+rows.length+
-      ' 类可比。'+result,panel,'fr-call');
-    el('p','逐只净值模型分基金建仓，赎回最多冲至零；指数模型先按分类轧差，再按收盘折份，曾有负份额不列留存收益。'+
-      '偏差＝逐只留存偏离－指数留存偏离，按未舍入值计算，非实际投资收益。',panel,'fr-fine');
-    if(table&&!selected){
-      const detail=el('details',null,panel,'fr-explain');
-      el('summary','两模型逐类核对',detail);
-      table('同日净额逐类对平 · 偏差按未舍入值计算',
-        ['宽基','逐只净值（%）','指数折份（%）','偏差（百分点）','可比性'],
-        rows.map(r=>[r.name,r.nav,r.rate,r.gap,finite(r.gap)?'可比':r.reason]),detail);
+    if(host!==body && ctx.onCostClock){
+      const summary=el('p','同起点对照 · 可比 '+valid.length+' / '+rows.length+' 类。'+result+' ',panel,'fr-fine');
+      const link=el('a','查看成本与偏差明细',summary,'cost-check-link');
+      link.href='#etfCost/check';
+    }else{
+      el('p','同起点对照 · '+book.start+' 至 '+book.end+' · '+valid.length+' / '+rows.length+
+        ' 类可比。'+result,panel,'fr-call');
     }
+    return comparisons;
   }
   window.flowReplay.compare=compare;
   window.flowCostSummary = function({data,X,privateView,body,toolbar,select,val,chart,el,table,note,gaps,securities,format,opts,render,charts,lib,axisName,overlay,asOf}) {
@@ -6596,10 +6616,10 @@ window.flowOverlap = function(ctx, {choice, f, signed, cls}) {
       }};
   }
 
-  function draw(panel,points,{charts,format},plot,band,clockLabel) {
+  function draw(panel,points,{charts,format},plot,band,clockLabel,period) {
     const labels=points.map(p=>p.label);
     const n=charts?.length;
-    plot(panel,'正收益类别占比（%）',labels,[
+    plot(panel,period+' · 正收益类别占比（%）',labels,[
       ['正收益覆盖',points.map(p=>p.share??null),'bar',0,{
         barMaxWidth:24,barMinHeight:2,
         itemStyle:{color:p=>p.value===50?'#718294':p.value>50?'#bf5155':'#228374'},
@@ -6659,7 +6679,8 @@ window.flowOverlap = function(ctx, {choice, f, signed, cls}) {
       const panel=el('div',null,pair,'fd-panel');
       const full=points.filter(p=>p.end), last=full.at(-1);
       const known=full.map(p=>p.known).sort();
-      const name=i?'月度 · 排排网代销样本均值':'周度 · 新财富成分中位数';
+      const period=i?'月度':'周度';
+      const name=period+(i?' · 排排网代销样本均值':' · 新财富成分中位数');
       const cap=el('div',null,panel,'fd-cap');
       el('strong',name,cap);
       el('span',full.length+' 期 · '+(i?full[0].label:full[0].start)+' 至 '+(i?last.label:last.end),cap);
@@ -6670,7 +6691,7 @@ window.flowOverlap = function(ctx, {choice, f, signed, cls}) {
       if (move!=null) el('strong',move===0?'覆盖持平':'较上'+(i?'月':'周')+
         (move>0?'扩大':'收窄')+format(Math.abs(move))+' 个百分点',headline,move>0?'fd-up':move<0?'fd-down':'');
       if(last.pairKnown>last.known)el('span','比较'+clockLabel+' '+last.pairKnown,headline);
-      draw(panel,points,ctx,plot,band,clockLabel);
+      draw(panel,points,ctx,plot,band,clockLabel,period);
       el('div','本期四分位距 '+band(last.width)+(last.move==null?' · 无相邻可比期':
         ' · 同类变动中位数 '+band(last.move))+'（百分点）',panel,'fd-bands');
       el('div',clockLabel+' '+known[0]+(known[0]===known.at(-1)?'':' 至 '+known.at(-1))+
@@ -6679,8 +6700,8 @@ window.flowOverlap = function(ctx, {choice, f, signed, cls}) {
       else if(ctx.table){
         const fold=el('details',null,panel,'fd-history');
         fold.style.minWidth='0';
-        el('summary','逐期核对汇总',fold);
-        ctx.table('扩散历史（区间单位：百分点）',['截至','覆盖 %','四分位距','同类变动',clockLabel],
+        el('summary',period+'覆盖核对',fold);
+        ctx.table(period+'扩散历史（区间单位：百分点）',['截至','覆盖 %','四分位距','同类变动',clockLabel],
           full.slice().reverse().map(p=>[p.end,format(p.share),band(p.width),p.move==null?'—':band(p.move),
             p.pairKnown>p.known?p.known+' / 比较 '+p.pairKnown:p.known]),fold);
       }
@@ -8139,7 +8160,7 @@ window.flowFof=(ctx,ui)=>{
     const root = el('section',null,body,'ftv-history');
     root.setAttribute('aria-label','历史单只 ETF 成交排名');
     const head = el('div',null,root,'ftv-head');
-    el('h3','单只 ETF 成交排名',head);
+    el('h3','单只 ETF 历史成交排名 · 分时段',head);
     const basis = ctx.knownBy == null ? '事后复算' : '截至 '+ctx.knownBy+' 日终已核';
     el('span',m.day+' · 滚动 20 只 · '+basis,head,'ftv-stamp');
     if (entrants) el('span',entrants.size ? '较前日更换 '+entrants.size+' 只' : '与前日成分相同',
