@@ -3,9 +3,9 @@
   'use strict';
   const sections = [
     ['daily','日度资金全景','ETF 综合看板'],['signals','大额申赎与放量','ETF 综合看板'],['minute','历史分时对照','ETF 综合看板'],
-    ['theme','主题 ETF 分时','ETF 综合看板'],['fundMargin','ETF 融资','ETF 综合看板'],['margin','总量与结构','两融'],
-    ['pledge','登记规模、结构与风险情景','股权质押'],['private','证券私募市场与业绩','私募基金'],['cost','宽基成本','ETF 资金'],['rescue','救市复盘','总览与复盘'],
-    ['marketReview','行情复盘','总览与复盘'],['costReplay','宽基成本复盘','ETF 资金'],['institutionCost','机构成本','机构持仓与基金']
+    ['theme','主题 ETF 分时','ETF 综合看板'],['fundMargin','ETF 融资','ETF 综合看板'],['margin','两融看板 · 总量与结构','两融与利率'],
+    ['pledge','股权质押 · 登记与风险','股东与供给'],['private','私募基金 · 证券私募市场与业绩','机构与基金'],['cost','宽基成本','ETF 资金'],['rescue','救市复盘','市场复盘'],
+    ['marketReview','行情复盘','市场复盘'],['costReplay','宽基成本复盘','ETF 资金'],['institutionCost','机构成本','机构与基金']
   ];
   const format=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}):'未披露';
   const prefix=a=>{let t=0;return a.map(v=>Number.isFinite(v)&&t!==null?(t+=v):(t=null));};

@@ -319,7 +319,7 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    etfActivity(day,p);
  }
  function options(){
-   if(!dates.length&&!etfDays.length){head('指数期权','暂无经过核验的合约链。');return}
+   if(!dates.length&&!etfDays.length){head('指数与 ETF 期权','暂无经过核验的合约链。');return}
    const choices=[...(dates.length?indices:[]),...(etfDays.length?funds:[])];
    const requested=new URL(location.href).searchParams.get('option');
    const product=select('opProd','期权标的',choices.map(opt),choices.includes(requested)?requested:choices[0]);
@@ -331,7 +331,7 @@ window.makeDerivativeDesk=function({D,state,root,selectedDate,pinDate,knownBy=()
    let ctrl=select(key,'观察日',choicesByDate,available.at(-1))+product;
    const day=state[key];
    ctrl+=select('opWindow','趋势窗口',[['5','近一周'],['20','近一月'],['60','近三月']],'20');
-   head('指数期权','中金所股指期权与沪深 ETF 期权分开统计。同一指数只选一只活跃 ETF。',ctrl);
+   head('指数与 ETF 期权','中金所股指期权与沪深 ETF 期权分开统计。同一指数只选一只活跃 ETF。',ctrl);
    if(!available.includes(day)){
      if(late)signal('当日尚未核验｜'+day+' 的'+names[p]+'期权数据于 '+verifiedOn+' 核验完成。事后复盘可查看这期数据。');
      else signal('观察日无记录｜'+day+' 没有已核验的'+names[p]+'期权记录。可选日期：'+available[0]+' 至 '+available.at(-1)+'。');
