@@ -8252,6 +8252,7 @@ window.flowFof=(ctx,ui)=>{
        '收盘变动按相邻交易日收盘比计算（'+prices+' / 20 只可核），不等于除息参考价涨跌或含息收益。',root,'etfb-note');
     return true;
   };
+  window.flowTurnover.checked=unpack;
 })();
 
 ;
@@ -10835,8 +10836,25 @@ window.flowTapeStrip=(root,flow,data)=>{
     if(!snapshot?.times?.length||!snapshot.returns?.[code])return [];
     return ETFBoards.minuteProjection(snapshot.times).align(snapshot.returns[code]);
   }
-  function build({past,now,cumulative,indexName}){
+  function rosterChange(day,selection,codes){
+    if(!codes?.length||selection!=='all'&&!selection?.startsWith('g:'))return null;
+    const data=window.ETF_BOARDS_DATA;
+    const record=window.FLOW?.intraday?.[day]||window.ETF_INDEX_REPLAY?.[day];
+    const checked=data&&window.flowTurnover?.checked?.({data,knownBy:null},data.minutes?.find(m=>m.day===day));
+    const before=record?.members||checked?.rows.map(r=>[r.code,r.name,r.group,r.cash]);
+    if(!record||before?.length!==20||new Set(before.map(r=>r?.[0])).size!==20)return null;
+    const all=selection==='all',group=selection.slice(2);
+    const cohort=before.filter(r=>all||r[2]===group),old=cohort.map(r=>r[0]);
+    const added=codes.filter(k=>!old.includes(k)),removed=old.filter(k=>!codes.includes(k));
+    if(!added.length&&!removed.length)return null;
+    // A two-member group may have a checked daily record but no archived group curve.
+    const values=all?record.amount:cohort.map(r=>r[3]);
+    if(!values?.length||all&&values.length!==ETFBoards.tradingMinutes.length||!values.every(v=>finite(v)&&v>=0))return null;
+    return {added,removed,total:values.reduce((a,b)=>a+b,0)};
+  }
+  function build({past,now,cumulative,indexName,selection,codes}){
     const ticks=ETFBoards.tradingMinutes,rows=[],times=[],amount=[],moves=[],marks=[],boundaries=[];
+    const cutoff=Math.min(ticks.length,now.values.length);
     const days=Object.keys(past).filter(d=>validDay(d)&&d<now.day).sort().slice(-2);
     const slices=[...days.map(d=>({...past[d],day:d})),now];
     slices.forEach(({day,values=[],prices=[],running},i)=>{
@@ -10856,7 +10874,10 @@ window.flowTapeStrip=(root,flow,data)=>{
       if(peak)marks.push([{xAxis:start+ticks.indexOf(peak.start),itemStyle:{color:'rgba(219,132,39,.15)'}},{xAxis:start+ticks.indexOf(peak.end)}]);
       const n=i===slices.length-1?taken:ticks.length;
       const valid=cash.slice(0,n).filter(finite).length,quotes=prices.slice(0,n).filter(finite).length;
-      rows.push({day,n,valid,quotes,peak,total:valid===n&&n?cash.slice(0,n).reduce((s,x)=>s+x,0):null});
+      const part=cash.slice(0,cutoff);
+      const same=cutoff&&part.every(finite)?part.reduce((s,x)=>s+x,0):null;
+      const change=day===now.day?null:rosterChange(day,selection,codes);
+      rows.push({day,n,valid,quotes,peak,same,change,total:valid===n&&n?cash.slice(0,n).reduce((s,x)=>s+x,0):null});
     });
     // Contrast complete, same-clock 15-minute windows. Never bridge lunch or an overnight break.
     let burst=null;
@@ -10875,10 +10896,22 @@ window.flowTapeStrip=(root,flow,data)=>{
       }
     }
     const leader=burst?'同刻增量最大：'+burst.start+' 至 '+burst.end+' 成交 '+number(burst.total)+' 亿元，较前两日同刻均值多 '+number(burst.excess)+' 亿元（'+number(burst.multiple)+' 倍）'+(finite(burst.delta)?'，'+indexName+'首末涨幅差 '+(burst.delta>0?'+':'')+number(burst.delta)+' 个百分点':'')+'。':'';
-    const notes=rows.map(x=>x.day.slice(5)+' '+(finite(x.total)?number(x.total)+' 亿':'成交 '+x.valid+'/'+x.n+' 点')+(x.quotes<x.n?'，指数 '+x.quotes+'/'+x.n+' 点':''));
-    const end=ticks[Math.min(now.values.length,ticks.length)-1]||'—';
-    const caption=(rows.length<3?'仅有 '+rows.length+' 个交易日可对照。':'')+notes.join(' · ')+'。所选日截至 '+end+'，涨跌均相对各自昨收'+(cumulative?'，累计成交逐日重置':'')+'。'+(marks.length?'浅橙为各日成交最集中的连续 15 分钟。':'')+leader;
-    return {times,amount,moves,marks,boundaries,rows,burst,caption};
+    const end=ticks[cutoff-1]||'—',last=rows.at(-1);
+    const mean=rows.length===3&&rows.slice(0,2).every(r=>finite(r.same))?(rows[0].same+rows[1].same)/2:null;
+    const comparison=finite(last.same)&&mean>0?(last.same/mean-1)*100:null;
+    const coverage=rows.filter(r=>r.quotes<r.n||r.valid<r.n).map(r=>r.day.slice(5)+' 成交 '+r.valid+'/'+r.n+'，指数 '+r.quotes+'/'+r.n+' 点。').join('');
+    const shift=rows.findLast(r=>r.change&&finite(r.total));
+    let swap='';
+    if(shift){
+      const {added,removed,total}=shift.change;
+      const changes=(list,verb)=>list.length?verb+(list.length<3?list.map(s=>s.slice(0,6)).join('、'):list.length+' 只'):'';
+      const why=added.length===1&&removed.length===1?removed[0].slice(0,6)+' 换为 '+added[0].slice(0,6):
+        [changes(added,'调入 '),changes(removed,'调出 ')].filter(Boolean).join('、');
+      swap=shift.day.slice(5)+' 全天按原名单 '+number(total)+' 亿，按所选日名单 '+number(shift.total)+' 亿（'+why+'）。';
+    }
+    const caption=(rows.length<3?'仅有 '+rows.length+' 个交易日可对照。':'')+leader+swap+coverage+
+      '按所选日名单对比，指数各自较昨收'+(cumulative?'，累计成交逐日重置':'')+'。'+(marks.length?'浅橙为各日成交最集中的连续 15 分钟。':'');
+    return {times,amount,moves,marks,boundaries,rows,burst,caption,mean,comparison,end};
   }
   function option(track,name,cumulative){
     const {times,amount,moves,marks,boundaries}=track;
@@ -10897,11 +10930,28 @@ window.flowTapeStrip=(root,flow,data)=>{
       series:[{type:cumulative?'line':'bar',name:cash,itemStyle:{color:'#496cce'},lineStyle:{width:1.6},barMinWidth:0.45,showSymbol:false,connectNulls:false,data:amount,markLine:sep,markArea:{silent:true,label:{show:false},data:marks}},
               {type:'line',name:name+'较昨收',yAxisIndex:1,showSymbol:false,connectNulls:false,data:moves,itemStyle:{color:'#d45231'},lineStyle:{width:1.6}}]};
   }
+  function clear(chart){
+    const strip=chart.getDom().previousElementSibling;
+    if(strip?.classList.contains('session-clock'))strip.remove();
+  }
   function show(chart,settings){
     const track=build(settings);
     chart.setOption(option(track,settings.indexName,settings.cumulative),true);
-    chart.getDom().setAttribute('aria-label','分日成交与指数。'+track.caption);
+    clear(chart);
+    const strip=document.createElement('div');
+    strip.className='session-clock';
+    const {end,rows,comparison}=track;
+    for(const row of rows){
+      const cell=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong'),note=document.createElement('small');
+      label.textContent=row.day.slice(5)+' · '+end;
+      value.textContent=finite(row.same)?number(row.same)+' 亿':'同刻不全';
+      note.textContent=row.day===settings.now.day?(finite(comparison)?'较前两日均值 '+(comparison>.00499?'+':'')+number(Math.abs(comparison)<.005?0:comparison)+'%':'同刻均值不足')
+        :(end!=='15:00'&&finite(row.total)?'全天 '+number(row.total)+' 亿':row.peak?'高峰 '+row.peak.start+' 至 '+row.peak.end:'同刻累计');
+      cell.append(label,value,note);strip.append(cell);
+    }
+    chart.getDom().before(strip);
+    chart.getDom().setAttribute('aria-label','分日成交与指数。'+rows.map(x=>x.day+' 截至 '+end+' 同名单累计 '+number(x.same)+' 亿').join('，')+'。'+track.caption);
     return track.caption;
   }
-  window.ETFSessionTrack={indexPath,build,option,show};
+  window.ETFSessionTrack={indexPath,build,option,show,clear};
 })();

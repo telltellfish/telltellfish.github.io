@@ -158,10 +158,11 @@
         if(!notes.length)notes.push('尚无同篮子历史记录');
       }
       if(consecutive){
-        const caption=ETFSessionTrack.show(first,{past,now:{day:s.day,values:amounts,prices,running},cumulative,indexName:name});
+        const caption=ETFSessionTrack.show(first,{past,now:{day:s.day,values:amounts,prices,running},cumulative,indexName:name,selection:g,codes:picked});
         meta(first,tag+' · '+name+' · 连看',caption);
       }else{
       if(first.getDom().hasAttribute('data-sequence')){
+        ETFSessionTrack.clear(first);
         first.setOption({...singleOption,series:ss},true);
         first.getDom().setAttribute('aria-label','所选样本分钟成交与指数');
       }else first.setOption({series:ss},{replaceMerge:['series']});

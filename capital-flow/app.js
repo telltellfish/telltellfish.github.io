@@ -736,7 +736,7 @@ function minute(){const q=new URLSearchParams(location.search),trial=q.get('minu
        fixed||(roster(t)===codes?extract(t):null);
      if(values)past[t]={values,prices:ETFSessionTrack.indexPath(t,state.mi)};
    }
-   replay.getDom().parentElement.querySelector('.note').textContent=ETFSessionTrack.show(replay,{past,now:{day:d,values:amount,prices},cumulative:false,indexName:D.names[state.mi]});
+   replay.getDom().parentElement.querySelector('.note').textContent=ETFSessionTrack.show(replay,{past,selection:state.single,codes:!cut&&codes?codes.split(','):null,now:{day:d,values:amount,prices},cumulative:false,indexName:D.names[state.mi]});
  }
  let checkpoints;
  if(state.single==='all'){
