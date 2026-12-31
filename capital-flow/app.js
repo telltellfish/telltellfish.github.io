@@ -1371,7 +1371,16 @@ function ownership(){
  root.insertAdjacentHTML('beforeend','<p class="signal">口径参考：<a rel="noreferrer" target="_blank" href="https://docs.static.szse.cn/www/aboutus/research/secuities/daily/W020260209561876001582.pdf">《证券市场导报》研究样本</a> · <a rel="noreferrer" target="_blank" href="https://www.ssf.gov.cn/portal/yljjgl/webinfo/2025/09/1761903919442598.htm">基本养老保险基金受托运营报告</a> · <a rel="noreferrer" target="_blank" href="https://static.cninfo.com.cn/finalpage/2026-10-31/1225649460.PDF">个股核对示例：农业银行 2026 年三季报</a></p>');
 }
 let desk;
-function deskForView(){return window.makeDerivativeDesk({D,state,root,selectedDate,pinDate,knownBy,observed,ok,fmt,sg,sum,esc,select,head,chapter,statline,chart1,bar,line,table,signal,calendar:closingCalendar(),observationDay,overviewDays,register:c=>charts.push(c)})}
+function pinOptionDate(day){
+ // “查看最新定价” on an exchange-only day needs the latest priced chain.
+ // “查看最新记录” on an unavailable day still opens the most recent observation.
+ if(!day&&tab==='options'&&D.etfOptionDaily?.[state.etfoDay]?.[state.opProd]){
+   const latest=last(sorted(window.FLOW.etfOptions||{}));
+   if(latest&&latest<last(sorted(window.FLOW.etfOptionDaily)))return pinDate(latest,{revised:true});
+ }
+ pinDate(day);
+}
+function deskForView(){return window.makeDerivativeDesk({D,state,root,selectedDate,pinDate:pinOptionDate,knownBy,observed,ok,fmt,sg,sum,esc,select,head,chapter,statline,chart1,bar,line,table,signal,calendar:closingCalendar(),observationDay,overviewDays,register:c=>charts.push(c)})}
 const views={seats:()=>desk.seats(),options:()=>desk.options(),vix:()=>desk.vix(),concentration,stockMargin,marginHistory,unlocks,capitalActions,ownership,overview,etf,cross,minute,margin,rates,basis,band,risk:snow,week};
 function observationParam(key,value){
  const u=new URL(location.href);
@@ -2124,13 +2133,14 @@ function render(){
  views[tab]();if(tab==='overview'&&state.od)kpis(state.od);topicNav();dateStatus();
 }
 if(local)$('#close-link').href=$('#home').href='https://telltellfish.github.io/';
+const etfActivityDays=sorted({...D.etfOptionDaily,...D.etfOptions});
 const coverage=[
  ['公募基金',sorted(D.publicFundMarket||{})[0]||'未覆盖',last(sorted(D.publicFundMarket||{}))||'未覆盖','iFinD 主动权益四类基金全市场筛选。按管理人和基金合同名称合并份额，回溯可查询的季度重仓，不保证覆盖历史清盘和转型产品。原文来自同花顺公开公告目录，按基金代码及报告期匹配，未逐份审阅。'],
  ['波动率指数',D.vixBreadth?.[0]?.[0],D.vixBreadth?.at(-1)?.[0],'iFinD 收盘；境内 ETF 按六类宽基去重，股指期权单列。四标的风格组合与升降广度分列；海外只取早于观察日的收盘，不计入综合值。'],
  ['统计颗粒度','证券代码','指标原生单位','主力、融资、成交可查股票。减持、回购、解禁及持仓对应披露公司；质押本机可查每家公司的公告记录数，不等于存续合同数。ETF 申赎与两融对应基金，期指和期权对应合约，回购利率对应期限；不折算成未经观测的成分股买卖。'],
  ['主力资金流向',sorted(D.mainFlow)[0],last(sorted(D.mainFlow)),'iFinD 逐股按成交归类；申万一级和全样本均从同一份股票记录加总。行业标签为采集时点快照，北交所未披露部分不补零。'],
  ['指数期权',sorted(D.derivatives)[0],last(sorted(D.derivatives)),'中金所交易日表；公开为指数与到期月汇总，本机数据库保留逐合约结算与持仓'],
- ['ETF 期权 · 成交与持仓',sorted(D.etfOptionDaily||{})[0]||sorted(D.etfOptions)[0],last(sorted(D.etfOptions)),'交易所日末持仓、盘末快照、次日前值分列；换月拆出新增和到期。'],
+ ['ETF 期权 · 成交与持仓',etfActivityDays[0],last(etfActivityDays),'交易所日末持仓、盘末快照、次日前值分列；换月拆出新增和到期。'],
  ['ETF 期权 · 定价',sorted(D.etfOptions)[0],last(sorted(D.etfOptions)),'同日合约与标的匹配；历史结算用核验过的次日前结算，成交取 iFinD，逐合约仅本机。'],
  ['股指期货席位',sorted(D.derivatives).find(d=>Object.values(D.derivatives[d].f).some(x=>x[3])),sorted(D.derivatives).filter(d=>Object.values(D.derivatives[d].f).some(x=>x[3])).at(-1),'按合约取完整20名；未公布完整榜单的合约不计入席位增减'],
  ['融资长历史',R.scopes.all.start,R.asof,'东财市场合计与行业分别回溯；按周、月、年累计净买入，不累加余额'],
