@@ -70,7 +70,7 @@ const ok=x=>typeof x==='number'&&Number.isFinite(x),fmt=(v,k=2)=>ok(v)?v.toLocal
 const sum=a=>a.reduce((s,x)=>s+x,0),last=a=>a[a.length-1],keys=Object.keys,sorted=o=>keys(o).sort(),ls=a=>a.map(v=>typeof v==='string'?[v,v]:v);
 const state={},charts=[],refs={};let serial=0,tab='';
 const dayKeys=new Set(['od','ed','derDay','etfoDay','fd','sd','bd','td','cd','rd','studyDay','md','vixDay']);
-const observationKeys={od:'overviewDay',cd:'overviewDay',vixDay:'volDay',sd:'sectorDay',stockDay:'stockDay'};
+const observationKeys={od:'overviewDay',cd:'overviewDay',vixDay:'volDay',sd:'sectorDay',stockDay:'stockDay',bd:'basisDay'};
 function clearObservations(u){
  u.searchParams.delete('basketDay');
  u.searchParams.delete('marketDay');
@@ -191,15 +191,16 @@ function dateStatus(){
  const marginEnd=tab==='marginHistory'?root.querySelector('[data-margin-end]')?.dataset.marginEnd:tab==='margin'&&location.hash==='#margin/index'&&state.marginPlotEnd;
  const stamps=supply?'日历 '+supply:active?'申赎 '+active:stock?'融资 '+stock:marginEnd?'余额 '+marginEnd+(actual?' · 行业 '+actual:''):'';
  $('#stamp').textContent=day?'回看 '+day+(stamps?' · '+stamps:''):intraday||stamps||(actual?'观察日 '+actual:'收盘基准 '+D.asof);
- const param=tab==='stockMargin'?'stockDay':(tab==='overview'||tab==='cross')?'overviewDay':tab==='vix'?'volDay':location.hash==='#margin/index'?'sectorDay':tab==='marketReview'?'marketDay':null;
+ const param=tab==='basis'?'basisDay':tab==='stockMargin'?'stockDay':(tab==='overview'||tab==='cross')?'overviewDay':tab==='vix'?'volDay':location.hash==='#margin/index'?'sectorDay':tab==='marketReview'?'marketDay':null;
  if(!day&&(!param||!new URLSearchParams(location.search).has(param)))return;
  const timeline=boardTimeline()||cutoffTabs.has(tab);
- if(!timeline&&tab!=='minute'&&(actual===day||(!actual&&day===D.asof)))return;
+ if(!timeline&&tab!=='minute'&&tab!=='basis'&&(actual===day||(!actual&&day===D.asof)))return;
  const warn=document.createElement('div');
  warn.className='date-note';
  warn.textContent=tab==='minute'&&day===actual?day+' · 收盘回放，已固定交易日。':timeline?day+(knownBy()?' · 当时可知：按截至当晚的已核记录。':' · 事后复盘：含后来补齐的数据。')+
    (stamps?stamps+'。':actual&&actual!==day?'当前可用 '+actual+'。':''):actual?day+' 无同日记录，当前显示 '+actual+'。':day+' 为复盘基准日，'+(stamps?stamps+'。':'本专题独立更新，以各项标注日期为准。');
- if(!day)warn.textContent='最新核验版本 · '+(stamps||(actual?'观察日 '+actual:'无可用观察日'));
+ if(tab==='basis')warn.textContent=(day?'回看截止 '+day+' · ':'')+(actual?'基差观察日 '+actual:'无可用观察日');
+ else if(!day)warn.textContent='最新核验版本 · '+(stamps||(actual?'观察日 '+actual:'无可用观察日'));
  else if(timeline){
    const toggle=document.createElement('button');toggle.textContent=knownBy()?'看事后复盘':'看当时可知';
    toggle.onclick=()=>{const u=new URL(location.href);if(knownBy())u.searchParams.set('basis','revised');else u.searchParams.delete('basis');delete state.ed;history.replaceState(null,'',u);render()};
@@ -933,9 +934,11 @@ function contractTerm(sym,d,pct){
 function basis(){
  const opts=keys(D.basis).map(k=>[k,D.names[k]]);
  let ctrl=select('bk','品种',opts,'000852.SH');
- const curve=D.curve[state.bk],cut=selectedDate(),ds=sorted(curve).filter(d=>!cut||d<=cut).reverse();
- if(!ds.length){head('股指期货 · 基差与贴水收益','所选日之前没有该品种的可核验报价。',ctrl);return}
- ctrl+=select('bd','观察日',ds,ds[0]);let d=state.bd,cs=curve[d],contracts=cs.map(r=>r[0]);
+ // The page cutoff bounds the menu. Only the plot ends at the chosen observation.
+ const curve=D.curve[state.bk],cut=selectedDate(),ds=sorted(curve).filter(d=>!cut||d<=cut);
+ const d=observationDay('bd',ds);
+ if(!d){head('股指期货 · 基差与贴水收益','所选日及之前没有该品种的可核验报价。',ctrl);return}
+ ctrl+=select('bd','观察日',ds.slice().reverse(),d);const cs=curve[d],contracts=cs.map(r=>r[0]);
  ctrl+=select('bc','跟踪合约',contracts,contracts[0])+select('br','窗口',rangeOptions,'20');
  head('股指期货 · 基差与贴水收益','中金所挂牌合约 · 同日收盘 · 基差＝期货价−现货价',ctrl);
  const out=cs.map(([n,v,p])=>[n,v,p,...contractTerm(n,d,p)]);const row=out.find(r=>r[0]===state.bc);
@@ -944,7 +947,7 @@ function basis(){
  const spot=local?D.candles[state.bk].find(x=>x[0]===d)?.[4]:null;
  if(ok(spot)){heads.push('现货收盘','期货收盘');for(const x of out)x.push(spot,spot+x[1])}
  table('同日各挂牌合约',heads,out,['','sign','sign','','int','sign','sign']);
- const days=trail(ds.slice().reverse(),'br');
+ const days=trail(ds.filter(t=>t<=d),'br');
  const near=new Map(D.basis[state.bk].map(r=>[r[0],r]));
  const fixed=days.map(t=>curve[t].find(r=>r[0]===row[0])?.[1]??null);
  const same=days.every((t,i)=>near.get(t)?.[1]===row[0]&&near.get(t)[2]===fixed[i]);
@@ -2153,7 +2156,8 @@ root.onchange=e=>{
  const restore=e.target.closest('.reading-chapter'),top=e.target.getBoundingClientRect().top;
  if(Object.hasOwn(observationKeys,key)){
    const u=new URL(location.href);
-   u.searchParams.set(observationKeys[key],e.target.value);
+   if(key==='bd'&&e.target.selectedIndex===0)u.searchParams.delete(observationKeys[key]);
+   else u.searchParams.set(observationKeys[key],e.target.value);
    history.replaceState(null,'',u);
  }else if(key==='stockSector'){
    const u=new URL(location.href);
